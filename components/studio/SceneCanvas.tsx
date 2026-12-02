@@ -3,8 +3,7 @@ import { maskOutline } from '../../services/areaMaskOps';
 import { hitTest } from '../../scenes/recipeMask';
 import { Scene } from '../../scenes/types';
 import { ItemMask } from './useSceneMasks';
-import { Box, maskBounds, unionBounds } from './geometry';
-import { drawStrokes, PAINT_MS, rollerStrokes } from './paintReveal';
+import { Box } from './geometry';
 
 interface Props {
   scene: Scene;
@@ -14,8 +13,6 @@ interface Props {
   selected: string[];
   rendering: boolean;
   compare: boolean;
-  // A finish was just applied to these items: the next look is rolled on over them
-  paint: { itemIds: string[]; token: number } | null;
   // A design style just changed: a soft light sweeps across that area (photo px)
   sweep?: { rect: { x: number; y: number; w: number; h: number }; token: number; width: number; height: number } | null;
   // Without it a click on the picture does nothing (the configurator: no jumping between steps)
@@ -29,32 +26,18 @@ const SELECTED_HALO = [255, 250, 240, 150];
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The union of some items' masks as a white canvas with their alpha, at the masks' size. */
-const unionCanvas = (masks: ItemMask[]): HTMLCanvasElement | null => {
-  if (!masks.length) return null;
-  const { width: w, height: h } = masks[0].mask;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(w, h);
-  for (let i = 0; i < w * h; i++) {
-    let a = 0;
-    for (const m of masks) a = Math.max(a, m.mask.alpha[i]);
-    if (a) img.data.set([255, 255, 255, a], i * 4);
-  }
-  ctx.putImageData(img, 0, 0);
-  return canvas;
-};
+// A new look cross-fades over the previous one, evenly and at once (the client's reference video):
+// the old colour blends into the new over the whole painted area. Only the painted items differ
+// between two looks, so fading the whole render changes exactly those
+export const FADE_MS = 600;
 
 /**
  * The scene itself: the current look over the photo. The item under the pointer gets its name
- * (no outline), selected items a brass one. A finish just applied is rolled on over its
- * items in a few overlapping strokes, then a wet sheen passes over it; any other new look fades
- * in over the previous one. In compare mode a handle wipes between the original photo (left) and
+ * (no outline), selected items a brass one. Every new look cross-fades over the previous one
+ * (`FADE_MS`, eased in and out). In compare mode a handle wipes between the original photo (left) and
  * the look (right).
  */
-export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, paint, sweep, onSelect }) => {
+export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, sweep, onSelect }) => {
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const paintRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -64,26 +47,13 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
   // The look on screen and the one coming in over it
   const [shown, setShown] = useState<string | null>(renderUrl);
   const [incoming, setIncoming] = useState<string | null>(null);
-  // How the incoming look arrives: rolled on over the painted items, or faded in
-  const [rolling, setRolling] = useState(false);
-  // The wet sheen over the area just painted (its mask as an image, and its box in mask px)
-  const [sheen, setSheen] = useState<{ mask: string; box: Box; width: number; height: number; token: number } | null>(null);
-  // The latest paint not yet played: each apply rolls on once, on the look it produces
-  const pendingPaint = useRef<Props['paint']>(null);
-  const playedToken = useRef<number | null>(null);
-  useEffect(() => {
-    pendingPaint.current = paint && paint.token !== playedToken.current ? paint : null;
-  }, [paint]);
 
-  // The fade timer / roll animation of the look coming in: cancelled when another look (or none)
-  // replaces it, so an animation armed for a picture that is gone never puts it back on screen
+  // The fade timer of the look coming in: cancelled when another look (or none) replaces it, so
+  // a fade armed for a picture that is gone never puts it back on screen
   const fadeTimer = useRef<number | null>(null);
-  const frame = useRef<number | null>(null);
   const cancelArrival = () => {
     if (fadeTimer.current !== null) window.clearTimeout(fadeTimer.current);
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
     fadeTimer.current = null;
-    frame.current = null;
   };
   // Which look has started arriving. Safari can load a blob URL before this effect runs, so it
   // cancels only an arrival of an earlier look, never the one just started for `incoming`
@@ -91,7 +61,6 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
   useEffect(() => {
     if (incoming && arrived.current === incoming) return;
     cancelArrival();
-    setRolling(false);
   }, [incoming]);
   useEffect(() => cancelArrival, []);
   useEffect(() => {
@@ -103,13 +72,11 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
   }, [renderUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setSplit(50), [scene.id, compare]);
-  // Another scene: never fade from the previous scene's picture, nor roll a paint meant for it
+  // Another scene: never fade from the previous scene's picture
   useEffect(() => {
     setShown(null);
     setIncoming(renderUrl);
     setHover(null);
-    setSheen(null);
-    pendingPaint.current = null;
   }, [scene.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -138,66 +105,13 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
     setIncoming(null);
   };
 
-  const fadeIn = (el: HTMLImageElement, url: string) => {
-    requestAnimationFrame(() => (el.style.opacity = '1'));
-    // A timer, not transitionend: that event never comes if the browser skips the transition
-    fadeTimer.current = window.setTimeout(() => promote(url), reducedMotion() ? 0 : 520);
-  };
-
-  /** Rolls `img` on over the items' area: each frame, the new look through the strokes so far. */
-  const rollIn = (img: HTMLImageElement, url: string, items: ItemMask[]) => {
-    const area = unionCanvas(items);
-    const box = unionBounds(items.map((m) => maskBounds(m.mask)).filter((b): b is Box => !!b));
-    const out = paintRef.current;
-    if (!area || !box || !out) return false;
-    const strokes = rollerStrokes(box);
-    const reveal = document.createElement('canvas');
-    reveal.width = area.width;
-    reveal.height = area.height;
-    const r = reveal.getContext('2d')!;
-    out.width = img.naturalWidth;
-    out.height = img.naturalHeight;
-    const o = out.getContext('2d')!;
-    // A soft wet edge, about 1% of the area's longer side
-    const blur = Math.max(1.5, Math.max(box.w, box.h) * 0.01);
-    const begin = performance.now();
-    setRolling(true);
-    const step = (now: number) => {
-      const t = Math.min(1, (now - begin) / PAINT_MS);
-      r.globalCompositeOperation = 'source-over';
-      r.clearRect(0, 0, reveal.width, reveal.height);
-      drawStrokes(r, strokes, t, blur);
-      r.globalCompositeOperation = 'destination-in';
-      r.drawImage(area, 0, 0);
-      o.globalCompositeOperation = 'source-over';
-      o.clearRect(0, 0, out.width, out.height);
-      o.drawImage(img, 0, 0);
-      o.globalCompositeOperation = 'destination-in';
-      o.drawImage(reveal, 0, 0, out.width, out.height);
-      if (t < 1) {
-        frame.current = requestAnimationFrame(step);
-        return;
-      }
-      frame.current = null;
-      promote(url);
-      setSheen({ mask: area.toDataURL(), box, width: area.width, height: area.height, token: now });
-    };
-    frame.current = requestAnimationFrame(step);
-    return true;
-  };
-
   // Each incoming look arrives once (the ref below also starts it if the image is already complete)
   const onIncomingLoad = (el: HTMLImageElement, url: string) => {
     if (arrived.current === url) return;
     arrived.current = url;
-    const p = pendingPaint.current;
-    if (p && !reducedMotion()) {
-      pendingPaint.current = null;
-      playedToken.current = p.token;
-      const items = masks.filter((m) => p.itemIds.includes(m.id));
-      if (items.length && rollIn(el, url, items)) return;
-    }
-    fadeIn(el, url);
+    requestAnimationFrame(() => (el.style.opacity = '1'));
+    // A timer, not transitionend: that event never comes if the browser skips the transition
+    fadeTimer.current = window.setTimeout(() => promote(url), reducedMotion() ? 0 : FADE_MS + 40);
   };
 
   const pct = (e: React.PointerEvent) => {
@@ -255,29 +169,14 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
           key={incoming}
           src={incoming}
           alt=""
-          className="absolute inset-0 w-full h-full opacity-0 motion-safe:transition-opacity motion-safe:duration-500"
-          style={clip}
+          className="absolute inset-0 w-full h-full opacity-0 motion-safe:transition-opacity"
+          style={{ ...clip, transitionDuration: `${FADE_MS}ms`, transitionTimingFunction: 'ease-in-out' }}
           draggable={false}
           ref={(el) => {
             if (el?.complete && el.naturalWidth) onIncomingLoad(el, incoming);
           }}
           onLoad={(e) => onIncomingLoad(e.currentTarget, incoming)}
         />
-      )}
-      {/* The finish being rolled on */}
-      <canvas ref={paintRef} aria-hidden className={`pointer-events-none absolute inset-0 w-full h-full ${rolling ? '' : 'hidden'}`} style={clip} />
-      {sheen && !compare && (
-        <div
-          key={sheen.token}
-          aria-hidden
-          className="pointer-events-none absolute inset-0 motion-reduce:hidden"
-          style={{ WebkitMaskImage: `url(${sheen.mask})`, maskImage: `url(${sheen.mask})`, WebkitMaskSize: '100% 100%', maskSize: '100% 100%' }}
-          onAnimationEnd={() => setSheen(null)}
-        >
-          <div className="absolute overflow-hidden" style={boxStyle(sheen.box, sheen.width, sheen.height)}>
-            <div className="absolute inset-y-[-40%] left-0 w-[45%] bg-gradient-to-r from-transparent via-white/45 to-transparent mix-blend-soft-light animate-[wet-sheen_750ms_ease-out_forwards]" />
-          </div>
-        </div>
       )}
       <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
       {sweep && !compare && (
