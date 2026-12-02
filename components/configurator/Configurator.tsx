@@ -65,16 +65,6 @@ const Wizard: React.FC = () => {
   const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
   const error = renderError ?? styleError;
 
-  // The last design change sweeps a soft light over its area, once the new design is on screen
-  const [sweep, setSweep] = useState<{ rect: { x: number; y: number; w: number; h: number }; token: number } | null>(null);
-  const pendingSweep = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
-  const shownUrl = renderUrl ?? photoUrl;
-  useEffect(() => {
-    if (!pendingSweep.current || rendering) return;
-    setSweep({ rect: pendingSweep.current, token: Date.now() });
-    pendingSweep.current = null;
-  }, [shownUrl, rendering]);
-
   const query = encodeLook({ ...state, step: index });
   useEffect(() => window.history.replaceState(null, '', `${window.location.pathname}?${query}`), [query]);
   // The share link opens on the summary
@@ -111,7 +101,6 @@ const Wizard: React.FC = () => {
               selected={NO_OUTLINE}
               rendering={rendering}
               compare={compare}
-              sweep={sweep && baked ? { ...sweep, width: baked.width, height: baked.height } : null}
             />
             {!compare && (
               <span data-testid="look-chip" className="pointer-events-none at-tl absolute max-w-[62%] truncate rounded-full bg-paper/95 px-2.5 py-1 text-[12px] font-medium sm:max-w-[70%] sm:px-3.5 sm:py-1.5 sm:text-[12.5px] text-spruce shadow-[0_4px_14px_-6px_rgba(30,43,41,0.4)]">
@@ -176,8 +165,6 @@ const Wizard: React.FC = () => {
                     activeId={state.styles[step.styleGroup.id] ?? ORIGINAL}
                     onPick={(optionId) => {
                       setCompare(false);
-                      const bake = styleBake(scene.id, step.styleGroup!.id, optionId) ?? styleBake(scene.id, step.styleGroup!.id, state.styles[step.styleGroup!.id] ?? ORIGINAL);
-                      if (bake) pendingSweep.current = bake.rect;
                       dispatch({ type: 'style', groupId: step.styleGroup!.id, optionId });
                     }}
                   />
