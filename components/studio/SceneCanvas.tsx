@@ -3,7 +3,6 @@ import { maskOutline } from '../../services/areaMaskOps';
 import { hitTest } from '../../scenes/recipeMask';
 import { Scene } from '../../scenes/types';
 import { ItemMask } from './useSceneMasks';
-import { Box } from './geometry';
 
 interface Props {
   scene: Scene;
@@ -13,8 +12,6 @@ interface Props {
   selected: string[];
   rendering: boolean;
   compare: boolean;
-  // A design style just changed: a soft light sweeps across that area (photo px)
-  sweep?: { rect: { x: number; y: number; w: number; h: number }; token: number; width: number; height: number } | null;
   // Without it a click on the picture does nothing (the configurator: no jumping between steps)
   onSelect?: (itemId: string | null, additive: boolean) => void;
 }
@@ -37,9 +34,8 @@ export const FADE_MS = 600;
  * (`FADE_MS`, eased in and out). In compare mode a handle wipes between the original photo (left) and
  * the look (right).
  */
-export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, sweep, onSelect }) => {
+export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, onSelect }) => {
   const overlayRef = useRef<HTMLCanvasElement>(null);
-  const paintRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
   const [split, setSplit] = useState(50);
@@ -131,7 +127,6 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
 
   const label = hover && !selected.includes(hover.id) && scene.items.find((i) => i.id === hover.id)?.label;
   const clip = compare ? { clipPath: `inset(0 0 0 ${split}%)` } : undefined;
-  const boxStyle = (b: Box, w: number, h: number) => ({ left: `${(b.x / w) * 100}%`, top: `${(b.y / h) * 100}%`, width: `${(b.w / w) * 100}%`, height: `${(b.h / h) * 100}%` });
 
   return (
     <div
@@ -179,11 +174,6 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
         />
       )}
       <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
-      {sweep && !compare && (
-        <div key={sweep.token} aria-hidden className="pointer-events-none absolute overflow-hidden motion-reduce:hidden" style={boxStyle(sweep.rect, sweep.width, sweep.height)}>
-          <div className="absolute inset-y-[-50%] w-[45%] animate-[style-sweep_900ms_ease-out_forwards] bg-gradient-to-r from-transparent via-white/35 to-transparent [transform:skewX(-18deg)]" />
-        </div>
-      )}
 
       {compare && (
         <div className="absolute inset-y-0 pointer-events-none" style={{ left: `${split}%` }}>
