@@ -74,8 +74,6 @@ const Wizard: React.FC = () => {
     setSweep({ rect: pendingSweep.current, token: Date.now() });
     pendingSweep.current = null;
   }, [shownUrl, rendering]);
-  // The finish just applied, rolled on over its items when its look arrives
-  const [paint, setPaint] = useState<{ itemIds: string[]; token: number } | null>(null);
 
   const query = encodeLook({ ...state, step: index });
   useEffect(() => window.history.replaceState(null, '', `${window.location.pathname}?${query}`), [query]);
@@ -92,7 +90,6 @@ const Wizard: React.FC = () => {
   };
 
   const pickScene = (id: SceneCategory) => {
-    setPaint(null);
     dispatch({ type: 'scene', sceneId: id });
   };
 
@@ -114,7 +111,6 @@ const Wizard: React.FC = () => {
               selected={NO_OUTLINE}
               rendering={rendering}
               compare={compare}
-              paint={paint}
               sweep={sweep && baked ? { ...sweep, width: baked.width, height: baked.height } : null}
             />
             {!compare && (
@@ -180,7 +176,6 @@ const Wizard: React.FC = () => {
                     activeId={state.styles[step.styleGroup.id] ?? ORIGINAL}
                     onPick={(optionId) => {
                       setCompare(false);
-                      setPaint(null);
                       const bake = styleBake(scene.id, step.styleGroup!.id, optionId) ?? styleBake(scene.id, step.styleGroup!.id, state.styles[step.styleGroup!.id] ?? ORIGINAL);
                       if (bake) pendingSweep.current = bake.rect;
                       dispatch({ type: 'style', groupId: step.styleGroup!.id, optionId });
@@ -197,11 +192,8 @@ const Wizard: React.FC = () => {
                     activeId={stepMaterial(step, state.assignments)?.id ?? null}
                     onPick={(materialId) => {
                       setCompare(false);
-                      if (materialId) {
-                        setPaint({ itemIds: step.finishItems!, token: Date.now() });
-                        dispatch({ type: 'assign', itemIds: step.finishItems!, materialId });
-                      } else {
-                        setPaint(null);
+                      if (materialId) dispatch({ type: 'assign', itemIds: step.finishItems!, materialId });
+                      else {
                         for (const itemId of step.finishItems!) dispatch({ type: 'remove', itemId });
                       }
                     }}
@@ -218,7 +210,6 @@ const Wizard: React.FC = () => {
                   renderUrl={renderUrl}
                   onEdit={go}
                   onReset={() => {
-                    setPaint(null);
                     dispatch({ type: 'reset' });
                     go(0);
                   }}

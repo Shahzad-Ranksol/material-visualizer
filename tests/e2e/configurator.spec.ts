@@ -167,30 +167,38 @@ test.describe('kitchen', () => {
     expect(decodeURIComponent(page.url())).toContain('island:kit-sage-lacquer');
   });
 
-  test('a finish is rolled on over its area; with reduced motion it simply appears', async ({ page, browser }) => {
+  test('a finish cross-fades in over the picture; with reduced motion it simply appears', async ({ page, browser }) => {
     test.setTimeout(120_000);
+    // The incoming look (not yet promoted: no alt, no test id) and how it fades
+    const fadeOf = (p: typeof page) =>
+      p.waitForFunction(
+        () => {
+          const img = document.querySelector<HTMLImageElement>('[data-testid=scene-canvas] img[alt=""]');
+          if (!img) return null;
+          const cs = getComputedStyle(img);
+          return { property: cs.transitionProperty, duration: cs.transitionDuration, easing: cs.transitionTimingFunction };
+        },
+        null,
+        { timeout: 60_000, polling: 'raf' },
+      ).then((h) => h.jsonValue());
+
     await page.goto('/design?scene=kitchen&step=2');
     await page.waitForTimeout(500);
+    const fading = fadeOf(page);
     await page.locator('[data-testid=finish-chip][data-material=kit-sage-lacquer]').click();
-    const rolling = page.locator('[data-testid=scene-canvas] canvas[aria-hidden]:not(.hidden)');
-    await expect(rolling).toHaveCount(1, { timeout: 60_000 });
+    expect(await fading).toEqual({ property: 'opacity', duration: '0.6s', easing: 'ease-in-out' });
     await expect(page.getByTestId('look-image')).toBeVisible({ timeout: 10_000 });
-    await expect(rolling).toHaveCount(0);
+    // No roller canvas or sheen over the picture any more
+    await expect(page.locator('[data-testid=scene-canvas] canvas[aria-hidden]')).toHaveCount(0);
 
     const reduced = await browser.newContext({ reducedMotion: 'reduce', baseURL: test.info().project.use.baseURL });
     const still = await reduced.newPage();
     await still.goto('/design?scene=kitchen&step=2');
     await still.waitForTimeout(500);
-    let rolled = false;
-    await still.exposeFunction('sawRoll', () => (rolled = true));
-    await still.evaluate(() => {
-      new MutationObserver(() => {
-        if (document.querySelector('[data-testid=scene-canvas] canvas[aria-hidden]:not(.hidden)')) (window as unknown as { sawRoll: () => void }).sawRoll();
-      }).observe(document.body, { subtree: true, attributes: true, childList: true });
-    });
+    const instant = fadeOf(still);
     await still.locator('[data-testid=finish-chip][data-material=kit-sage-lacquer]').click();
+    expect((await instant)?.property).not.toBe('opacity');
     await expect(still.getByTestId('look-image')).toBeVisible({ timeout: 60_000 });
-    expect(rolled).toBe(false);
     await reduced.close();
   });
 
