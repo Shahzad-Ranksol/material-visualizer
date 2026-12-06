@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { APPS, appFor } from '../../apps/registry';
 import { SCENES } from '../../scenes/scenes';
 import { BAKED } from '../../scenes/baked';
-import { STYLE_GROUPS } from '../../scenes/styles';
-import { lookLabel, stepItems, stepOfItem, wizardSteps } from '../../components/configurator/wizard';
+import { optionsFor, STYLE_GROUPS } from '../../scenes/styles';
+import { liveAssignments, lookLabel, skippedItems, stepItems, stepOfItem, wizardSteps } from '../../components/configurator/wizard';
+import { formatPrice, fromPerMetre, lengthById, pricedDesign, priceFor } from '../../components/configurator/pricing';
 
 const sceneOf = (id: string) => SCENES.find((s) => s.id === id)!;
 const steps = (appId: keyof typeof APPS) => {
@@ -34,11 +35,40 @@ describe('apps', () => {
     }
   });
 
-  it('fencing changes the fence design only: style steps, no finish', () => {
-    const ws = steps('fencing');
-    expect(ws.map((s) => s.kind)).toEqual(['design', 'summary']);
-    expect(ws.every((s) => s.kind !== 'design' || !s.finishItems)).toBe(true);
-    expect(ws[0].kind === 'design' && ws[0].styleGroup?.id).toBe('fence');
+  it('fencing asks design, colour and length; a wired fence has no colour step', () => {
+    const scene = sceneOf('fencing');
+    const all = () => true;
+    // The designs are only offered once generated; the colour and length steps are there regardless
+    expect(wizardSteps(APPS.fencing, scene, all).map((s) => s.id)).toEqual(expect.arrayContaining(['colour', 'length', 'summary']));
+    const ws = wizardSteps(APPS.fencing, scene, all, 1, { fence: 'chevron' });
+    const colour = ws.find((s) => s.id === 'colour');
+    expect(colour?.kind === 'design' && colour.finishItems).toEqual(['left-fence', 'right-fence']);
+    expect(colour?.kind === 'design' && colour.materials?.map((m) => m.name)).toEqual(['White', 'Black', 'Western Red Cedar', 'Silver Weathered Grey', 'Honey Pine']);
+    expect(ws.find((s) => s.id === 'length')?.kind).toBe('length');
+    // Wired: no colour step, and any colour chosen before is dropped
+    const wired = wizardSteps(APPS.fencing, scene, all, 1, { fence: 'wired' });
+    expect(wired.some((s) => s.id === 'colour')).toBe(false);
+    expect(wired.slice(-2).map((s) => s.id)).toEqual(['length', 'summary']);
+    expect(skippedItems(APPS.fencing, { fence: 'wired' })).toEqual(['left-fence', 'right-fence']);
+    expect(liveAssignments(APPS.fencing, { fence: 'wired' }, { 'left-fence': 'fen-white' })).toEqual({});
+    expect(liveAssignments(APPS.fencing, { fence: 'chevron' }, { 'left-fence': 'fen-white' })).toEqual({ 'left-fence': 'fen-white' });
+  });
+
+  it('prices every fence design over every length', () => {
+    const pricing = APPS.fencing.pricing!;
+    const fence = STYLE_GROUPS.find((g) => g.id === pricing.styleGroup)!;
+    for (const design of ['original', ...optionsFor(fence.id).map((o) => o.id)])
+      for (const l of pricing.lengths) expect(priceFor(APPS.fencing, design, l.id), `${design}/${l.id}`).toBeGreaterThan(0);
+    expect(pricedDesign(APPS.fencing, {})).toBe('original');
+    expect(pricedDesign(APPS.fencing, { fence: 'wired' })).toBe('wired');
+    // From the cheaper rate per metre (1000 m), formatted in pounds
+    expect(fromPerMetre(APPS.fencing, 'original')).toBe(57);
+    expect(formatPrice(APPS.fencing, 6500)).toBe('£6,500');
+    expect(formatPrice(APPS.fencing, 40.5, true)).toBe('£40.50');
+    expect(lengthById(APPS.fencing, '1000m')?.metres).toBe(1000);
+    expect(lengthById(APPS.fencing, 'nope')).toBeNull();
+    // The kitchen sells no lengths: no length step
+    expect(wizardSteps(APPS.kitchen, sceneOf('kitchen'), () => true).some((s) => s.kind === 'length')).toBe(false);
   });
 
   it('kitchen asks design and finish, ending on the summary; each layout has its own steps', () => {

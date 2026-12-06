@@ -65,17 +65,17 @@ describe('look encoding', () => {
 
 describe('design styles', () => {
   it('picks a style per group, keeps finishes, and Original clears it', () => {
-    let s = studioReducer(initialStudioState('fencing', { 'front-fence': 'fen-cedar' }), { type: 'style', groupId: 'fence', optionId: 'picket' });
-    expect(s.styles).toEqual({ fence: 'picket' });
-    expect(s.assignments).toEqual({ 'front-fence': 'fen-cedar' });
+    let s = studioReducer(initialStudioState('fencing', { 'left-fence': 'fen-cedar' }), { type: 'style', groupId: 'fence', optionId: 'chevron' });
+    expect(s.styles).toEqual({ fence: 'chevron' });
+    expect(s.assignments).toEqual({ 'left-fence': 'fen-cedar' });
     s = studioReducer(s, { type: 'style', groupId: 'fence', optionId: 'original' });
     expect(s.styles).toEqual({});
   });
 
   it('round-trips styles through the share link, dropping unknown ones', () => {
-    const state = { sceneId: 'fencing' as const, assignments: { 'front-fence': 'fen-cedar' }, styles: { fence: 'picket', bogus: 'x' } };
+    const state = { sceneId: 'fencing' as const, assignments: { 'left-fence': 'fen-cedar' }, styles: { fence: 'chevron', bogus: 'x' } };
     const decoded = decodeLook(encodeLook(state), () => true, () => true, () => true, (_, g) => g === 'fence');
-    expect(decoded?.styles).toEqual({ fence: 'picket' });
+    expect(decoded?.styles).toEqual({ fence: 'chevron' });
     expect(lookKey(state)).not.toBe(lookKey({ ...state, styles: {} }));
   });
 });
@@ -92,5 +92,17 @@ describe('wizard steps', () => {
     expect(decodeLook(encodeLook(state), () => true, () => true, () => true)?.step).toBe(3);
     expect(decodeLook('scene=kitchen&step=-1', () => true, () => true, () => true)?.step).toBeUndefined();
     expect(decodeLook('scene=kitchen', () => true, () => true, () => true)).not.toHaveProperty('step');
+  });
+
+  it('keeps the length chosen, in the state and through the share link, dropping an unknown one', () => {
+    let s = studioReducer(initialStudioState('fencing'), { type: 'length', lengthId: '100m' });
+    expect(s.length).toBe('100m');
+    const link = encodeLook({ ...s, step: 3 });
+    expect(link).toContain('len=100m');
+    const isLength = (id: string) => id === '100m' || id === '1000m';
+    expect(decodeLook(link, () => true, () => true, () => true, () => true, isLength)?.length).toBe('100m');
+    expect(decodeLook('scene=fencing&len=5km', () => true, () => true, () => true, () => true, isLength)).not.toHaveProperty('length');
+    s = studioReducer(s, { type: 'reset' });
+    expect(s.length).toBeUndefined();
   });
 });

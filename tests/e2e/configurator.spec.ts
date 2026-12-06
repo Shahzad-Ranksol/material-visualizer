@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 // The customer configurators on their baked scenes: no models, no network beyond the dev server.
 // Kitchen (the default server, :3000) walks the steps, applies designs and finishes, and checks
 // every pixel outside the finished items' masks is byte-identical to the photo; then compare,
-// download and the share link. Fencing runs as its own app (VITE_APP=fencing, :3010) and offers
-// fence designs only, never a colour.
+// download and the share link. Fencing runs as its own app (VITE_APP=fencing, :3010): a design,
+// its colour (none for a wired fence), a length with its price, the summary.
 
 const baked = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scenes/baked.json'), 'utf8'));
 const kitchen = baked.kitchen;
@@ -210,24 +210,62 @@ test.describe('kitchen', () => {
 });
 
 test.describe('fencing', () => {
-  test('design only: pick a fence style, no colour step, share it', async ({ page }) => {
-    test.setTimeout(120_000);
+  test.skip(!baked.fencing?.items?.['left-fence'] || !baked.fencing?.items?.['right-fence'], 'fencing not baked — run npm run scenes:bake');
+  const fenceMasks = ['left-fence', 'right-fence'].flatMap((id) => baked.fencing.items[id].parts.map((p: { mask: string }) => p.mask));
+
+  test('design, colour, length with its price, summary; only the fence changes; share it', async ({ page }) => {
+    test.setTimeout(180_000);
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
     await page.goto(`${FENCING}/`);
     await expect(page).toHaveTitle('Hollin Fencing');
     await page.getByTestId('start').click();
-    await expect(page.getByTestId('step-note')).toHaveText('Step 1 of 2');
-    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(0);
-    await page.locator('[data-testid=style-card][data-style=closeboard]').click();
-    await expect(page.locator('[data-testid=style-card][data-style=closeboard]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('look-chip')).toHaveText('Closeboard');
+    await expect(page.getByTestId('step-note')).toHaveText(/^Step 1 of [34]$/);
+    // The photo's own design is priced from its cheapest rate per metre
+    await expect(page.getByTestId('price-chip')).toContainText('Picket');
+    await expect(page.getByTestId('price-chip')).toContainText('£57.00 per metre');
+
+    // The designs, once generated: a wired fence has no colour step
+    const designs = page.locator('[data-testid=style-card]');
+    if (await designs.count()) {
+      const before = await page.getByTestId('step-note').textContent();
+      await page.locator('[data-testid=style-card][data-style=wired]').click();
+      await expect(page.getByTestId('step-note')).not.toHaveText(before!);
+      await expect(page.getByTestId('price-chip')).toContainText('£24.00 per metre');
+      await page.getByTestId('next').click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
+      await page.getByTestId('back').click();
+      await page.locator('[data-testid=style-card][data-style=original]').click();
+      await page.getByTestId('next').click();
+    }
+
+    // Colour: White over the pickets, swept in from the left; nothing outside the fence changes
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a colour');
+    await page.locator('[data-testid=finish-chip][data-material=fen-white]').click();
+    await expect(page.locator('img[data-transition=wipe]')).toHaveCount(1, { timeout: 60_000 });
+    await settled(page);
+    await expect(page.getByTestId('look-chip')).toHaveText('White');
+    const { changed, size } = await changedOutsideMasks(page, fenceMasks, '/scenes/fencing/photo.jpg');
+    expect(size).toEqual([1600, 1600, 1600, 1600]);
+    expect(changed).toBe(0);
+
+    // Length: each with its price for the design
     await page.getByTestId('next').click();
-    await expect(page.getByTestId('design-summary')).toContainText('Closeboard');
-    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(0);
-    expect(decodeURIComponent(page.url())).toContain('styles=fence:closeboard');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
+    await expect(page.locator('[data-testid=length-card][data-length="100m"]')).toContainText('£6,500');
+    await expect(page.locator('[data-testid=length-card][data-length="1000m"]')).toContainText('£57,000');
+    await page.locator('[data-testid=length-card][data-length="100m"]').click();
+    await expect(page.locator('[data-testid=length-card][data-length="100m"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // Summary: the colour, the length and its price, in the quote too; the link restores it all
+    await page.getByTestId('next').click();
+    await expect(page.getByTestId('design-summary')).toContainText('White');
+    await expect(page.getByTestId('design-summary')).toContainText('100 m · £6,500');
+    expect(decodeURIComponent((await page.getByTestId('quote').getAttribute('href'))!)).toContain('Length: 100 m · £6,500');
+    expect(decodeURIComponent(page.url())).toContain('len=100m');
     await page.reload();
-    await expect(page.getByTestId('design-summary')).toContainText('Closeboard');
+    await expect(page.getByTestId('design-summary')).toContainText('100 m · £6,500');
+    await expect(page.getByTestId('design-summary')).toContainText('White');
     // No model and no image AI from the customer app
     expect(requests.filter((u) => u.includes('/models/') || u.includes('generativelanguage.googleapis.com') || u.includes('api.openai.com'))).toEqual([]);
   });

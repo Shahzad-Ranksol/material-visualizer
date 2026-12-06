@@ -20,7 +20,7 @@ const lacquer = (swatch: string) => ({ thumbnail: `/finishes/${swatch}.jpg`, alb
 
 const veneer = (category: MaterialCategory = 'wood') => ({ category, realWidthMm: 1200, repeatMode: 'seamless' as const });
 
-// Fence scans whose boards run across (stained pine, coastal blue) are turned upright with
+// Fence scans whose boards run across (stained pine) are turned upright with
 // orientationDeg 90; the others are already vertical
 const SEEDS: Seed[] = [
   // Kitchen fronts (the Classic, Modern and Galley kitchens share them). Paints are recoloured on
@@ -51,11 +51,11 @@ const SEEDS: Seed[] = [
   { id: 'kit-crema-marble', collection: 'kitchen', roles: ['worktop', 'splashback'], name: 'Crema Marble', category: 'stone', finishType: 'Honed', colorTone: 'Warm cream', description: 'Honed cream marble with soft veining.', ...scan('crema_marble_slab'), realWidthMm: 2000, roughness: 0.3 },
 
   // Fencing
+  { id: 'fen-white', collection: 'fencing', roles: ['fence'], name: 'White', category: 'paint', finishType: 'Painted', colorTone: 'Soft white', description: 'Boards painted a soft, clean white.', ...lacquer('fence-white'), roughness: 0.75 },
+  { id: 'fen-black', collection: 'fencing', roles: ['fence'], name: 'Black', category: 'paint', finishType: 'Opaque stain', colorTone: 'Soft black', description: 'A contemporary black stain over the boards.', tag: 'Trending', ...lacquer('fence-black'), roughness: 0.75 },
   { id: 'fen-cedar', collection: 'fencing', roles: ['fence'], name: 'Western Red Cedar', category: 'wood', finishType: 'Natural', colorTone: 'Warm red-brown', description: 'Vertical-grain cedar boards, left natural.', tag: 'Bestseller', ...scan('japanese_cedar_planks'), realWidthMm: 1500, roughness: 0.8 },
   { id: 'fen-silver-grey', collection: 'fencing', roles: ['fence'], name: 'Silver Weathered Grey', category: 'wood', finishType: 'Weathered', colorTone: 'Silver grey', description: 'Sun-silvered timber boards with open grain.', ...scan('wood_planks_grey'), realWidthMm: 1500, roughness: 0.85 },
-  { id: 'fen-charcoal', collection: 'fencing', roles: ['fence'], name: 'Charcoal Stain', category: 'wood', finishType: 'Opaque stain', colorTone: 'Charcoal black', description: 'Contemporary black stain over sawn boards.', tag: 'Trending', ...scan('black_painted_planks'), realWidthMm: 1500, roughness: 0.75 },
   { id: 'fen-honey-pine', collection: 'fencing', roles: ['fence'], name: 'Honey Pine', category: 'wood', finishType: 'Clear stain', colorTone: 'Golden pine', description: 'Pressure-treated pine with a clear honey stain.', ...scan('stained_pine'), realWidthMm: 1500, orientationDeg: 90, roughness: 0.7 },
-  { id: 'fen-coastal-blue', collection: 'fencing', roles: ['fence'], name: 'Coastal Blue', category: 'paint', finishType: 'Painted', colorTone: 'Faded blue', description: 'Painted boards in a weathered coastal blue.', ...scan('blue_painted_planks'), realWidthMm: 1500, orientationDeg: 90, roughness: 0.8 },
 
   // Media wall
   { id: 'med-smoked-walnut', collection: 'media-wall', roles: ['panel', 'front'], name: 'Smoked Walnut', category: 'wood', finishType: 'Matte veneer', colorTone: 'Smoky brown', description: 'Smoked walnut veneer, matte lacquered.', tag: 'Bestseller', ...scan('smoked_walnut_veneer'), ...veneer(), roughness: 0.55 },

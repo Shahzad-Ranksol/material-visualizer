@@ -1,10 +1,11 @@
 import React from 'react';
-import { ChevronRight, Download, RotateCcw } from 'lucide-react';
+import { ChevronRight, Download, RotateCcw, Ruler } from 'lucide-react';
 import { APP } from '../../apps';
-import { Scene } from '../../scenes/types';
+import { Scene, StudioMaterial } from '../../scenes/types';
 import { BAKED } from '../../scenes/baked';
 import { ORIGINAL } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
+import { formatPrice, lengthById, pricedDesign, priceFor } from './pricing';
 import { previewBackground } from './StyleChoices';
 import { readyStyles, stepMaterial, stepStyle, WizardStep } from './wizard';
 
@@ -13,20 +14,39 @@ interface Props {
   steps: WizardStep[];
   styles: Record<string, string>;
   assignments: Record<string, string>;
+  // The length chosen (fencing), priced for the design
+  length?: string;
   renderUrl: string | null;
   onEdit: (stepIndex: number) => void;
   onReset: () => void;
 }
 
+type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true };
+
+// The length row: how much, and its price for the chosen design ("100 m · £4,500")
+const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number, styles: Record<string, string>, length: string | undefined): Row => {
+  const option = lengthById(APP, length);
+  const total = option && priceFor(APP, pricedDesign(APP, styles), option.id);
+  return {
+    id: step.id,
+    title: 'Length',
+    value: option ? [option.label, total !== null && total !== undefined ? formatPrice(APP, total) : 'Price on request'].join(' · ') : 'Not chosen yet',
+    index,
+    length: true,
+  };
+};
+
 // The design's choices, one row per design step: what it is and what was chosen
-const summaryRows = (steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>) =>
+const summaryRows = (steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, length?: string): Row[] =>
   steps
     .map((s, index) => ({ s, index }))
-    .filter((r): r is { s: Extract<WizardStep, { kind: 'design' }>; index: number } => r.s.kind === 'design')
-    .map(({ s, index }) => {
+    .filter((r): r is { s: Extract<WizardStep, { kind: 'design' | 'length' }>; index: number } => r.s.kind === 'design' || r.s.kind === 'length')
+    .map(({ s, index }): Row => {
+      if (s.kind === 'length') return lengthRow(s, index, styles, length);
       const style = stepStyle(s, styles);
       const material = stepMaterial(s, assignments);
-      const value = [style?.label, material?.name].filter(Boolean).join(' · ') || 'As shown';
+      // The photo's own design by its name, where the group has one ("Picket")
+      const value = [style?.label ?? (s.styleGroup && !material ? s.styleGroup.baseLabel : undefined), material?.name].filter(Boolean).join(' · ') || 'As shown';
       return {
         id: s.id,
         title: s.title.replace(/^(Pick|Choose|Add|Finish) (your |a |an |the )?/i, ''),
@@ -49,8 +69,8 @@ const DesignThumb: React.FC<{ scene: Scene; groupId: string; optionId: string }>
 };
 
 /** Request a quote: an email to the showroom with the choices and the design's link. */
-export const quoteHref = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string) => {
-  const rows = summaryRows(steps, styles, assignments);
+export const quoteHref = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string, length?: string) => {
+  const rows = summaryRows(steps, styles, assignments, length);
   const body = encodeURIComponent(
     `Hello,\n\nI'd like a quote for this ${APP.noun} design (${scene.title}):\n\n${rows.map((r) => `• ${r.title}: ${r.value}`).join('\n')}\n\nDesign link: ${shareUrl}\n`,
   );
@@ -62,9 +82,9 @@ export const quoteHref = (scene: Scene, steps: WizardStep[], styles: Record<stri
  * Download and Start over under them. Its one clear action, Request a quote, sits at the foot of
  * the card where Next is on the other steps (`quoteHref`), so the whole step fits without scrolling.
  */
-export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, renderUrl, onEdit, onReset }) => {
-  const rows = summaryRows(steps, styles, assignments);
-  const changed = rows.some((r) => r.value !== 'As shown');
+export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, length, renderUrl, onEdit, onReset }) => {
+  const rows = summaryRows(steps, styles, assignments, length);
+  const changed = Object.keys(styles).length > 0 || Object.keys(assignments).length > 0 || !!length;
 
   return (
     <section aria-label="Your design">
@@ -80,6 +100,10 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
             >
               {r.material ? (
                 <img src={r.material.thumbnail} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
+              ) : r.length ? (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-mist ring-1 ring-black/5">
+                  <Ruler className="h-4 w-4 text-spruce-soft" />
+                </span>
               ) : r.groupId ? (
                 <DesignThumb scene={scene} groupId={r.groupId} optionId={styles[r.groupId] ?? ORIGINAL} />
               ) : (
@@ -87,7 +111,7 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
               )}
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] font-medium uppercase tracking-[0.12em] text-spruce-soft">{r.title}</span>
-                <span className={`mt-0.5 block truncate text-[15px] font-medium ${r.value === 'As shown' ? 'text-spruce-soft' : 'text-spruce'}`}>{r.value}</span>
+                <span className={`mt-0.5 block truncate text-[15px] font-medium ${r.value === 'As shown' || r.value === 'Not chosen yet' ? 'text-spruce-soft' : 'text-spruce'}`}>{r.value}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-spruce-soft/60 transition group-hover:translate-x-0.5 group-hover:text-spruce" aria-hidden />
             </button>

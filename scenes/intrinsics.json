@@ -20,28 +20,24 @@
   },
   "fencing": {
     "reflection": "/scenes/fencing/reflection.png",
-    "shading": "/scenes/fencing/shading.png",
-    "shadingScale": 0.2064,
+    "shading": "/scenes/fencing/shading.lit.png",
+    "shadingScale": 0.5,
     "size": [
       1600,
-      1280
+      1600
     ],
     "styles": {
-      "fence--closeboard": {
-        "reflection": "/scenes/fencing/styles/fence--closeboard/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--closeboard/shading.png"
+      "fence--chevron": {
+        "reflection": "/scenes/fencing/styles/fence--chevron/reflection.png",
+        "shading": "/scenes/fencing/styles/fence--chevron/shading.png"
       },
-      "fence--horizontal-slat": {
-        "reflection": "/scenes/fencing/styles/fence--horizontal-slat/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--horizontal-slat/shading.png"
+      "fence--diamond": {
+        "reflection": "/scenes/fencing/styles/fence--diamond/reflection.png",
+        "shading": "/scenes/fencing/styles/fence--diamond/shading.png"
       },
-      "fence--lattice-top": {
-        "reflection": "/scenes/fencing/styles/fence--lattice-top/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--lattice-top/shading.png"
-      },
-      "fence--picket": {
-        "reflection": "/scenes/fencing/styles/fence--picket/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--picket/shading.png"
+      "fence--wired": {
+        "reflection": "/scenes/fencing/styles/fence--wired/reflection.png",
+        "shading": "/scenes/fencing/styles/fence--wired/shading.png"
       }
     }
   },

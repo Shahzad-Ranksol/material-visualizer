@@ -54,6 +54,17 @@ export const polygonItemMask = (recipe: Pick<BakeRecipe, 'clip' | 'subtract'>, w
   return applyRecipeClip(full, recipe);
 };
 
+/**
+ * The whole area of traced items: every outline filled, gaps and all (a picket fence's gaps, which
+ * its baked mask leaves out). A style that replaces the items with a solid design may paint here.
+ */
+export const outlineRegion = (recipes: Pick<BakeRecipe, 'outline'>[], w: number, h: number): AlphaMask => {
+  let region = emptyMask(w, h);
+  for (const recipe of recipes)
+    for (const o of recipe.outline ?? []) region = fillPolygon(region, toPx(Array.isArray(o) ? o : o.points, w, h), 'add');
+  return region;
+};
+
 /** The item at a point, from each item's baked mask (topmost = smallest area wins), or null. */
 export const hitTest = (masks: Array<{ id: string; mask: AlphaMask; area: number }>, xPct: number, yPct: number): string | null => {
   let best: { id: string; area: number } | null = null;

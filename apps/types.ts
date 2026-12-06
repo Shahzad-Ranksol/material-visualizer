@@ -18,6 +18,29 @@ export interface DesignStep {
   // `exclude`: material categories or ids not offered on this step (the kitchen's colour step: no
   // woods, no Pure White)
   finish?: { itemIds: string[]; label?: string; exclude?: string[] };
+  // Left out while a style group has one of these designs (no colour step for a wired fence)
+  skipIf?: { style: string; options: string[] };
+  // The length step: the app's price list's lengths, each with its price for the chosen design
+  length?: true;
+}
+
+/** A length a customer can order (100 m, 1000 m). */
+export interface LengthOption {
+  id: string;
+  label: string;
+  metres: number;
+}
+
+/**
+ * An app that sells by length: its lengths and the total for each design over each. Designs are
+ * the options of `styleGroup` (plus 'original', the photo's own design).
+ */
+export interface Pricing {
+  styleGroup: string;
+  currency: string;
+  locale: string;
+  lengths: LengthOption[];
+  prices: Record<string, Record<string, number>>;
 }
 
 export interface AppConfig {
@@ -37,4 +60,9 @@ export interface AppConfig {
   steps: DesignStep[];
   // Where "Request a quote" is addressed (empty: the customer's mail app picks)
   quoteEmail?: string;
+  // Prices by design and length (fencing)
+  pricing?: Pricing;
+  // How a new look arrives on the picture: an even cross-fade (default), or swept in from the
+  // left (fencing, as in the client's reference video)
+  transition?: 'fade' | 'wipe';
 }

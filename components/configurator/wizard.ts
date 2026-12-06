@@ -3,6 +3,7 @@ import { materialById, materialsFor } from '../../scenes/materials';
 import { optionsFor, ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
 import { Scene, StyleBake } from '../../scenes/types';
 import { styleBake } from '../../scenes/stylesBaked';
+import { lengthOptions } from './pricing';
 
 // The wizard's steps for one scene: the app's design steps, each trimmed to what this scene can
 // really show (styles generated and baked for every item of their group, finishes for items that
@@ -16,7 +17,27 @@ export interface ReadyStep extends DesignStep {
   materials?: ReturnType<typeof materialsFor>;
 }
 
-export type WizardStep = ({ kind: 'design' } & ReadyStep) | { kind: 'scene'; id: 'scene'; title: string; hint: string } | { kind: 'summary'; id: 'summary'; title: string; hint: string };
+export type WizardStep =
+  | ({ kind: 'design' } & ReadyStep)
+  | { kind: 'scene'; id: 'scene'; title: string; hint: string }
+  // How much to order, priced for the chosen design (fencing)
+  | { kind: 'length'; id: string; title: string; hint: string }
+  | { kind: 'summary'; id: 'summary'; title: string; hint: string };
+
+/** Whether a step is left out for the designs chosen (no colour for a wired fence). */
+export const isSkipped = (step: DesignStep, styles: Record<string, string>) => !!step.skipIf && step.skipIf.options.includes(styles[step.skipIf.style] ?? '');
+
+/** The items only skipped steps change: their finishes are dropped (a wired fence keeps no colour). */
+export const skippedItems = (app: AppConfig, styles: Record<string, string>): string[] => {
+  const live = new Set(app.steps.filter((s) => !isSkipped(s, styles)).flatMap((s) => s.finish?.itemIds ?? []));
+  return [...new Set(app.steps.filter((s) => isSkipped(s, styles)).flatMap((s) => s.finish?.itemIds ?? []))].filter((id) => !live.has(id));
+};
+
+/** The finishes that apply under the chosen designs: those of skipped steps' items left out. */
+export const liveAssignments = (app: AppConfig, styles: Record<string, string>, assignments: Record<string, string>) => {
+  const skipped = skippedItems(app, styles);
+  return skipped.length ? Object.fromEntries(Object.entries(assignments).filter(([id]) => !skipped.includes(id))) : assignments;
+};
 
 /** A group's ready styles: generated, and baked for every item of the group. */
 export const readyStyles = (sceneId: string, groupId: string) => {
@@ -27,10 +48,15 @@ export const readyStyles = (sceneId: string, groupId: string) => {
     .filter((s): s is { option: (typeof s)['option']; bake: StyleBake } => !!s.bake && group.itemIds.every((id) => s.bake!.items[id]));
 };
 
-export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: string) => boolean, sceneCount = 1): WizardStep[] => {
+export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: string) => boolean, sceneCount = 1, styles: Record<string, string> = {}): WizardStep[] => {
   const steps: WizardStep[] = [];
   if (sceneCount > 1) steps.push({ kind: 'scene', id: 'scene', title: 'Choose your layout', hint: 'Pick the one closest to yours. We measure properly on the visit.' });
   for (const step of app.steps) {
+    if (isSkipped(step, styles)) continue;
+    if (step.length) {
+      if (lengthOptions(app).length) steps.push({ kind: 'length', id: step.id, title: step.title, hint: step.hint });
+      continue;
+    }
     const ready: ReadyStep = { ...step };
     if (step.style && readyStyles(scene.id, step.style).length) ready.styleGroup = STYLE_GROUPS.find((g) => g.id === step.style && g.sceneId === scene.id);
     if (step.finish) {

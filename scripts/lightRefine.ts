@@ -3,7 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { SRGB8_TO_LINEAR, linearToSrgb } from '../services/renderer/colorSpace';
 import { SCENES } from '../scenes/scenes';
-import { applyFactors, applyGain, glossStreaks, LIGHT_REFINE, lightGain, matchFactors } from '../scenes/lightRefine';
+import { applyFactors, applyGain, glossStreaks, LIGHT_REFINE, lightGain, matchFactors, neutraliseLight } from '../scenes/lightRefine';
 import { effectiveMask, loadMask, loadRgba, ROOT } from './bakedPixels';
 
 // npm run scenes:light [-- scene …] — per scene in LIGHT_REFINE (scenes/lightRefine.ts), moves the
@@ -43,12 +43,14 @@ for (const [sceneId, items] of Object.entries(LIGHT_REFINE)) {
   const gains: Float32Array[] = [];
   const streaks: Float32Array[] = [];
   const groups = new Map<string, Float32Array[]>();
+  const neutral: Array<[Float32Array, number]> = [];
   for (const [itemId, opts] of Object.entries(items)) {
     const item = baked[sceneId]?.items[itemId];
     if (!item) throw new Error(`${sceneId}/${itemId} is not baked`);
     const mask = await effectiveMask(item, w, h);
     const occluder = item.occluder ? await loadMask(item.occluder, w, h) : null;
     if (opts.match) groups.set(opts.match, [...(groups.get(opts.match) ?? []), mask]);
+    if (opts.neutral) neutral.push([mask, opts.neutral]);
     const gain = lightGain(layers, mask, occluder, opts);
     let lo = Infinity;
     let hi = 0;
@@ -62,6 +64,9 @@ for (const [sceneId, items] of Object.entries(LIGHT_REFINE)) {
     }
   }
   for (const g of gains) applyGain(shading, g);
+  // Grey light where it is grey in truth
+  for (const [mask, strength] of neutral) neutraliseLight(shading, mask, strength);
+  if (neutral.length) console.log(`${sceneId}: light neutralised over ${neutral.length} item(s)`);
   // Then each match group to one median light
   for (const [group, masks] of groups) {
     const factors = matchFactors(shading, masks);

@@ -1,4 +1,4 @@
-import { PctPoint, Scene, SceneCategory } from './types';
+import { Outline, PctPoint, Scene, SceneCategory } from './types';
 import photos from './photos.json';
 import { assetUrl } from './assetUrl';
 
@@ -134,29 +134,53 @@ const RIGHT_LARDER_TOP = [K(1164, 129.5), K(1168, 128.5), K(1172, 125.5), K(1176
 const PENDANT_FITTINGS = [488.4, 843.8].map((cx) => ({ region: [[K(cx - 18, 118), K(cx + 18, 118), K(cx + 18, 166), K(cx - 18, 166)]], local: 5, low: 36, high: 70 }));
 
 const C = px(1600, 1067); // sideboard photo
-const F = px(1600, 1280); // fencing photo
-// The fence's cedar in sun and shade (hue 15–35°): the garden through the gaps is yellow-green
-// (hue 43°+) or grey, the tree's trunk and leaves green or near-black, the sign blue. Sunlit
-// garden glimpsed through a gap can be pale cream, so the brightest pixels must be more saturated;
-// the weathered bottom rails are greyer but redder (hue ≤ 30°)
-export const CEDAR = {
-  // The street run's gaps are 2–3 px and broken up: refill only the smallest dropped specks
-  maxHole: 4,
-  hueMin: 8,
-  hueMax: 40,
-  minSat: 0.21,
-  minValue: 0.1,
-  maxValue: 0.9,
-  also: [
-    { hueMin: 8, hueMax: 40, minSat: 0.3, minValue: 0.9 },
-    { hueMin: 8, hueMax: 30, minSat: 0.13, minValue: 0.3, maxValue: 0.9 },
-  ],
+const F = px(1600, 1600); // fencing photo (the client's picket fence)
+// The pickets' cedar in sun and shade (hue 18–34°, saturated): through the gaps the hedge and
+// agaves are green (hue 38°+), the gravel and path pale and greyish, the shadow behind the boards
+// near-black. Gaps are 4–8 px wide, so only the smallest dropped specks are refilled
+export const PICKET_CEDAR = {
+  maxHole: 3,
+  hueMin: 14,
+  hueMax: 36,
+  minSat: 0.5,
+  minValue: 0.14,
+  maxValue: 0.95,
 };
+// Each picket's rounded top, traced from the bake: [left x, right x, top y] in photo px. A dome is
+// the picket's width (and its pale rim, 1 px each side) under a half circle, down to the top rail;
+// taken whole (`solid`), as the rim is too pale for the cedar window. Pickets cut by the photo's
+// edge are completed off-picture (29 px wide) so their domes keep their shape
+const LEFT_PICKETS: [number, number, number][] = [
+  [-16, 13, 976], [18, 48, 973], [53, 84, 973], [89, 120, 973], [123, 156, 973], [161, 192, 973], [196, 228, 972], [234, 263, 973],
+  [270, 299, 973], [305, 335, 973], [342, 370, 973], [379, 406, 973], [414, 442, 973], [450, 478, 973], [486, 514, 973], [522, 550, 973],
+  [557, 585, 974], [591, 619, 974], [627, 654, 974], [662, 689, 974], [696, 723, 974], [730, 756, 974],
+];
+const RIGHT_PICKETS: [number, number, number][] = [
+  [901, 926, 974], [932, 960, 974], [965, 992, 972], [1000, 1026, 974], [1034, 1061, 973], [1066, 1094, 973], [1102, 1129, 973],
+  [1136, 1163, 973], [1171, 1199, 973], [1205, 1234, 973], [1241, 1268, 973], [1275, 1303, 972], [1311, 1338, 971], [1345, 1374, 971],
+  [1381, 1409, 971], [1416, 1443, 971], [1450, 1478, 970], [1485, 1513, 970], [1519, 1548, 970], [1554, 1584, 970], [1587, 1616, 973],
+];
+// The top rail's lit edge (y 1001) and the rail itself, seen between the pickets down to y 1014
+const RAIL_TOP = 1001;
+const RAIL_BOTTOM = 1014;
+const picketDomes = (pickets: [number, number, number][]): Outline[] =>
+  pickets.map(([x0, x1, top]) => {
+    const r = (x1 - x0) / 2 + 1;
+    const cx = (x0 + x1) / 2;
+    const cy = top - 1.5 + r;
+    const clampX = (x: number) => Math.min(1600, Math.max(0, x));
+    const arc = Array.from({ length: 13 }, (_, k) => {
+      const a = Math.PI - (k / 12) * Math.PI;
+      return F(clampX(cx + r * Math.cos(a)), cy - r * Math.sin(a));
+    });
+    return { points: [...arc, F(clampX(cx + r), RAIL_BOTTOM), F(clampX(cx - r), RAIL_BOTTOM)], solid: true, snap: false };
+  });
+const railStrip = (x0: number, x1: number): Outline => ({ points: [F(x0, RAIL_TOP), F(x1, RAIL_TOP), F(x1, RAIL_BOTTOM), F(x0, RAIL_BOTTOM)], solid: true, snap: false });
 const M = px(1600, 1280); // media wall render
 const MEDIA_TV = [M(316, 371), M(863, 371), M(863, 686), M(316, 686)];
 const MEDIA_UNIT = [M(128, 853), M(1028, 853), M(1028, 970), M(128, 970)];
 
-const files = (id: SceneCategory) => {
+const files =(id: SceneCategory) => {
   const entry = photos.find((ph) => ph.id === id);
   return {
     photo: assetUrl(`/scenes/${id}/${(entry as { file?: string } | undefined)?.file ?? 'photo.jpg'}`),
@@ -590,51 +614,38 @@ export const SCENES: Scene[] = [
   {
     id: 'fencing',
     title: 'Fencing',
-    tagline: 'Front garden boundary in solid timber boards',
+    tagline: 'Front garden boundary in a timber picket fence',
     ...files('fencing'),
     items: [
       {
-        id: 'front-fence',
-        label: 'Front fence',
+        id: 'left-fence',
+        label: 'Left fence',
         kind: 'custom',
         role: 'fence',
         recipe: {
           label: 'fence',
-          anchors: [p(0.65, 0.62), p(0.88, 0.63), p(0.78, 0.6)],
-          // The run toward the corner, the corner post and the street run
-          outline: [
-            [F(890, 610), F(1182, 650), F(1182, 972), F(890, 852)],
-            { points: [F(1182, 633), F(1228, 633), F(1228, 1000), F(1182, 1000)], solid: true },
-            [F(1228, 652), F(1600, 617), F(1600, 940), F(1228, 995)],
-          ],
-          // The boards by their cedar colour: the garden through the gaps, the sign and the bin go
-          keepColour: CEDAR,
-          protect: [F(1167, 695)],
+          anchors: [],
+          // From the left edge to the last picket before the path: the boards below the top rail
+          // (their feet in the soil at y 1300; the two by the path stop a little higher), the rail,
+          // and each picket's rounded top — nothing between the tops, where the hedge shows
+          outline: [{ points: [F(0, RAIL_TOP), F(758, RAIL_TOP), F(758, 1292), F(700, 1298), F(0, 1301)], snap: false }, railStrip(0, 758), ...picketDomes(LEFT_PICKETS)],
+          // The boards and their rails by their cedar colour: the hedge, agaves, gravel and the
+          // shadow behind the boards through the gaps go
+          keepColour: PICKET_CEDAR,
         },
       },
       {
-        id: 'garden-fence',
-        label: 'Garden fence',
+        id: 'right-fence',
+        label: 'Right fence',
         kind: 'custom',
         role: 'fence',
         recipe: {
           label: 'fence',
-          anchors: [p(0.2, 0.49), p(0.36, 0.52), p(0.47, 0.55)],
-          // The back run and the side run with its arched gate
-          outline: [
-            // (its capping edge falls from 555 at the corner to 575 at the left end, the shed wall
-            // above it is the same cedar colour; two post caps stand a few px proud of it)
-            [F(60, 575), F(452, 555), F(452, 692), F(60, 705)],
-            { points: [F(175, 561), F(188, 561), F(188, 572), F(175, 572)], solid: true, snap: false },
-            { points: [F(280, 556), F(292, 556), F(292, 566), F(280, 566)], solid: true, snap: false },
-            [F(452, 562), F(500, 560), F(560, 543), F(600, 548), F(630, 560), F(890, 610), F(890, 852), F(452, 692)],
-          ],
-          // The boards by their cedar colour: the young tree before the side run (trunk, leaves in
-          // sun and shade), the hedge above it, the grey air-conditioning unit and the plant at the
-          // left end go
-          keepColour: CEDAR,
-          // …and its sunlit green leaves are its occluder (the renderer restores them exactly)
-          protectColour: [{ region: [[F(600, 540), F(890, 540), F(890, 860), F(600, 860)]], hueMin: 55, hueMax: 170, minSat: 0.2 }],
+          anchors: [],
+          // From the gate post beside the path to the right edge; between the tops the neighbour's
+          // cedar fence shows, the pickets' own colour, so only the domes are taken up there
+          outline: [{ points: [F(898, RAIL_TOP), F(1600, RAIL_TOP), F(1600, 1301), F(898, 1296)], snap: false }, railStrip(898, 1600), ...picketDomes(RIGHT_PICKETS)],
+          keepColour: PICKET_CEDAR,
         },
       },
     ],

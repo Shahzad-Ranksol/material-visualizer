@@ -22,53 +22,37 @@ export interface ItemQa {
 // Garden and foliage: green in sun or shade, and near-black shadow deep in the leaves
 const FOLIAGE: ColourRange[] = [{ hueMin: 65, hueMax: 170, minSat: 0.25, minValue: 0.1 }, { maxValue: 0.08 }];
 
-// The original fence: the gaps between the street run's boards, its blue sign
-const FRONT_EXCLUDE: Array<[number, number]> = [[1237, 800], [1253, 800], [1292, 800], [1306, 800], [1322, 800], [1165, 690]];
-// The young tree's trunk before the side run, the air-conditioning unit before the back run, and
-// the shed wall just above the back run
-const GARDEN_EXCLUDE: Array<[number, number]> = [[826, 820], [828, 840], [100, 700], [105, 700], [200, 560], [100, 565], [300, 553]];
-
-const fenceStyle = (front: Partial<ItemQa> = {}, garden: Partial<ItemQa> = {}) => ({
-  'front-fence': { foreign: FOLIAGE, maxForeign: 0.005, ...front },
-  'garden-fence': { foreign: FOLIAGE, maxForeign: 0.005, exclude: GARDEN_EXCLUDE, ...garden },
-});
-
-const styleEntries = (option: string, items: Record<string, ItemQa>) =>
-  Object.fromEntries(Object.entries(items).map(([itemId, qa]) => [`fencing/fence--${option}/${itemId}`, qa]));
+// The picket fence (1600 × 1600 photo): between the pickets' rounded tops the hedge and, on the
+// right, the neighbour's cedar fence stand above the rail; through the gaps the hedge, agaves and
+// gravel, and near the ground the dark shadow behind the boards; the path through the gate gap
+const LEFT_EXCLUDE: Array<[number, number]> = [[51, 990], [158, 990], [86, 1150], [158, 1150], [230, 1150], [86, 1240], [740, 960]];
+const RIGHT_EXCLUDE: Array<[number, number]> = [[1132, 990], [1516, 990], [1400, 955], [1551, 990], [830, 1150], [880, 1200]];
 
 export const SCENE_QA: Record<string, ItemQa> = {
-  'fencing/front-fence': {
-    include: [[1270, 800], [1300, 800], [980, 760], [1000, 760], [1400, 680], [1205, 700], [1400, 940], [1520, 920]],
-    exclude: FRONT_EXCLUDE,
+  // The boards, their rounded tops and pale rims, the top rail between them, the feet by the soil
+  'fencing/left-fence': {
+    include: [[33, 1100], [68, 1150], [140, 1060], [740, 1150], [35, 978], [35, 975], [51, 1006], [51, 1012], [285, 1290]],
+    exclude: LEFT_EXCLUDE,
     foreign: FOLIAGE,
     maxForeign: 0.005,
   },
-  'fencing/garden-fence': {
-    include: [[200, 620], [350, 650], [520, 650], [470, 640], [700, 700], [860, 700]],
-    exclude: GARDEN_EXCLUDE,
+  'fencing/right-fence': {
+    include: [[913, 1150], [1150, 1100], [1530, 1100], [1534, 975], [1132, 1008], [1516, 1008], [1185, 1290]],
+    exclude: RIGHT_EXCLUDE,
     foreign: FOLIAGE,
     maxForeign: 0.005,
   },
-  // Picket: the lawn between the pickets stays the lawn, the pickets are painted — on the back run
-  // too, where the gaps show the shed's pale wall
-  ...styleEntries(
-    'picket',
-    fenceStyle(
-      // …down to the pickets' feet in the lawn's shade
-      { include: [[1275, 800], [1310, 800], [1050, 800], [1283, 978], [1283, 980]], exclude: [[1255, 800], [1290, 800], [1327, 800], [1062, 800], [1500, 636], [1500, 642], [1500, 646]] },
-      {
-        include: [[90, 605], [111, 605], [131, 605]],
-        exclude: [...GARDEN_EXCLUDE, [99, 605], [120, 605], [140, 605]],
-        knownIssue:
-          'on the back run the gaps between the AI pickets show the shed wall, the same pale beige as the pickets (hue 35–42°, sat 0.33), so colour cannot separate them; needs a hand edit in /dev/scenes or a re-generated candidate',
-      }
-    )
+  // The designs drawn in code (scripts/fenceDesigns.py): solid boards, posts and rails over each
+  // run's whole area, gaps included; never the path, the hedge above or the lawn below
+  ...Object.fromEntries(
+    (['chevron', 'diamond'] as const).flatMap((d) => [
+      [`fencing/fence--${d}/left-fence`, { include: [[155, 960], [155, 1200], [300, 975], [300, 1100], [86, 1150], [500, 1276], [740, 1100]], exclude: [[300, 940], [800, 1150], [300, 1330]] }],
+      [`fencing/fence--${d}/right-fence`, { include: [[910, 1100], [1100, 1100], [1500, 960], [1300, 975], [1300, 1290]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] }],
+    ]),
   ),
-  // Closeboard: its new pale capping rail over the corner run is part of the fence, and so is the
-  // back run the AI left as cedar
-  ...styleEntries('closeboard', fenceStyle({ include: [[1000, 630], [1100, 640], [1000, 700]] }, { include: [[200, 620], [350, 650]] })),
-  ...styleEntries('horizontal-slat', fenceStyle()),
-  ...styleEntries('lattice-top', fenceStyle()),
+  // Wired: posts, top rail and wires are the fence; the garden between the wires is not
+  'fencing/fence--wired/left-fence': { include: [[155, 960], [155, 1200], [300, 975], [306, 1100], [500, 1118]], exclude: [[308, 1008], [400, 1080], [300, 940], [800, 1150]] },
+  'fencing/fence--wired/right-fence': { include: [[910, 1100], [1500, 1200], [1300, 975]], exclude: [[1108, 1008], [1300, 1080], [860, 1150], [1300, 940]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },
