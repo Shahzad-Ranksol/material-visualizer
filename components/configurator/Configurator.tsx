@@ -6,7 +6,7 @@ import { APP_SCENES } from '../../scenes/appScenes';
 import { BAKED } from '../../scenes/baked';
 import { materialById } from '../../scenes/materials';
 import { decodeLook, encodeLook, initialStudioState, studioReducer } from '../../scenes/studioState';
-import { ORIGINAL } from '../../scenes/styles';
+import { optionsFor, ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
 import { SceneCategory } from '../../scenes/types';
 import { SceneCanvas } from '../studio/SceneCanvas';
@@ -19,7 +19,9 @@ import { PictureFrame, sceneAspect } from './PictureFrame';
 import { FinishChoices } from './FinishChoices';
 import { StyleChoices } from './StyleChoices';
 import { quoteHref, SummaryStep } from './SummaryStep';
-import { lookLabel, stepMaterial, wizardSteps } from './wizard';
+import { LengthChoices } from './LengthChoices';
+import { formatPrice, fromPerMetre, lengthById, pricedDesign } from './pricing';
+import { liveAssignments, lookLabel, skippedItems, stepMaterial, wizardSteps } from './wizard';
 
 // No outline is ever drawn over the picture (the client found borders on it unprofessional)
 const NO_OUTLINE: string[] = [];
@@ -31,10 +33,11 @@ const initialLook = () => {
     (id) => APP_SCENES.some((s) => s.id === id),
     (sceneId, itemId) => !APP.fixedItems?.includes(itemId) && !!APP_SCENES.find((s) => s.id === sceneId)?.items.some((i) => i.id === itemId),
     (id) => !!materialById(id),
-    (sceneId, groupId, optionId) => !!styleBake(sceneId, groupId, optionId)
+    (sceneId, groupId, optionId) => !!styleBake(sceneId, groupId, optionId),
+    (id) => !!lengthById(APP, id)
   );
   return {
-    state: shared ? initialStudioState(shared.sceneId, shared.assignments, shared.styles) : initialStudioState(APP_SCENES[0].id),
+    state: shared ? initialStudioState(shared.sceneId, liveAssignments(APP, shared.styles, shared.assignments), shared.styles, shared.length) : initialStudioState(APP_SCENES[0].id),
     step: shared?.step ?? 0,
   };
 };
@@ -52,7 +55,8 @@ const Wizard: React.FC = () => {
   const [state, dispatch] = useReducer(studioReducer, initial.state);
   const scene = APP_SCENES.find((s) => s.id === state.sceneId)!;
   const baked = BAKED[scene.id];
-  const steps = useMemo(() => wizardSteps(APP, scene, (id) => !!baked?.items[id], APP_SCENES.length), [scene, baked]);
+  // Steps follow the designs chosen (a wired fence has no colour step)
+  const steps = useMemo(() => wizardSteps(APP, scene, (id) => !!baked?.items[id], APP_SCENES.length, state.styles), [scene, baked, state.styles]);
   const [index, setIndex] = useState(() => Math.min(initial.step, steps.length - 1));
   const step = steps[Math.min(index, steps.length - 1)];
   const last = steps.length - 1;
@@ -63,6 +67,11 @@ const Wizard: React.FC = () => {
   const light = new URLSearchParams(window.location.search).get('light') === 'recovered' ? undefined : bakedLight;
   const masks = useSceneMasks(scene, drawn);
   const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
+  // The design the price is for, and what it is called ("Picket", "Chevron")
+  const design = pricedDesign(APP, state.styles);
+  const designGroup = APP.pricing && STYLE_GROUPS.find((g) => g.id === APP.pricing!.styleGroup && g.sceneId === scene.id);
+  const designName = designGroup && (design === ORIGINAL ? (designGroup.baseLabel ?? 'As shown') : optionsFor(designGroup.id).find((o) => o.id === design)?.label);
+  const perMetre = fromPerMetre(APP, design);
   const error = renderError ?? styleError;
 
   const query = encodeLook({ ...state, step: index });
@@ -101,10 +110,18 @@ const Wizard: React.FC = () => {
               selected={NO_OUTLINE}
               rendering={rendering}
               compare={compare}
+              transition={APP.transition}
             />
             {!compare && (
               <span data-testid="look-chip" className="pointer-events-none at-tl absolute max-w-[62%] truncate rounded-full bg-paper/95 px-2.5 py-1 text-[12px] font-medium sm:max-w-[70%] sm:px-3.5 sm:py-1.5 sm:text-[12.5px] text-spruce shadow-[0_4px_14px_-6px_rgba(30,43,41,0.4)]">
                 {look || `${scene.title} · as shown`}
+              </span>
+            )}
+            {/* The design and its price, as on the client's reference site */}
+            {!compare && designName && perMetre !== null && step.kind !== 'scene' && (
+              <span data-testid="price-chip" className="pointer-events-none at-bl absolute max-w-[58%] rounded-xl bg-spruce/90 px-3 py-1.5 text-paper shadow-[0_6px_18px_-8px_rgba(30,43,41,0.6)] backdrop-blur-sm sm:px-3.5 sm:py-2">
+                <span className="block truncate font-serif text-[14px] leading-tight sm:text-[16px]">{designName}</span>
+                <span className="block truncate text-[11.5px] text-paper/80 sm:text-[12.5px]">from {formatPrice(APP, perMetre, true)} per metre</span>
               </span>
             )}
             <button
@@ -166,6 +183,8 @@ const Wizard: React.FC = () => {
                     onPick={(optionId) => {
                       setCompare(false);
                       dispatch({ type: 'style', groupId: step.styleGroup!.id, optionId });
+                      // A design without a colour step (a wired fence) keeps no colour
+                      for (const itemId of skippedItems(APP, { ...state.styles, [step.styleGroup!.id]: optionId })) dispatch({ type: 'remove', itemId });
                     }}
                   />
                 </div>
@@ -188,12 +207,21 @@ const Wizard: React.FC = () => {
                 </div>
               )}
 
+              {step.kind === 'length' && (
+                <LengthChoices
+                  design={design}
+                  activeId={state.length ?? null}
+                  onPick={(lengthId) => dispatch({ type: 'length', lengthId })}
+                />
+              )}
+
               {step.kind === 'summary' && (
                 <SummaryStep
                   scene={scene}
                   steps={steps}
                   styles={state.styles}
                   assignments={state.assignments}
+                  length={state.length}
                   renderUrl={renderUrl}
                   onEdit={go}
                   onReset={() => {
@@ -213,7 +241,7 @@ const Wizard: React.FC = () => {
             <div className="mx-auto flex max-w-[1600px] items-center gap-3">
               {step.kind !== 'summary' && (
                 <p className="min-w-0 flex-1 truncate text-[13px] leading-tight text-spruce-soft">
-                  {step.kind === 'design' ? (look ? 'Your design so far' : 'Pick one, or skip with Next') : ''}
+                  {step.kind === 'design' ? (look ? 'Your design so far' : 'Pick one, or skip with Next') : step.kind === 'length' ? (look ? 'Your design so far' : '') : ''}
                   {look && <span className="mt-0.5 block truncate text-[14px] font-medium text-spruce">{look}</span>}
                 </p>
               )}
@@ -240,7 +268,7 @@ const Wizard: React.FC = () => {
               {/* The last step's one action, where Next is on the others */}
               {step.kind === 'summary' && (
                 <a
-                  href={quoteHref(scene, steps, state.styles, state.assignments, shareUrl)}
+                  href={quoteHref(scene, steps, state.styles, state.assignments, shareUrl, state.length)}
                   data-testid="quote"
                   className="grid h-11 min-w-0 flex-1 place-items-center rounded-full bg-spruce px-6 text-sm font-semibold text-paper transition hover:bg-[#2a3a37]"
                 >

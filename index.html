@@ -61,6 +61,13 @@
   /* The finish popover / bottom sheet entering */
   @keyframes pop-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+  /* The wipe of a new look (fencing): its soft leading edge sweeps from the left, as a registered
+     length so it can be transitioned. Without @property support the look simply appears */
+  @property --wipe { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+  .look-wipe {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 6%), transparent var(--wipe));
+    mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 6%), transparent var(--wipe));
+  }
   /* Big screens (a showroom's 100-inch 4K panel): the customer pages scale up in steps, so the layout
      keeps about 1500–1750 px of room and type, photo and controls grow with the screen instead of
      sitting small in the middle of it */
@@ -92,6 +99,7 @@
   .at-tl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
   .at-tr { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
   .at-br { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-bl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
   .at-b { bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem) * 1.6); }
   @media (min-width: 640px) { .picture-box { --inset: 0.75rem; } }
   @media (min-width: 1024px) {

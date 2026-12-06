@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyGain, distanceTo, glossStreaks, lightGain, maskedBlur } from '../../scenes/lightRefine';
+import { applyGain, distanceTo, glossStreaks, lightGain, maskedBlur, neutraliseLight } from '../../scenes/lightRefine';
+import { luminance } from '../../services/renderer/colorSpace';
 import { linearToSrgb } from '../../services/renderer/colorSpace';
 
 const W = 80;
@@ -143,5 +144,17 @@ describe('bandBlur', () => {
     expect(out[6 * W + 40]).toBeGreaterThan(0.75);
     expect(out[30 * W + 40]).toBeLessThan(0.1);
     expect(Math.abs(out[30 * W + 40] - out[30 * W + 44])).toBeLessThan(0.05);
+  });
+});
+
+describe('neutraliseLight', () => {
+  it('greys the light over the item, keeping its brightness, and leaves the rest', () => {
+    const warm = [0.64, 0.58, 0.49];
+    const shading = new Float32Array([...warm, ...warm]);
+    neutraliseLight(shading, new Float32Array([1, 0]), 1);
+    const L = luminance(warm[0], warm[1], warm[2]);
+    for (let c = 0; c < 3; c++) expect(shading[c]).toBeCloseTo(L, 5);
+    expect(luminance(shading[0], shading[1], shading[2])).toBeCloseTo(L, 5);
+    expect([...shading.slice(3)]).toEqual([...new Float32Array(warm)]);
   });
 });

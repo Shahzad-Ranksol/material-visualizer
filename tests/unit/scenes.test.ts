@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emptyMask } from '../../services/areaMaskOps';
-import { applyRecipeClip, hitTest, keepByColour, polygonItemMask, trimBySaturation } from '../../scenes/recipeMask';
+import { applyRecipeClip, hitTest, keepByColour, outlineRegion, polygonItemMask, trimBySaturation } from '../../scenes/recipeMask';
 import { lookLayers } from '../../scenes/lookLayers';
 import { SCENES } from '../../scenes/scenes';
 import { materialsFor, STUDIO_MATERIALS } from '../../scenes/materials';
@@ -245,17 +245,41 @@ describe('look layers', () => {
   const kitchen = SCENES.find((s) => s.id === 'kitchen')!;
 
   it('fences are recoloured, other items textured', () => {
-    expect(lookLayers(fencing, { 'front-fence': 'fen-charcoal' }, {}).every((l) => l.surface.recolor)).toBe(true);
+    expect(lookLayers(fencing, { 'left-fence': 'fen-black' }, {}).every((l) => l.surface.recolor)).toBe(true);
     // Paint too: measured against the client's references, the textured render on the baked light
     // matches as well as recolouring (tests/e2e/kitchenColour.spec.ts) and paints over oak cleanly
     expect(lookLayers(kitchen, { island: 'kit-navy-lacquer', worktop: 'kit-crema-marble' }, {}).every((l) => !l.surface.recolor)).toBe(true);
   });
 
   it('uses the masks of the styles drawn in the picture, not of a style still loading', () => {
-    const base = lookLayers(fencing, { 'front-fence': 'fen-charcoal' }, {});
-    expect(base.map((l) => l.surface.mask)).toEqual(BAKED.fencing!.items['front-fence'].parts.map((p) => p.mask));
-    const styled = lookLayers(fencing, { 'front-fence': 'fen-charcoal' }, { fence: 'picket' });
-    expect(styled.every((l) => String(l.surface.mask).includes('/styles/fence--picket/'))).toBe(true);
+    const base = lookLayers(kitchen, { island: 'kit-navy-lacquer' }, {});
+    expect(base.map((l) => l.surface.mask)).toEqual(BAKED.kitchen!.items.island.parts.map((p) => p.mask));
+    const styled = lookLayers(kitchen, { island: 'kit-navy-lacquer' }, { 'kitchen-doors': 'slab' });
+    expect(styled.length).toBeGreaterThan(0);
+    expect(styled.every((l) => String(l.surface.mask).includes('/styles/kitchen-doors--slab/'))).toBe(true);
+  });
+});
+
+describe('outlineRegion', () => {
+  it('fills every traced outline of the items, gaps and all', () => {
+    const q = (x: number, y: number) => ({ xPct: x / 20, yPct: y / 10 });
+    const region = outlineRegion(
+      [{ outline: [[q(0, 0), q(5, 0), q(5, 10), q(0, 10)]] }, { outline: [{ points: [q(10, 0), q(20, 0), q(20, 10), q(10, 10)], solid: true }] }, {}],
+      20,
+      10
+    );
+    expect(region.alpha[5 * 20 + 2]).toBe(255);
+    expect(region.alpha[5 * 20 + 15]).toBe(255);
+    // Between the two outlines: not part of either item
+    expect(region.alpha[5 * 20 + 7]).toBe(0);
+  });
+
+  it('covers the fence gaps its baked masks leave out', () => {
+    const fencing = SCENES.find((s) => s.id === 'fencing')!;
+    const region = outlineRegion(fencing.items.map((i) => i.recipe), 1600, 1600);
+    // A gap between two pickets (x 158, y 1150) and the path between the runs (x 830)
+    expect(region.alpha[1150 * 1600 + 158]).toBe(255);
+    expect(region.alpha[1150 * 1600 + 830]).toBe(0);
   });
 });
 

@@ -19,10 +19,9 @@
   },
   {
     "id": "fencing",
-    "url": "https://images.unsplash.com/photo-1691821331552-ab4f12500a24?w=1600&q=85&fm=jpg&fit=max",
-    "source": "unsplash",
-    "unsplashId": "JLdl9Bq8eGU",
-    "credit": "Jacob Walsh (https://unsplash.com/@jacobwalsh)"
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
   },
   {
     "id": "media-wall",

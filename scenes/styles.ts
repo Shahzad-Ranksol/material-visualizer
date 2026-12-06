@@ -1,4 +1,3 @@
-import { CEDAR } from './scenes';
 import { BakeRecipe, SceneCategory } from './types';
 
 // Design styles: whole-item redesigns (another fence type, another door style) generated once,
@@ -11,6 +10,11 @@ export interface StyleGroup {
   label: string;
   // The scene items the style replaces (their union is the area the AI may change)
   itemIds: string[];
+  // 'outline': the AI may change the items' whole traced outlines, gaps included (a solid fence in
+  // place of pickets), not just their baked masks
+  region?: 'outline';
+  // What the scene as photographed is called among the designs (default "As shown")
+  baseLabel?: string;
 }
 
 export interface StyleOption {
@@ -34,7 +38,7 @@ export interface StyleOption {
 export const ORIGINAL = 'original';
 
 export const STYLE_GROUPS: StyleGroup[] = [
-  { id: 'fence', sceneId: 'fencing', label: 'Fence style', itemIds: ['front-fence', 'garden-fence'] },
+  { id: 'fence', sceneId: 'fencing', label: 'Fence style', itemIds: ['left-fence', 'right-fence'], region: 'outline', baseLabel: 'Picket' },
   { id: 'kitchen-doors', sceneId: 'kitchen', label: 'Door style', itemIds: ['wall-cabinets', 'tall-units', 'base-cabinets', 'island'] },
   { id: 'kitchen-worktop', sceneId: 'kitchen', label: 'Worktop', itemIds: ['worktop'] },
   { id: 'kitchen-splashback', sceneId: 'kitchen', label: 'Splashback', itemIds: ['splashback'] },
@@ -44,64 +48,39 @@ export const STYLE_GROUPS: StyleGroup[] = [
 ];
 
 // A redesigned fence is keyed by its new material's colour, which the prompt asks to be light and
-// neutral: pale wood in sun and shade (hue up to ~60°, never strongly saturated), off-white, and
-// in the shade by the lawn a pale grey with a green cast. Runs the AI left as they were keep the
-// original cedar. The garden through the gaps (saturated or dark green) and the tree before the
-// side run drop out; small knots and glare are refilled. Pale walls seen through gaps can't be
-// told from pale boards by colour — check those runs in the QA sheets
-const PALE_WOOD = { hueMin: 8, hueMax: 60, minSat: 0.1, maxSat: 0.62, minValue: 0.2 };
-const PALE_ALSO = [
-  { hueMin: 60, hueMax: 68, maxSat: 0.32, minValue: 0.25 },
-  { hueMin: 60, hueMax: 100, maxSat: 0.2, minValue: 0.45 },
-  // The boards' feet in the lawn's shade: greyer and greener still (hue to 115°, value from 0.38)
-  // — shaded lawn is darker or more saturated, sunlit lawn far more saturated
-  { hueMin: 60, hueMax: 115, maxSat: 0.17, minValue: 0.38 },
-  { maxSat: 0.1, minValue: 0.4 },
-];
-export const PALE_TIMBER = { ...PALE_WOOD, also: [...PALE_ALSO, ...CEDAR.also, { ...CEDAR, also: undefined }] };
-
-// Picket redraws every run, so nothing is left as cedar, and its gaps show the dark garden and
-// old fence: pale only (no cedar fallback), never darker than its own shaded feet (value 0.39+),
-// and only small specks refilled — a 12 px refill closed the dark gaps between the picket tips
-export const PALE_PICKET = {
-  ...PALE_WOOD,
-  minValue: 0.33,
-  maxHole: 6,
-  also: PALE_ALSO.map((r) => ({ ...r, minValue: Math.max(r.minValue, 0.33) })),
-};
-const pale = { keepColour: PALE_TIMBER, intersectCut: false };
-// The AI redraws the air-conditioning unit before the back run as a pale box, the colour of the
-// new boards: it is cut out by shape (photo px of the 1600 × 1280 fencing photo)
-const fpx = (x: number, y: number) => ({ xPct: x / 1600, yPct: y / 1280 });
-const AC_UNIT = { points: [fpx(68, 618), fpx(100, 612), fpx(115, 630), fpx(115, 742), fpx(68, 742)], snap: false };
-const fenceOverrides = { 'front-fence': pale, 'garden-fence': { ...pale, subtract: [AC_UNIT] } };
-
-// Picket's primed off-white, in sun and shade: unsaturated (the beige shed wall and the cedar gate
-// are saturation 0.3+, the lawn more), only a slight green cast in the shade by the lawn
-export const PRIMER_WHITE = { maxSat: 0.17, minValue: 0.3, also: [{ hueMin: 60, hueMax: 110, maxSat: 0.2, minValue: 0.4 }] };
-const primed = { keepColour: PRIMER_WHITE, intersectCut: false };
-// The committed Picket design predates the primer prompt: its pickets are pale wood, so it is keyed
-// as pale wood until a primed design is generated and picked in /dev/styles (then use `primed`)
-void primed;
-const palePicket = { keepColour: PALE_PICKET, intersectCut: false };
-const picketOverrides = { 'front-fence': palePicket, 'garden-fence': { ...palePicket, subtract: [AC_UNIT] } };
+// neutral: pale wood in sun and shade, never strongly saturated. What shows through a design (the
+// hedge, the agaves, the house's white wall, the gravel) is tuned out per design after generating
+export const PALE_BOARDS = { hueMin: 10, hueMax: 55, minSat: 0.08, maxSat: 0.6, minValue: 0.25, maxHole: 40 };
+const paleFence = { keepColour: PALE_BOARDS, intersectCut: false };
+const fenceOverrides = { 'left-fence': paleFence, 'right-fence': paleFence };
 
 export const STYLE_OPTIONS: StyleOption[] = [
-  // Fencing
-  { id: 'horizontal-slat', groupId: 'fence', label: 'Horizontal slat', prompt: 'a contemporary horizontal slatted timber fence, 90 mm slats with 10 mm gaps, square posts', recipeOverrides: fenceOverrides },
-  { id: 'closeboard', groupId: 'fence', label: 'Closeboard', prompt: 'a traditional closeboard fence of overlapping vertical feather-edge boards with a top capping rail', recipeOverrides: fenceOverrides },
+  // Fencing: in place of the photo's pickets ("Picket"), over the same length and height
   {
-    id: 'picket',
+    id: 'chevron',
     groupId: 'fence',
-    label: 'Picket',
-    prompt: 'a classic picket fence with pointed vertical pickets and even gaps showing the garden behind',
-    // The back run's gaps show the shed's beige wall: pale wood pickets match it exactly, so the
-    // pickets are primed a cool off-white that the bake can tell from it by colour
-    material:
-      'Paint every picket, rail and post in a flat, cool off-white primer (neutral grey-white, no beige or yellow, no wood colour) — clearly whiter and greyer than the warm beige shed wall seen through the gaps.',
-    recipeOverrides: picketOverrides,
+    label: 'Chevron',
+    prompt:
+      'a solid modern chevron timber fence: each panel between slim square posts is made of diagonal boards meeting in a V (herringbone) down the middle of the panel, boards tight with thin shadow lines, a flat top rail level with the tops of the old pickets, no gaps to see through',
+    recipeOverrides: fenceOverrides,
   },
-  { id: 'lattice-top', groupId: 'fence', label: 'Lattice top', prompt: 'a solid vertical-board fence topped with a 30 cm diagonal lattice trellis panel', recipeOverrides: fenceOverrides },
+  {
+    id: 'diamond',
+    groupId: 'fence',
+    label: 'Diamond lattice',
+    prompt:
+      'a solid timber fence of tight vertical boards with a bold diamond lattice of crossed diagonal battens fixed over the boards, between square posts, a flat top rail level with the tops of the old pickets, no gaps to see through',
+    recipeOverrides: fenceOverrides,
+  },
+  {
+    id: 'wired',
+    groupId: 'fence',
+    label: 'Wired',
+    prompt:
+      'a post-and-wire fence: slim square timber posts about every 1.5 m with a thin timber top rail level with the tops of the old pickets, and galvanised welded wire mesh (a 5 by 10 cm grid of thin steel wire) stretched between the posts; the gravel garden, the plants and the path behind are clearly visible through the mesh',
+    material: 'The posts and rail are pale natural timber; the wire is thin, silver-grey galvanised steel.',
+    recipeOverrides: fenceOverrides,
+  },
 
   // Kitchen
   { id: 'slab', groupId: 'kitchen-doors', label: 'Slab', prompt: 'flat slab cabinet doors and drawer fronts with no frame or panel, thin shadow gaps between doors, keep the same handles' },

@@ -1,6 +1,7 @@
 import { clearOccluderAlpha, dilateDisc } from '../services/areaMaskOps';
 import { canvasToAlphaMask, loadMaskAsAlpha, unionMasks } from '../services/maskCanvas';
 import { ANALYSIS_VERSION } from '../services/roomAnalysis';
+import { outlineRegion } from './recipeMask';
 import { bakeItem, saveBakedItem } from './sceneBake';
 import { blendStyle, featherInside, Rgba, seamGain, stylePatch } from './styleBlend';
 import { generationPrompt, StyleGroup, StyleOption, styleKey } from './styles';
@@ -57,7 +58,8 @@ export const rgbaCanvas = (img: Rgba) => {
 };
 
 /**
- * The area a group's style may change: its items' baked masks, grown a little — less everything
+ * The area a group's style may change: its items' baked masks (or, for `region: 'outline'`, their
+ * whole traced outlines, gaps included), grown a little — less everything
  * standing in front of them (their occluders: a tree, a lamp, a vase), which stays the photo's own
  * pixels whatever the AI paints.
  */
@@ -65,7 +67,10 @@ export const groupRegion = async (baked: BakedScenes, scene: Scene, group: Style
   const items = baked[scene.id]?.items ?? {};
   const masks = await Promise.all(group.itemIds.flatMap((id) => (items[id]?.parts ?? []).map((p) => loadMaskAsAlpha(p.mask))));
   if (!masks.length) throw new Error(`Bake ${group.itemIds.join(', ')} in /dev/scenes first`);
-  const grown = dilateDisc(canvasToAlphaMask(unionMasks(masks)), REGION_GROW);
+  const union = canvasToAlphaMask(unionMasks(masks));
+  // A solid design over a gappy item (a chevron fence over pickets) may fill the gaps too
+  const area = group.region === 'outline' ? outlineRegion(group.itemIds.map((id) => scene.items.find((i) => i.id === id)!.recipe), union.width, union.height) : union;
+  const grown = dilateDisc(area, REGION_GROW);
   const occluders = await Promise.all(group.itemIds.flatMap((id) => (items[id]?.occluder ? [loadMaskAsAlpha(items[id].occluder!)] : [])));
   return occluders.length ? clearOccluderAlpha(grown, binaryMask(canvasToAlphaMask(unionMasks(occluders)))) : grown;
 };

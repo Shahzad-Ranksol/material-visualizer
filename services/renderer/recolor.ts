@@ -95,7 +95,10 @@ export const recolorSurface = (
   // Share of the old albedo's brightness variation kept (with baked light): low for timber whose
   // old grain must not print through a new stain, high for painted joinery, whose grooves and
   // bevels are that variation
-  albedoDetail = ALBEDO_DETAIL
+  albedoDetail = ALBEDO_DETAIL,
+  // Share of the old colour's hue variation kept: some for a stain (the boards' warmer and cooler
+  // grain), none for a paint, which is one even colour (a white over cedar read yellow-green)
+  chromaDetail = CHROMA_DETAIL
 ): void => {
   if (!reference) return;
   const px = [0, 0, 0];
@@ -109,7 +112,7 @@ export const recolorSurface = (
     for (let c = 0; c < 3; c++) {
       // The pixel's own chromaticity against the surface's average one (1 = the usual colour)
       const chroma = L > 1e-5 ? px[c] / L / reference.chroma[c] : 1;
-      const tint = Math.max(0, 1 + CHROMA_DETAIL * (Math.min(3, chroma) - 1));
+      const tint = Math.max(0, 1 + chromaDetail * (Math.min(3, chroma) - 1));
       let lin: number;
       if (intrinsics) {
         const albedo = Math.min(1, target[c] * Math.max(0, 1 + albedoDetail * (Math.min(3, rel) - 1)) * tint);

@@ -243,7 +243,7 @@ export const renderMaterial = async (
           const masks = await Promise.all(layers.filter((l) => l.surface.recolor && recolorGroupKey(l) === group).map(async (l) => (await loadMask(l.surface.mask, w, h)).values));
           references.set(group, recolorReference(original.data, masks, occluder, baked));
         }
-        recolorSurface(original.data, out, mask.values, occluder, meanLinear(px), references.get(group), baked);
+        recolorSurface(original.data, out, mask.values, occluder, meanLinear(px), references.get(group), baked, undefined, layer.material.category === 'paint' ? 0 : undefined);
         continue;
       }
 

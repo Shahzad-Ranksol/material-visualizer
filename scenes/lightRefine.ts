@@ -49,6 +49,10 @@ export interface LightRefine {
   // plinth survives; the boards' pattern, at every distance alike, averages out. Replaces the
   // plain blur of `sigma` above.
   bands?: { width: number; range: number; sigma: number };
+  // Light that is grey in truth (an overcast sky) but which Marigold tinted with the item's own
+  // colour (cedar's orange kept partly as warm light): over the item, the shading's colour goes
+  // toward grey by this much (1 = fully), its brightness kept, so a white paint reads white
+  neutral?: number;
 }
 
 // A gap between oak fronts is a dark slot or a lit edge a few px wide, 8%+ off the wood around it
@@ -59,6 +63,12 @@ const SHAKER_LINES = { sigma: 2, threshold: 0.05, strength: 2.2 };
 
 // Per scene, per item
 export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
+  // The picket fence under an overcast sky: the house's white wall has grey light (169/171/172),
+  // the cedar a warm one (154/146/136) — its own colour, which turned a white paint cream
+  fencing: {
+    'left-fence': { sigma: 0, neutral: 1 },
+    'right-fence': { sigma: 0, neutral: 1 },
+  },
   // The Classic kitchen's painted fronts, one light level and colour (its paints are fitted
   // against this light: npm run finishes:fromref after a change)
   kitchen: {
@@ -333,5 +343,15 @@ export const applyGain = (shading: Float32Array, gain: Float32Array) => {
   for (let i = 0; i < gain.length; i++) {
     if (gain[i] === 1) continue;
     for (let c = 0; c < 3; c++) shading[i * 3 + c] *= gain[i];
+  }
+};
+
+/** Moves the shading's colour toward grey (its luminance) by `strength` × the mask's alpha, in place. */
+export const neutraliseLight = (shading: Float32Array, mask: Float32Array, strength: number) => {
+  for (let i = 0; i < mask.length; i++) {
+    const k = mask[i] * strength;
+    if (k <= 0) continue;
+    const L = luminance(shading[i * 3], shading[i * 3 + 1], shading[i * 3 + 2]);
+    for (let c = 0; c < 3; c++) shading[i * 3 + c] += (L - shading[i * 3 + c]) * k;
   }
 };

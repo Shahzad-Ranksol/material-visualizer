@@ -14,6 +14,8 @@ interface Props {
   compare: boolean;
   // Without it a click on the picture does nothing (the configurator: no jumping between steps)
   onSelect?: (itemId: string | null, additive: boolean) => void;
+  // How a new look arrives: cross-faded (default) or swept in from the left
+  transition?: 'fade' | 'wipe';
 }
 
 // The item under the pointer gets only its name (no outline: the client found a border over the
@@ -27,6 +29,9 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // the old colour blends into the new over the whole painted area. Only the painted items differ
 // between two looks, so fading the whole render changes exactly those
 export const FADE_MS = 600;
+// …or, in the fencing app, swept in from the left with a soft edge, as on the client's reference
+// site: the new fence runs along the boundary (`.look-wipe` in index.html)
+export const WIPE_MS = 1000;
 
 /**
  * The scene itself: the current look over the photo. The item under the pointer gets its name
@@ -34,7 +39,9 @@ export const FADE_MS = 600;
  * (`FADE_MS`, eased in and out). In compare mode a handle wipes between the original photo (left) and
  * the look (right).
  */
-export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, onSelect }) => {
+export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, onSelect, transition = 'fade' }) => {
+  const wipe = transition === 'wipe';
+  const arriveMs = wipe ? WIPE_MS : FADE_MS;
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -105,9 +112,14 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
   const onIncomingLoad = (el: HTMLImageElement, url: string) => {
     if (arrived.current === url) return;
     arrived.current = url;
-    requestAnimationFrame(() => (el.style.opacity = '1'));
+    if (wipe) {
+      // The look must be styled at its start (0%) before the change, or there is nothing to
+      // transition from and it simply appears: read its style, then sweep on the next frame
+      void getComputedStyle(el).getPropertyValue('--wipe');
+      requestAnimationFrame(() => requestAnimationFrame(() => el.style.setProperty('--wipe', '106%')));
+    } else requestAnimationFrame(() => (el.style.opacity = '1'));
     // A timer, not transitionend: that event never comes if the browser skips the transition
-    fadeTimer.current = window.setTimeout(() => promote(url), reducedMotion() ? 0 : FADE_MS + 40);
+    fadeTimer.current = window.setTimeout(() => promote(url), reducedMotion() ? 0 : arriveMs + 40);
   };
 
   const pct = (e: React.PointerEvent) => {
@@ -164,8 +176,13 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
           key={incoming}
           src={incoming}
           alt=""
-          className="absolute inset-0 w-full h-full opacity-0 motion-safe:transition-opacity"
-          style={{ ...clip, transitionDuration: `${FADE_MS}ms`, transitionTimingFunction: 'ease-in-out' }}
+          data-transition={transition}
+          className={`absolute inset-0 w-full h-full ${wipe ? 'look-wipe' : 'opacity-0 motion-safe:transition-opacity'}`}
+          style={
+            wipe
+              ? ({ ...clip, '--wipe': '0%', transition: reducedMotion() ? 'none' : `--wipe ${WIPE_MS}ms cubic-bezier(0.45, 0, 0.25, 1)` } as React.CSSProperties)
+              : { ...clip, transitionDuration: `${FADE_MS}ms`, transitionTimingFunction: 'ease-in-out' }
+          }
           draggable={false}
           ref={(el) => {
             if (el?.complete && el.naturalWidth) onIncomingLoad(el, incoming);
