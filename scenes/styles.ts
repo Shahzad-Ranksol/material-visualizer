@@ -73,6 +73,30 @@ export const STYLE_OPTIONS: StyleOption[] = [
     recipeOverrides: fenceOverrides,
   },
   {
+    id: 'peaked-herringbone',
+    groupId: 'fence',
+    label: 'Peaked herringbone',
+    prompt:
+      'a solid timber fence of narrow vertical columns, each column made of diagonal boards rising to a ridge down its middle (herringbone) and cut to a point at the top, so the fence top is a row of points, no posts showing, no gaps to see through',
+    recipeOverrides: fenceOverrides,
+  },
+  {
+    id: 'peaked-diamond',
+    groupId: 'fence',
+    label: 'Peaked diamond',
+    prompt:
+      'a solid fence of pale vertical cedar boards with dark stained diagonal battens crossing over them in tall diamonds, the top of the fence cut along the battens into a row of points, no gaps to see through',
+    recipeOverrides: fenceOverrides,
+  },
+  {
+    id: 'two-tone-chevron',
+    groupId: 'fence',
+    label: 'Two-tone chevron',
+    prompt:
+      'a solid chevron timber fence: in each panel between square posts diagonal boards meet in a V pointing down the middle of the panel, alternating dark and light timber boards, under a flat capping rail, no gaps to see through',
+    recipeOverrides: fenceOverrides,
+  },
+  {
     id: 'wired',
     groupId: 'fence',
     label: 'Wired',

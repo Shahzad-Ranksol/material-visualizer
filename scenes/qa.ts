@@ -50,6 +50,17 @@ export const SCENE_QA: Record<string, ItemQa> = {
       [`fencing/fence--${d}/right-fence`, { include: [[910, 1100], [1100, 1100], [1500, 960], [1300, 975], [1300, 1290]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] }],
     ]),
   ),
+  // The peaked designs: their points rise above the old pickets, the hedge shows between them
+  'fencing/fence--peaked-herringbone/left-fence': { include: [[710, 950], [710, 1100], [86, 1150], [500, 1290]], exclude: [[758, 975], [300, 930], [800, 1150], [300, 1330]] },
+  'fencing/fence--peaked-herringbone/right-fence': { include: [[945, 950], [1100, 1100], [1500, 1200]], exclude: [[992, 975], [860, 1150], [1300, 1330]] },
+  'fencing/fence--peaked-diamond/left-fence': { include: [[750, 920], [608, 920], [700, 1100], [86, 1150], [500, 1290]], exclude: [[683, 960], [533, 960], [800, 1150], [300, 1330]] },
+  'fencing/fence--peaked-diamond/right-fence': { include: [[906, 920], [1048, 920], [1100, 1100], [1500, 1200]], exclude: [[973, 960], [1123, 960], [860, 1150], [1300, 1330]] },
+  ...Object.fromEntries(
+    ['left-fence', 'right-fence'].map((item) => [
+      `fencing/fence--two-tone-chevron/${item}`,
+      item === 'left-fence' ? { include: [[155, 960], [300, 975], [300, 1100], [500, 1276]], exclude: [[300, 940], [800, 1150], [300, 1330]] } : { include: [[910, 1100], [1300, 975], [1300, 1100]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] },
+    ]),
+  ),
   // Wired: posts, top rail and wires are the fence; the garden between the wires is not
   'fencing/fence--wired/left-fence': { include: [[155, 960], [155, 1200], [300, 975], [306, 1100], [500, 1118]], exclude: [[308, 1008], [400, 1080], [300, 940], [800, 1150]] },
   'fencing/fence--wired/right-fence': { include: [[910, 1100], [1500, 1200], [1300, 975]], exclude: [[1108, 1008], [1300, 1080], [860, 1150], [1300, 940]] },

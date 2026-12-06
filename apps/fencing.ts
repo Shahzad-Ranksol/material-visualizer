@@ -3,7 +3,8 @@ import { AppConfig } from './types';
 // The fence's two runs, either side of the path
 const FENCE = ['left-fence', 'right-fence'];
 
-// Fencing: the design (the photo's picket, chevron, diamond lattice or wired), then its colour
+// Fencing: the design (the photo's picket, chevron, diamond lattice, peaked herringbone, peaked
+// diamond, two-tone chevron or wired), then its colour
 // (none for a wired fence), then how much fence, with its price
 export const FENCING_APP: AppConfig = {
   id: 'fencing',
@@ -40,6 +41,10 @@ export const FENCING_APP: AppConfig = {
       original: { '100m': 6500, '1000m': 57000 },
       chevron: { '100m': 15000, '1000m': 132000 },
       diamond: { '100m': 12500, '1000m': 110000 },
+      // bespoke designs, cut and assembled on site: the top of the range
+      'peaked-herringbone': { '100m': 17500, '1000m': 155000 },
+      'peaked-diamond': { '100m': 14500, '1000m': 128000 },
+      'two-tone-chevron': { '100m': 16000, '1000m': 140000 },
       wired: { '100m': 2800, '1000m': 24000 },
     },
   },
