@@ -38,6 +38,18 @@
       "fence--wired": {
         "reflection": "/scenes/fencing/styles/fence--wired/reflection.png",
         "shading": "/scenes/fencing/styles/fence--wired/shading.png"
+      },
+      "fence--peaked-herringbone": {
+        "reflection": "/scenes/fencing/styles/fence--peaked-herringbone/reflection.png",
+        "shading": "/scenes/fencing/styles/fence--peaked-herringbone/shading.png"
+      },
+      "fence--peaked-diamond": {
+        "reflection": "/scenes/fencing/styles/fence--peaked-diamond/reflection.png",
+        "shading": "/scenes/fencing/styles/fence--peaked-diamond/shading.png"
+      },
+      "fence--two-tone-chevron": {
+        "reflection": "/scenes/fencing/styles/fence--two-tone-chevron/reflection.png",
+        "shading": "/scenes/fencing/styles/fence--two-tone-chevron/shading.png"
       }
     }
   },
