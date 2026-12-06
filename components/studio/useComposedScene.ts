@@ -18,8 +18,10 @@ const loadImage = async (src: string) => {
  * are cached per style combination.
  *
  * Returns the picture and the styles actually drawn in it (`drawn`): until the chosen combination
- * is composed (a scene switch, a new style) — or if it can't be (`error`) — that is the scene's own
- * photo with no styles, never the previous scene's picture. Masks must follow `drawn`, not the
+ * is composed, the picture already on screen in this scene (so changing a design goes straight from
+ * the old one to the new, never back through the photo's own design in between); on a scene switch,
+ * or if the combination can't be composed (`error`), the scene's own photo with no styles — never
+ * the previous scene's picture. Masks must follow `drawn`, not the
  * chosen styles, so they always match the picture.
  *
  * `bakedLight` is that picture's baked light (scripts/intrinsic/bake.py): the scene's, with each
@@ -27,6 +29,7 @@ const loadImage = async (src: string) => {
  * the renderer then recovers the light from the photo as before.
  */
 type Composed = { url: string; bakedLight?: IntrinsicSources };
+type Picture = { url: string; drawn: Record<string, string>; error: string | null; bakedLight?: IntrinsicSources };
 
 const toUrl = async (canvas: HTMLCanvasElement) =>
   URL.createObjectURL(await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/png')));
@@ -46,7 +49,7 @@ const compose = async (base: string, overlays: Array<{ src: string; rect: { x: n
 export const useComposedScene = (
   scene: Scene,
   styles: Record<string, string>
-): { url: string; drawn: Record<string, string>; error: string | null; bakedLight?: IntrinsicSources } => {
+): Picture => {
   const cache = useRef(new Map<string, Composed>());
   const chosen = Object.entries(styles)
     .map(([groupId, optionId]) => ({ groupId, optionId, bake: styleBake(scene.id, groupId, optionId) }))
@@ -55,6 +58,8 @@ export const useComposedScene = (
   const key = `${scene.id}|${chosen.map((c) => `${c.groupId}:${c.optionId}`).join(',')}`;
   const [composed, setComposed] = useState<{ key: string; value: Composed } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // The last picture returned, and its scene: shown while the next combination is composed
+  const last = useRef<{ sceneId: string; result: Picture } | null>(null);
 
   useEffect(() => {
     if (!chosen.length || cache.current.has(key)) return;
@@ -82,9 +87,16 @@ export const useComposedScene = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const none = { url: scene.photo, drawn: {}, error: null, bakedLight: sceneBakedLight(scene.id) };
-  if (!chosen.length) return none;
+  const none: Picture = { url: scene.photo, drawn: {}, error: null, bakedLight: sceneBakedLight(scene.id) };
+  const shown = (result: Picture) => {
+    last.current = { sceneId: scene.id, result };
+    return result;
+  };
+  if (!chosen.length) return shown(none);
   const value = cache.current.get(key) ?? (composed?.key === key ? composed.value : null);
-  if (value) return { ...value, drawn: Object.fromEntries(chosen.map((c) => [c.groupId, c.optionId])), error: null };
-  return { ...none, error: failed === key ? 'This design style could not be loaded — showing the original.' : null };
+  if (value) return shown({ ...value, drawn: Object.fromEntries(chosen.map((c) => [c.groupId, c.optionId])), error: null });
+  if (failed === key) return shown({ ...none, error: 'This design style could not be loaded — showing the original.' });
+  // Still composing: what is on screen stays, with the styles drawn in it (its masks match it)
+  if (last.current?.sceneId === scene.id) return last.current.result;
+  return shown(none);
 };
