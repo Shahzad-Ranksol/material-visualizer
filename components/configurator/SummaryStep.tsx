@@ -23,7 +23,7 @@ interface Props {
 
 type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true };
 
-// The length row: how much, and its price for the chosen design ("100 m · £4,500")
+// The length row: how much, and its price for the chosen design ("100 m · $4,500")
 const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number, styles: Record<string, string>, length: string | undefined): Row => {
   const option = lengthById(APP, length);
   const total = option && priceFor(APP, pricedDesign(APP, styles), option.id);

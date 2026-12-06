@@ -6,6 +6,9 @@ import { Intrinsics, loadIntrinsics } from './intrinsics';
 import { matteOccluder } from './occluderMatte';
 import { canvas2d, loadImage, prepareAlbedo } from './materialPreprocess';
 import { meanLinear, recolorReference, RecolorReference, recolorSurface } from './recolor';
+
+// Share of a recoloured fence's own brightness variation (its grain) a wood stain keeps
+const WOOD_STAIN_DETAIL = 0.6;
 import { buildSurfaceMapping, defaultIntrinsics, SurfaceMapping } from './surfaceMapping';
 import { createTexture, deleteTexture, drawPass, getMaterialGL, UniformValue } from './webglContext';
 import { MIN_RENDER_PIXELS } from '../areaMaskOps';
@@ -243,7 +246,12 @@ export const renderMaterial = async (
           const masks = await Promise.all(layers.filter((l) => l.surface.recolor && recolorGroupKey(l) === group).map(async (l) => (await loadMask(l.surface.mask, w, h)).values));
           references.set(group, recolorReference(original.data, masks, occluder, baked));
         }
-        recolorSurface(original.data, out, mask.values, occluder, meanLinear(px), references.get(group), baked, undefined, layer.material.category === 'paint' ? 0 : undefined);
+        // A paint is one even colour over the boards; a wood stain is see-through, the timber's
+        // grain showing in it (more of it than a recolour keeps by default)
+        const paint = layer.material.category === 'paint';
+        // (a fence's: a kitchen door style keeps the default, its pale patch's grain mustn't print)
+        const stain = layer.material.category === 'wood' && ((layer.material as { roles?: string[] }).roles ?? []).includes('fence');
+        recolorSurface(original.data, out, mask.values, occluder, meanLinear(px), references.get(group), baked, stain ? WOOD_STAIN_DETAIL : undefined, paint ? 0 : undefined);
         continue;
       }
 

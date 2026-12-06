@@ -62,9 +62,9 @@ describe('apps', () => {
     expect(pricedDesign(APPS.fencing, {})).toBe('original');
     expect(pricedDesign(APPS.fencing, { fence: 'wired' })).toBe('wired');
     // From the cheaper rate per metre (1000 m), formatted in pounds
-    expect(fromPerMetre(APPS.fencing, 'original')).toBe(57);
-    expect(formatPrice(APPS.fencing, 6500)).toBe('£6,500');
-    expect(formatPrice(APPS.fencing, 40.5, true)).toBe('£40.50');
+    expect(fromPerMetre(APPS.fencing, 'original')).toBe(92);
+    expect(formatPrice(APPS.fencing, 6500)).toBe('$6,500');
+    expect(formatPrice(APPS.fencing, 40.5, true)).toBe('$40.50');
     expect(lengthById(APPS.fencing, '1000m')?.metres).toBe(1000);
     expect(lengthById(APPS.fencing, 'nope')).toBeNull();
     // The kitchen sells no lengths: no length step

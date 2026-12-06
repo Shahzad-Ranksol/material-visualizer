@@ -18,6 +18,10 @@ const scan = (id: string) => ({
 
 const lacquer = (swatch: string) => ({ thumbnail: `/finishes/${swatch}.jpg`, albedoUrl: `/finishes/${swatch}.jpg`, realWidthMm: 1000, normalStrength: 0 });
 
+// A fence wood: its scan's grain stained to the colour it has on a real fence (npm run fences:stains),
+// the swatch the customer taps and the colour the fence is recoloured to
+const fenceStain = (name: string) => ({ thumbnail: `/materials/fence_${name}_stain_chip.jpg`, albedoUrl: `/materials/fence_${name}_stain.jpg` });
+
 const veneer = (category: MaterialCategory = 'wood') => ({ category, realWidthMm: 1200, repeatMode: 'seamless' as const });
 
 // Fence scans whose boards run across (stained pine) are turned upright with
@@ -53,9 +57,9 @@ const SEEDS: Seed[] = [
   // Fencing
   { id: 'fen-white', collection: 'fencing', roles: ['fence'], name: 'White', category: 'paint', finishType: 'Painted', colorTone: 'Soft white', description: 'Boards painted a soft, clean white.', ...lacquer('fence-white'), roughness: 0.75 },
   { id: 'fen-black', collection: 'fencing', roles: ['fence'], name: 'Black', category: 'paint', finishType: 'Opaque stain', colorTone: 'Soft black', description: 'A contemporary black stain over the boards.', tag: 'Trending', ...lacquer('fence-black'), roughness: 0.75 },
-  { id: 'fen-cedar', collection: 'fencing', roles: ['fence'], name: 'Western Red Cedar', category: 'wood', finishType: 'Natural', colorTone: 'Warm red-brown', description: 'Vertical-grain cedar boards, left natural.', tag: 'Bestseller', ...scan('japanese_cedar_planks'), realWidthMm: 1500, roughness: 0.8 },
-  { id: 'fen-silver-grey', collection: 'fencing', roles: ['fence'], name: 'Silver Weathered Grey', category: 'wood', finishType: 'Weathered', colorTone: 'Silver grey', description: 'Sun-silvered timber boards with open grain.', ...scan('wood_planks_grey'), realWidthMm: 1500, roughness: 0.85 },
-  { id: 'fen-honey-pine', collection: 'fencing', roles: ['fence'], name: 'Honey Pine', category: 'wood', finishType: 'Clear stain', colorTone: 'Golden pine', description: 'Pressure-treated pine with a clear honey stain.', ...scan('stained_pine'), realWidthMm: 1500, orientationDeg: 90, roughness: 0.7 },
+  { id: 'fen-cedar', collection: 'fencing', roles: ['fence'], name: 'Western Red Cedar', category: 'wood', finishType: 'Natural', colorTone: 'Warm red-brown', description: 'Vertical-grain cedar boards, left natural.', tag: 'Bestseller', ...scan('japanese_cedar_planks'), ...fenceStain('cedar'), realWidthMm: 1500, roughness: 0.8 },
+  { id: 'fen-silver-grey', collection: 'fencing', roles: ['fence'], name: 'Silver Weathered Grey', category: 'wood', finishType: 'Weathered', colorTone: 'Silver grey', description: 'Sun-silvered timber boards with open grain.', ...scan('wood_planks_grey'), ...fenceStain('silver_grey'), realWidthMm: 1500, roughness: 0.85 },
+  { id: 'fen-honey-pine', collection: 'fencing', roles: ['fence'], name: 'Honey Pine', category: 'wood', finishType: 'Clear stain', colorTone: 'Golden pine', description: 'Pressure-treated pine with a clear honey stain.', ...scan('stained_pine'), ...fenceStain('honey_pine'), realWidthMm: 1500, orientationDeg: 90, roughness: 0.7 },
 
   // Media wall
   { id: 'med-smoked-walnut', collection: 'media-wall', roles: ['panel', 'front'], name: 'Smoked Walnut', category: 'wood', finishType: 'Matte veneer', colorTone: 'Smoky brown', description: 'Smoked walnut veneer, matte lacquered.', tag: 'Bestseller', ...scan('smoked_walnut_veneer'), ...veneer(), roughness: 0.55 },

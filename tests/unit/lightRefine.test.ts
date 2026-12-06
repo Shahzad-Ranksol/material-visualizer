@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyGain, distanceTo, glossStreaks, lightGain, maskedBlur, neutraliseLight } from '../../scenes/lightRefine';
+import { applyGain, distanceTo, glossStreaks, levelLight, lightGain, maskedBlur, neutraliseLight } from '../../scenes/lightRefine';
 import { luminance } from '../../services/renderer/colorSpace';
 import { linearToSrgb } from '../../services/renderer/colorSpace';
 
@@ -156,5 +156,18 @@ describe('neutraliseLight', () => {
     for (let c = 0; c < 3; c++) expect(shading[c]).toBeCloseTo(L, 5);
     expect(luminance(shading[0], shading[1], shading[2])).toBeCloseTo(L, 5);
     expect([...shading.slice(3)]).toEqual([...new Float32Array(warm)]);
+  });
+});
+
+describe('levelLight', () => {
+  it("sets the item's median light to the level, keeps its variation, and leaves the rest", () => {
+    // three item pixels lit 0.4, 0.5, 0.6 (median 0.5), one outside lit 0.3
+    const shading = new Float32Array([0.4, 0.4, 0.4, 0.5, 0.5, 0.5, 0.6, 0.6, 0.6, 0.3, 0.3, 0.3]);
+    const factor = levelLight(shading, new Float32Array([1, 1, 1, 0]), 0.65);
+    expect(factor).toBeCloseTo(1.3, 5);
+    expect(shading[3]).toBeCloseTo(0.65, 5);
+    expect(shading[0]).toBeCloseTo(0.52, 5);
+    expect(shading[6]).toBeCloseTo(0.78, 5);
+    expect(shading[9]).toBeCloseTo(0.3, 5);
   });
 });

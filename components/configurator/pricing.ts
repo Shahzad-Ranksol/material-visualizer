@@ -16,7 +16,7 @@ export const lengthById = (app: AppConfig, id: string | undefined) => lengthOpti
 /** The total for a design over a length, or null when the list has no price for it. */
 export const priceFor = (app: AppConfig, design: string, lengthId: string): number | null => app.pricing?.prices[design]?.[lengthId] ?? null;
 
-/** The lowest price per metre a design is offered at (for "from £X / m"), or null. */
+/** The lowest price per metre a design is offered at (for "from $X / m"), or null. */
 export const fromPerMetre = (app: AppConfig, design: string): number | null => {
   const rates = lengthOptions(app)
     .map((l) => {
@@ -27,11 +27,11 @@ export const fromPerMetre = (app: AppConfig, design: string): number | null => {
   return rates.length ? Math.min(...rates) : null;
 };
 
-/** A price in the app's currency, whole units ("£4,500"); `cents` keeps two decimals ("£4.50"). */
+/** A price in the app's currency, whole units ("$4,500"); `cents` keeps two decimals ("$4.50"). */
 export const formatPrice = (app: AppConfig, amount: number, cents = false) =>
-  new Intl.NumberFormat(app.pricing?.locale ?? 'en-GB', {
+  new Intl.NumberFormat(app.pricing?.locale ?? 'en-US', {
     style: 'currency',
-    currency: app.pricing?.currency ?? 'GBP',
+    currency: app.pricing?.currency ?? 'USD',
     minimumFractionDigits: cents ? 2 : 0,
     maximumFractionDigits: cents ? 2 : 0,
   }).format(amount);
