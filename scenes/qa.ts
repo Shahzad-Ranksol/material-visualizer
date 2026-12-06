@@ -42,6 +42,17 @@ export const SCENE_QA: Record<string, ItemQa> = {
     foreign: FOLIAGE,
     maxForeign: 0.005,
   },
+  // The designs drawn in code (scripts/fenceDesigns.py): solid boards, posts and rails over each
+  // run's whole area, gaps included; never the path, the hedge above or the lawn below
+  ...Object.fromEntries(
+    (['chevron', 'diamond'] as const).flatMap((d) => [
+      [`fencing/fence--${d}/left-fence`, { include: [[155, 960], [155, 1200], [300, 975], [300, 1100], [86, 1150], [500, 1276], [740, 1100]], exclude: [[300, 940], [800, 1150], [300, 1330]] }],
+      [`fencing/fence--${d}/right-fence`, { include: [[910, 1100], [1100, 1100], [1500, 960], [1300, 975], [1300, 1290]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] }],
+    ]),
+  ),
+  // Wired: posts, top rail and wires are the fence; the garden between the wires is not
+  'fencing/fence--wired/left-fence': { include: [[155, 960], [155, 1200], [300, 975], [306, 1100], [500, 1118]], exclude: [[308, 1008], [400, 1080], [300, 940], [800, 1150]] },
+  'fencing/fence--wired/right-fence': { include: [[910, 1100], [1500, 1200], [1300, 975]], exclude: [[1108, 1008], [1300, 1080], [860, 1150], [1300, 940]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },

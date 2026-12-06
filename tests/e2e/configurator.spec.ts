@@ -231,6 +231,7 @@ test.describe('fencing', () => {
       const before = await page.getByTestId('step-note').textContent();
       await page.locator('[data-testid=style-card][data-style=wired]').click();
       await expect(page.getByTestId('step-note')).not.toHaveText(before!);
+      await expect(page.getByTestId('price-chip')).toContainText('£24.00 per metre');
       await page.getByTestId('next').click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
       await page.getByTestId('back').click();
