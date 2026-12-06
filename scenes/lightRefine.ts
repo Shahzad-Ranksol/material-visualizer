@@ -53,6 +53,11 @@ export interface LightRefine {
   // colour (cedar's orange kept partly as warm light): over the item, the shading's colour goes
   // toward grey by this much (1 = fully), its brightness kept, so a white paint reads white
   neutral?: number;
+  // The item's median light (luminance) set to this level, its variation kept: for a surface
+  // whose own darkness Marigold took partly for shadow (the picket fence's cedar, lit 0.49 where
+  // the house's white wall in the same overcast light is 0.69), which held a white paint at grey.
+  // Applied after `neutral`
+  level?: number;
 }
 
 // A gap between oak fronts is a dark slot or a lit edge a few px wide, 8%+ off the wood around it
@@ -64,10 +69,11 @@ const SHAKER_LINES = { sigma: 2, threshold: 0.05, strength: 2.2 };
 // Per scene, per item
 export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
   // The picket fence under an overcast sky: the house's white wall has grey light (169/171/172),
-  // the cedar a warm one (154/146/136) — its own colour, which turned a white paint cream
+  // the cedar a warm one (154/146/136) — its own colour, which turned a white paint cream — and
+  // dimmer (0.49 against the wall's 0.69, the hedge beside it shading it a little: 0.65)
   fencing: {
-    'left-fence': { sigma: 0, neutral: 1 },
-    'right-fence': { sigma: 0, neutral: 1 },
+    'left-fence': { sigma: 0, neutral: 1, level: 0.65 },
+    'right-fence': { sigma: 0, neutral: 1, level: 0.65 },
   },
   // The Classic kitchen's painted fronts, one light level and colour (its paints are fitted
   // against this light: npm run finishes:fromref after a change)
@@ -344,6 +350,25 @@ export const applyGain = (shading: Float32Array, gain: Float32Array) => {
     if (gain[i] === 1) continue;
     for (let c = 0; c < 3; c++) shading[i * 3 + c] *= gain[i];
   }
+};
+
+/**
+ * Scales the light over the item (by its alpha) so its median luminance, over its clearly-item
+ * pixels, is `level`, in place. Returns the factor.
+ */
+export const levelLight = (shading: Float32Array, mask: Float32Array, level: number) => {
+  const values: number[] = [];
+  for (let i = 0; i < mask.length; i++) if (mask[i] > 0.5) values.push(luminance(shading[i * 3], shading[i * 3 + 1], shading[i * 3 + 2]));
+  if (!values.length) return 1;
+  values.sort((a, b) => a - b);
+  const median = values[values.length >> 1];
+  const factor = median > 1e-6 ? level / median : 1;
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i] <= 0) continue;
+    const k = 1 + (factor - 1) * mask[i];
+    for (let c = 0; c < 3; c++) shading[i * 3 + c] *= k;
+  }
+  return factor;
 };
 
 /** Moves the shading's colour toward grey (its luminance) by `strength` × the mask's alpha, in place. */

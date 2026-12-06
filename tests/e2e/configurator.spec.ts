@@ -223,7 +223,7 @@ test.describe('fencing', () => {
     await expect(page.getByTestId('step-note')).toHaveText(/^Step 1 of [34]$/);
     // The photo's own design is priced from its cheapest rate per metre
     await expect(page.getByTestId('price-chip')).toContainText('Picket');
-    await expect(page.getByTestId('price-chip')).toContainText('£57.00 per metre');
+    await expect(page.getByTestId('price-chip')).toContainText('$92.00 per metre');
 
     // The designs, once generated: a wired fence has no colour step
     const designs = page.locator('[data-testid=style-card]');
@@ -231,7 +231,7 @@ test.describe('fencing', () => {
       const before = await page.getByTestId('step-note').textContent();
       await page.locator('[data-testid=style-card][data-style=wired]').click();
       await expect(page.getByTestId('step-note')).not.toHaveText(before!);
-      await expect(page.getByTestId('price-chip')).toContainText('£24.00 per metre');
+      await expect(page.getByTestId('price-chip')).toContainText('$45.00 per metre');
       await page.getByTestId('next').click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
       await page.getByTestId('back').click();
@@ -252,19 +252,19 @@ test.describe('fencing', () => {
     // Length: each with its price for the design
     await page.getByTestId('next').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
-    await expect(page.locator('[data-testid=length-card][data-length="100m"]')).toContainText('£6,500');
-    await expect(page.locator('[data-testid=length-card][data-length="1000m"]')).toContainText('£57,000');
+    await expect(page.locator('[data-testid=length-card][data-length="100m"]')).toContainText('$10,500');
+    await expect(page.locator('[data-testid=length-card][data-length="1000m"]')).toContainText('$92,000');
     await page.locator('[data-testid=length-card][data-length="100m"]').click();
     await expect(page.locator('[data-testid=length-card][data-length="100m"]')).toHaveAttribute('aria-pressed', 'true');
 
     // Summary: the colour, the length and its price, in the quote too; the link restores it all
     await page.getByTestId('next').click();
     await expect(page.getByTestId('design-summary')).toContainText('White');
-    await expect(page.getByTestId('design-summary')).toContainText('100 m · £6,500');
-    expect(decodeURIComponent((await page.getByTestId('quote').getAttribute('href'))!)).toContain('Length: 100 m · £6,500');
+    await expect(page.getByTestId('design-summary')).toContainText('100 m · $10,500');
+    expect(decodeURIComponent((await page.getByTestId('quote').getAttribute('href'))!)).toContain('Length: 100 m · $10,500');
     expect(decodeURIComponent(page.url())).toContain('len=100m');
     await page.reload();
-    await expect(page.getByTestId('design-summary')).toContainText('100 m · £6,500');
+    await expect(page.getByTestId('design-summary')).toContainText('100 m · $10,500');
     await expect(page.getByTestId('design-summary')).toContainText('White');
     // No model and no image AI from the customer app
     expect(requests.filter((u) => u.includes('/models/') || u.includes('generativelanguage.googleapis.com') || u.includes('api.openai.com'))).toEqual([]);
