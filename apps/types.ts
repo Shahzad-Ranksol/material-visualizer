@@ -50,9 +50,9 @@ export interface AppConfig {
   product: string;
   // What a customer designs, in a sentence ("a quote for this kitchen design")
   noun: string;
-  // Menu labels on the right of the header; `current` marks the page you are on. Labels only for
-  // now (the client's AI Visualiser is still to come)
-  nav?: { label: string; current?: boolean }[];
+  // Menu items on the right of the header; `current` marks the page you are on, `href` makes the
+  // item a link (without one it is a label)
+  nav?: { label: string; current?: boolean; href?: string }[];
   // Items the app leaves as shown: no step offers them, and a share link can't change them
   fixedItems?: string[];
   hero: { title: string; blurb: string; badges: string[]; cta: string };
