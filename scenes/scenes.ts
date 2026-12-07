@@ -616,8 +616,8 @@ export const SCENES: Scene[] = [
     title: 'Fencing',
     tagline: 'Front garden boundary in a timber picket fence',
     ...files('fencing'),
-    // The fence is in the photo's lower third: on a wide screen the sky goes, never its foot
-    focusY: 0.75,
+    // The client wants the whole house and fence on every screen: roof to lawn, never cut
+    whole: true,
     items: [
       {
         id: 'left-fence',

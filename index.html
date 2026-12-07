@@ -78,9 +78,10 @@
   @media (min-width: 2800px) { .app-scale { --app-zoom: 1.85; } }
   @media (min-width: 3400px) { .app-scale { --app-zoom: 2.2; } }
   /* The picture's frame (components/configurator/PictureFrame.tsx), on the front page and every step.
-     The picture always covers its frame, cut evenly off the sides, and off the top and bottom as the
-     scene's --focus-y says (0.5 evenly; the fencing photo keeps its foot: 0.75); --crop-x / --crop-top /
-     --crop-bottom say how much, so the chips on the picture (.at-*) stay inside the frame.
+     The picture always covers its frame, cut evenly off the sides (or top and bottom); --crop-x /
+     --crop-y say how much, so the chips on the picture (.at-*) stay inside the frame. A scene with
+     `whole` (fencing) gets `.whole`: the frame in the photo's own shape, as large as the room below
+     says, centred; nothing is cut at any size.
      Phones and tablets: portrait, 4:5, but never taller than half the screen (it stays pinned at the
      top while the step scrolls under it). Wide screens: as tall as the screen leaves room for, from
      3:4 of its width (squarer) down to 1.9:1 */
@@ -91,24 +92,31 @@
     box-shadow: 0 24px 50px -32px rgba(30, 43, 41, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.05);
   }
   .picture-box {
-    position: absolute; left: 50%; top: calc(var(--focus-y, 0.5) * 100%); transform: translate(-50%, calc(var(--focus-y, 0.5) * -100%));
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: max(100cqw, 100cqh * var(--scene-aspect)); aspect-ratio: var(--scene-aspect);
     --crop-x: max(0px, (100cqh * var(--scene-aspect) - 100cqw) / 2);
-    --crop-y: max(0px, (100cqw / var(--scene-aspect) - 100cqh));
-    --crop-top: calc(var(--crop-y) * var(--focus-y, 0.5));
-    --crop-bottom: calc(var(--crop-y) * (1 - var(--focus-y, 0.5)));
+    --crop-y: max(0px, (100cqw / var(--scene-aspect) - 100cqh) / 2);
     --inset: 0.625rem;
   }
-  .at-tl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-top, 0px) + var(--inset, 0.75rem)); }
-  .at-tr { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-top, 0px) + var(--inset, 0.75rem)); }
-  .at-br { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-bottom, 0px) + var(--inset, 0.75rem)); }
-  .at-bl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-bottom, 0px) + var(--inset, 0.75rem)); }
-  .at-b { bottom: calc(var(--crop-bottom, 0px) + var(--inset, 0.75rem) * 1.6); }
+  .at-tl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-tr { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-br { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-bl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-b { bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem) * 1.6); }
+  /* Whole: as wide as the column, unless the room's height says narrower (phones: half the screen) */
+  .picture-frame.whole {
+    aspect-ratio: var(--scene-aspect); max-height: none; margin-inline: auto;
+    width: min(100%, min(50svh, 100svh - 400px) * var(--scene-aspect));
+  }
   @media (min-width: 640px) { .picture-box { --inset: 0.75rem; } }
   @media (min-width: 1024px) {
     .picture-frame {
       aspect-ratio: auto; max-height: none;
       height: clamp(calc(100cqw / 1.9), calc(100vh / var(--app-zoom, 1) - var(--frame-top, 146px)), calc(100cqw * 3 / 4));
+    }
+    .picture-frame.whole {
+      aspect-ratio: var(--scene-aspect); height: auto;
+      width: min(100%, (100vh / var(--app-zoom, 1) - var(--frame-top, 146px)) * var(--scene-aspect));
     }
   }
   /* The apps' paper ground from the first paint (the dev pages set their own dark one) */
