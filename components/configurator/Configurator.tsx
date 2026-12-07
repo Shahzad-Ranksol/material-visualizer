@@ -15,7 +15,7 @@ import { useLookRender } from '../studio/useLookRender';
 import { useSceneMasks } from '../studio/useSceneMasks';
 import { BrandBar } from './BrandBar';
 import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
-import { PictureFrame, sceneAspect } from './PictureFrame';
+import { PictureFrame, sceneAspect, sceneFocus } from './PictureFrame';
 import { FinishChoices } from './FinishChoices';
 import { StyleChoices } from './StyleChoices';
 import { quoteHref, SummaryStep } from './SummaryStep';
@@ -102,7 +102,7 @@ const Wizard: React.FC = () => {
         {/* The picture: pinned under the header on phones, sticky on the left on wide screens */}
         <div className="sticky top-[76px] z-20 -mx-4 self-start bg-paper px-4 pb-2 sm:mx-0 sm:px-0 lg:top-24 lg:pb-0">
           {/* One frame for the front page, every step and layout */}
-          <PictureFrame aspect={sceneAspect(scene.id)}>
+          <PictureFrame aspect={sceneAspect(scene.id)} focusY={sceneFocus(scene.id)}>
             <SceneCanvas
               scene={scene}
               renderUrl={renderUrl}
