@@ -15,7 +15,7 @@ import { useLookRender } from '../studio/useLookRender';
 import { useSceneMasks } from '../studio/useSceneMasks';
 import { BrandBar } from './BrandBar';
 import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
-import { PictureFrame, sceneAspect, sceneWhole } from './PictureFrame';
+import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { FinishChoices } from './FinishChoices';
 import { StyleChoices } from './StyleChoices';
 import { quoteHref, SummaryStep } from './SummaryStep';
@@ -98,7 +98,10 @@ const Wizard: React.FC = () => {
     <div className="app-scale min-h-screen bg-paper font-grotesk text-spruce">
       <BrandBar note={`Step ${index + 1} of ${steps.length}`} progress={{ at: index, of: steps.length }} />
 
-      <main className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-32 pt-2 sm:px-8 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10 lg:pb-6 lg:pt-4">
+      <main
+        className={`mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-32 pt-2 sm:px-8 lg:gap-10 lg:pb-6 lg:pt-4 ${pageGrid(scene.id).className}`}
+        style={pageGrid(scene.id).style}
+      >
         {/* The picture: pinned under the header on phones, sticky on the left on wide screens */}
         <div className="sticky top-[76px] z-20 -mx-4 self-start bg-paper px-4 pb-2 sm:mx-0 sm:px-0 lg:top-24 lg:pb-0">
           {/* One frame for the front page, every step and layout */}
@@ -145,7 +148,7 @@ const Wizard: React.FC = () => {
             the picture's height; the card is laid over that cell) and its choices scroll inside it.
             Between lg and xl the picture is too short for that, so the card keeps its own height */}
         <div className="xl:relative">
-        <div ref={panel} className="scroll-mt-[60vh] lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh/var(--app-zoom,1)_-_7rem)] lg:flex-col lg:rounded-2xl lg:border lg:border-line lg:bg-white/60 xl:absolute xl:inset-0 xl:max-h-none">
+        <div ref={panel} className="step-card scroll-mt-[60vh] lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh/var(--app-zoom,1)_-_7rem)] lg:flex-col lg:rounded-2xl lg:border lg:border-line lg:bg-white/60 xl:absolute xl:inset-0 xl:max-h-none">
           <div key={step.id} className="motion-safe:animate-[pop-in_220ms_ease-out] lg:flex-1 lg:overflow-y-auto lg:p-6">
             <h1 className="font-serif text-[28px] leading-[1.1] text-spruce sm:text-[32px]">{step.title}</h1>
             <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{step.hint}</p>

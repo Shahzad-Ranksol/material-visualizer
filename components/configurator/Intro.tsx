@@ -5,7 +5,7 @@ import { APP } from '../../apps';
 import { APP_SCENES } from '../../scenes/appScenes';
 import { BrandBar } from './BrandBar';
 import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
-import { PictureFrame, sceneAspect, sceneWhole } from './PictureFrame';
+import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 
 /**
  * The front page, laid out exactly as the steps are (the same grid, the picture in the same frame,
@@ -25,7 +25,10 @@ export const Intro: React.FC = () => {
     <div className="app-scale min-h-screen bg-paper font-grotesk text-spruce">
       <BrandBar reserveProgress />
       {/* The steps' grid exactly: the picture in the same frame on the left, a card as tall as it on the right */}
-      <main className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-28 pt-2 sm:px-8 lg:pb-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-10 lg:pt-4">
+      <main
+        className={`mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-28 pt-2 sm:px-8 lg:pb-6 lg:gap-10 lg:pt-4 ${pageGrid(scene?.id).className}`}
+        style={pageGrid(scene?.id).style}
+      >
         <div className="self-start">
           {scene ? (
             <PictureFrame aspect={sceneAspect(scene.id)} whole={sceneWhole(scene.id)}>
