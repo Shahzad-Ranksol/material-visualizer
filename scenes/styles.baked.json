@@ -923,12 +923,12 @@
         "x": 0,
         "y": 880,
         "w": 1600,
-        "h": 424
+        "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--chevron/patch.webp?v=6b159756",
+      "patch": "/scenes/fencing/styles/fence--chevron/patch.webp?v=6b16635e",
       "provider": "code",
       "prompt": "Drawn in code (scripts/fenceDesigns.py): V boards at 45° between square posts, capping and bottom rails, in the photo's cedar and light",
-      "createdAt": "2026-12-06T17:12:00.903Z",
+      "createdAt": "2026-12-07T07:42:33.958Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -962,7 +962,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:00.892Z"
+          "bakedAt": "2026-12-07T07:42:33.948Z"
         },
         "right-fence": {
           "parts": [
@@ -996,7 +996,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:00.903Z"
+          "bakedAt": "2026-12-07T07:42:33.958Z"
         }
       }
     },
@@ -1005,12 +1005,12 @@
         "x": 0,
         "y": 880,
         "w": 1600,
-        "h": 424
+        "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--diamond/patch.webp?v=6b159756",
+      "patch": "/scenes/fencing/styles/fence--diamond/patch.webp?v=6b16635e",
       "provider": "code",
       "prompt": "Drawn in code (scripts/fenceDesigns.py): tight vertical boards with crossed diagonal battens, three diamonds a panel, between square posts",
-      "createdAt": "2026-12-06T17:12:11.700Z",
+      "createdAt": "2026-12-07T07:42:45.666Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1044,7 +1044,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:11.688Z"
+          "bakedAt": "2026-12-07T07:42:45.654Z"
         },
         "right-fence": {
           "parts": [
@@ -1078,7 +1078,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:11.700Z"
+          "bakedAt": "2026-12-07T07:42:45.666Z"
         }
       }
     },
@@ -1087,12 +1087,12 @@
         "x": 0,
         "y": 880,
         "w": 1600,
-        "h": 424
+        "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=6b159756",
+      "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=6b16635e",
       "provider": "code",
       "prompt": "Drawn in code (scripts/fenceDesigns.py): the pickets taken away (the garden rebuilt from their gaps), timber posts, a top rail and 50 × 100 mm welded mesh",
-      "createdAt": "2026-12-06T17:12:43.105Z",
+      "createdAt": "2026-12-07T07:43:17.034Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1126,7 +1126,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:43.094Z"
+          "bakedAt": "2026-12-07T07:43:17.023Z"
         },
         "right-fence": {
           "parts": [
@@ -1160,7 +1160,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:43.105Z"
+          "bakedAt": "2026-12-07T07:43:17.034Z"
         }
       }
     },
@@ -1169,12 +1169,12 @@
         "x": 0,
         "y": 880,
         "w": 1600,
-        "h": 424
+        "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--peaked-herringbone/patch.webp?v=6b159756",
+      "patch": "/scenes/fencing/styles/fence--peaked-herringbone/patch.webp?v=6b16635e",
       "provider": "code",
       "prompt": "Drawn in code (scripts/fenceDesigns.py): narrow herringbone columns, each cut to a point, boards rising to a ridge down the middle",
-      "createdAt": "2026-12-06T17:12:18.507Z",
+      "createdAt": "2026-12-07T07:42:51.772Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1208,7 +1208,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:18.495Z"
+          "bakedAt": "2026-12-07T07:42:51.761Z"
         },
         "right-fence": {
           "parts": [
@@ -1242,7 +1242,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:18.506Z"
+          "bakedAt": "2026-12-07T07:42:51.772Z"
         }
       }
     },
@@ -1251,12 +1251,12 @@
         "x": 0,
         "y": 880,
         "w": 1600,
-        "h": 424
+        "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--peaked-diamond/patch.webp?v=6b159756",
+      "patch": "/scenes/fencing/styles/fence--peaked-diamond/patch.webp?v=6b16635e",
       "provider": "code",
       "prompt": "Drawn in code (scripts/fenceDesigns.py): pale vertical boards with dark crossed battens in tall diamonds, the top cut along the battens into points",
-      "createdAt": "2026-12-06T17:12:26.448Z",
+      "createdAt": "2026-12-07T07:42:59.880Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1290,7 +1290,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:26.434Z"
+          "bakedAt": "2026-12-07T07:42:59.868Z"
         },
         "right-fence": {
           "parts": [
@@ -1324,7 +1324,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:26.448Z"
+          "bakedAt": "2026-12-07T07:42:59.880Z"
         }
       }
     },
@@ -1333,12 +1333,12 @@
         "x": 0,
         "y": 880,
         "w": 1600,
-        "h": 424
+        "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--two-tone-chevron/patch.webp?v=6b159756",
+      "patch": "/scenes/fencing/styles/fence--two-tone-chevron/patch.webp?v=6b16635e",
       "provider": "code",
       "prompt": "Drawn in code (scripts/fenceDesigns.py): V boards pointing down, alternating dark and light timber, between square posts under a capping rail",
-      "createdAt": "2026-12-06T17:12:35.607Z",
+      "createdAt": "2026-12-07T07:43:09.724Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1372,7 +1372,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:35.598Z"
+          "bakedAt": "2026-12-07T07:43:09.713Z"
         },
         "right-fence": {
           "parts": [
@@ -1406,7 +1406,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-06T17:12:35.607Z"
+          "bakedAt": "2026-12-07T07:43:09.724Z"
         }
       }
     }

@@ -94,6 +94,9 @@ export interface Scene {
   credit: string;
   // A supplied render, or a free-licence photo standing in for one
   source: 'client' | 'unsplash';
+  // Where the picture is cut when its frame is wider than the photo (a square photo on a wide
+  // screen): 0 keeps the top, 1 the bottom, 0.5 (the default) cuts both evenly
+  focusY?: number;
   items: SceneItem[];
 }
 
