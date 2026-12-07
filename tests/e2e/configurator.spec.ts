@@ -56,6 +56,7 @@ test.describe('kitchen', () => {
     await expect(page.getByTestId('brand')).toContainText('Native Coast');
     await expect(page.getByRole('navigation', { name: 'Main' })).toContainText('Layout Designer');
     await expect(page.getByRole('navigation', { name: 'Main' }).getByText('Layout Designer')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('link', { name: 'Layout Designer' })).toHaveAttribute('href', 'https://ntc-visualiser.vercel.app/');
     // The layout is chosen on the front page (Classic to start with): picking one swaps the photo
     await expect(page.getByRole('heading', { name: 'Choose your layout' })).toBeVisible();
     await expect(page.getByTestId('layout-kitchen')).toHaveAttribute('aria-checked', 'true');

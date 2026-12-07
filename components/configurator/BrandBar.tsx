@@ -24,15 +24,19 @@ export const BrandBar: React.FC<Props> = ({ note, progress, reserveProgress }) =
       </Link>
       {APP.nav?.length ? (
         <nav aria-label="Main" className="flex items-center gap-4 sm:gap-10">
-          {APP.nav.map((item) => (
-            <span
-              key={item.label}
-              aria-current={item.current ? 'page' : undefined}
-              className={`whitespace-nowrap text-[10.5px] font-medium uppercase tracking-[0.14em] sm:text-[12.5px] ${item.current ? 'text-spruce' : 'text-spruce-soft'}`}
-            >
-              {item.label}
-            </span>
-          ))}
+          {APP.nav.map((item) => {
+            const className = `whitespace-nowrap text-[10.5px] font-medium uppercase tracking-[0.14em] sm:text-[12.5px] ${item.current ? 'text-spruce' : 'text-spruce-soft'}`;
+            const current = item.current ? ('page' as const) : undefined;
+            return item.href ? (
+              <a key={item.label} href={item.href} aria-current={current} className={`${className} transition-colors hover:text-brass focus:outline-none focus-visible:underline`}>
+                {item.label}
+              </a>
+            ) : (
+              <span key={item.label} aria-current={current} className={className}>
+                {item.label}
+              </span>
+            );
+          })}
         </nav>
       ) : (
         note && <StepNote note={note} />
