@@ -77,7 +77,7 @@ export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, act
     );
   };
   return (
-    <div className={swipeRow(2)}>
+    <div className={`${swipeRow(2)} wide-3`}>
       {card(ORIGINAL, group.baseLabel ?? 'As shown', null)}
       {ready.map(({ option, bake }) => card(option.id, option.label, bake))}
     </div>
