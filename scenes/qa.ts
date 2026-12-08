@@ -42,28 +42,16 @@ export const SCENE_QA: Record<string, ItemQa> = {
     foreign: FOLIAGE,
     maxForeign: 0.005,
   },
-  // The designs drawn in code (scripts/fenceDesigns.py): solid boards, posts and rails over each
-  // run's whole area, gaps included; never the path, the hedge above or the lawn below
-  ...Object.fromEntries(
-    (['chevron', 'diamond'] as const).flatMap((d) => [
-      [`fencing/fence--${d}/left-fence`, { include: [[155, 960], [155, 1200], [300, 975], [300, 1100], [86, 1150], [500, 1276], [740, 1100]], exclude: [[300, 940], [800, 1150], [300, 1330]] }],
-      [`fencing/fence--${d}/right-fence`, { include: [[910, 1100], [1100, 1100], [1500, 960], [1300, 975], [1300, 1290]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] }],
-    ]),
-  ),
-  // The peaked designs: their points rise above the old pickets, the hedge shows between them
-  'fencing/fence--peaked-herringbone/left-fence': { include: [[710, 950], [710, 1100], [86, 1150], [500, 1290]], exclude: [[758, 975], [300, 930], [800, 1150], [300, 1330]] },
-  'fencing/fence--peaked-herringbone/right-fence': { include: [[945, 950], [1100, 1100], [1500, 1200]], exclude: [[992, 975], [860, 1150], [1300, 1330]] },
-  'fencing/fence--peaked-diamond/left-fence': { include: [[750, 920], [608, 920], [700, 1100], [86, 1150], [500, 1290]], exclude: [[683, 960], [533, 960], [800, 1150], [300, 1330]] },
-  'fencing/fence--peaked-diamond/right-fence': { include: [[906, 920], [1048, 920], [1100, 1100], [1500, 1200]], exclude: [[973, 960], [1123, 960], [860, 1150], [1300, 1330]] },
-  ...Object.fromEntries(
-    ['left-fence', 'right-fence'].map((item) => [
-      `fencing/fence--two-tone-chevron/${item}`,
-      item === 'left-fence' ? { include: [[155, 960], [300, 975], [300, 1100], [500, 1276]], exclude: [[300, 940], [800, 1150], [300, 1330]] } : { include: [[910, 1100], [1300, 975], [1300, 1100]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] },
-    ]),
-  ),
-  // Wired: posts, top rail and wires are the fence; the garden between the wires is not
-  'fencing/fence--wired/left-fence': { include: [[155, 960], [155, 1200], [300, 975], [306, 1100], [500, 1118]], exclude: [[308, 1008], [400, 1080], [300, 940], [800, 1150]] },
-  'fencing/fence--wired/right-fence': { include: [[910, 1100], [1500, 1200], [1300, 975]], exclude: [[1108, 1008], [1300, 1080], [860, 1150], [1300, 940]] },
+  // The client's designs drawn in code (scripts/fenceDesigns.py); never the path, the hedge above
+  // or the lawn below. Herringbone is solid over each run's whole area
+  'fencing/fence--herringbone/left-fence': { include: [[300, 975], [300, 1100], [700, 1290], [750, 1100], [86, 1150]], exclude: [[300, 940], [800, 1150], [300, 1330]] },
+  'fencing/fence--herringbone/right-fence': { include: [[905, 1100], [1100, 1100], [1500, 975], [1300, 1290]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] },
+  // Wired and Geometric slat: the frame, the wires and the slats are the fence; the garden seen
+  // between them is not (rails, the gate and end posts; a mesh square's middle; under the slats' rail)
+  'fencing/fence--wired/left-fence': { include: [[300, 975], [743, 1100], [15, 1100], [300, 1293]], exclude: [[313, 1100], [505, 1050], [300, 940], [800, 1150]] },
+  'fencing/fence--wired/right-fence': { include: [[1300, 975], [913, 1100], [1585, 1100], [1300, 1293]], exclude: [[1300, 1100], [1100, 1050], [860, 1150], [1300, 940]] },
+  'fencing/fence--slat/left-fence': { include: [[300, 976], [743, 1100], [15, 1100], [300, 1245], [379, 1290]], exclude: [[300, 940], [800, 1150], [200, 1280], [300, 1330]] },
+  'fencing/fence--slat/right-fence': { include: [[1300, 976], [913, 1100], [1585, 1100], [1300, 1245], [1264, 1290]], exclude: [[1300, 940], [860, 1150], [1150, 1280], [1300, 1330]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },

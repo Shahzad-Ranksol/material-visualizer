@@ -918,170 +918,6 @@
     }
   },
   "fencing": {
-    "fence--chevron": {
-      "rect": {
-        "x": 0,
-        "y": 880,
-        "w": 1600,
-        "h": 437
-      },
-      "patch": "/scenes/fencing/styles/fence--chevron/patch.webp?v=6b16635e",
-      "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py): V boards at 45° between square posts, capping and bottom rails, in the photo's cedar and light",
-      "createdAt": "2026-12-07T07:42:33.958Z",
-      "items": {
-        "left-fence": {
-          "parts": [
-            {
-              "mask": "/scenes/fencing/styles/fence--chevron/left-fence.part0.png",
-              "plane": {
-                "homographyFallback": {
-                  "corners": [
-                    {
-                      "xPct": 0.625,
-                      "yPct": 61.5625
-                    },
-                    {
-                      "xPct": 46.875,
-                      "yPct": 61.5625
-                    },
-                    {
-                      "xPct": 46.875,
-                      "yPct": 80.3125
-                    },
-                    {
-                      "xPct": 0.625,
-                      "yPct": 80.3125
-                    }
-                  ],
-                  "heightMm": 2700
-                }
-              }
-            }
-          ],
-          "occluder": null,
-          "confidence": 1,
-          "edited": false,
-          "bakedAt": "2026-12-07T07:42:33.948Z"
-        },
-        "right-fence": {
-          "parts": [
-            {
-              "mask": "/scenes/fencing/styles/fence--chevron/right-fence.part0.png",
-              "plane": {
-                "homographyFallback": {
-                  "corners": [
-                    {
-                      "xPct": 56.56250000000001,
-                      "yPct": 61.24216409547134
-                    },
-                    {
-                      "xPct": 99.6875,
-                      "yPct": 60.93417553191489
-                    },
-                    {
-                      "xPct": 99.6875,
-                      "yPct": 81.2997987348772
-                    },
-                    {
-                      "xPct": 56.56250000000001,
-                      "yPct": 80.75139142538748
-                    }
-                  ],
-                  "heightMm": 2700
-                }
-              }
-            }
-          ],
-          "occluder": null,
-          "confidence": 1,
-          "edited": false,
-          "bakedAt": "2026-12-07T07:42:33.958Z"
-        }
-      }
-    },
-    "fence--diamond": {
-      "rect": {
-        "x": 0,
-        "y": 880,
-        "w": 1600,
-        "h": 437
-      },
-      "patch": "/scenes/fencing/styles/fence--diamond/patch.webp?v=6b16635e",
-      "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py): tight vertical boards with crossed diagonal battens, three diamonds a panel, between square posts",
-      "createdAt": "2026-12-07T07:42:45.666Z",
-      "items": {
-        "left-fence": {
-          "parts": [
-            {
-              "mask": "/scenes/fencing/styles/fence--diamond/left-fence.part0.png",
-              "plane": {
-                "homographyFallback": {
-                  "corners": [
-                    {
-                      "xPct": 0.625,
-                      "yPct": 61.5625
-                    },
-                    {
-                      "xPct": 46.875,
-                      "yPct": 61.5625
-                    },
-                    {
-                      "xPct": 46.875,
-                      "yPct": 80.3125
-                    },
-                    {
-                      "xPct": 0.625,
-                      "yPct": 80.3125
-                    }
-                  ],
-                  "heightMm": 2700
-                }
-              }
-            }
-          ],
-          "occluder": null,
-          "confidence": 1,
-          "edited": false,
-          "bakedAt": "2026-12-07T07:42:45.654Z"
-        },
-        "right-fence": {
-          "parts": [
-            {
-              "mask": "/scenes/fencing/styles/fence--diamond/right-fence.part0.png",
-              "plane": {
-                "homographyFallback": {
-                  "corners": [
-                    {
-                      "xPct": 56.56250000000001,
-                      "yPct": 61.24216409547134
-                    },
-                    {
-                      "xPct": 99.6875,
-                      "yPct": 60.93417553191489
-                    },
-                    {
-                      "xPct": 99.6875,
-                      "yPct": 81.2997987348772
-                    },
-                    {
-                      "xPct": 56.56250000000001,
-                      "yPct": 80.75139142538748
-                    }
-                  ],
-                  "heightMm": 2700
-                }
-              }
-            }
-          ],
-          "occluder": null,
-          "confidence": 1,
-          "edited": false,
-          "bakedAt": "2026-12-07T07:42:45.666Z"
-        }
-      }
-    },
     "fence--wired": {
       "rect": {
         "x": 0,
@@ -1089,10 +925,10 @@
         "w": 1600,
         "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=6b16635e",
+      "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=6b185536",
       "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py): the pickets taken away (the garden rebuilt from their gaps), timber posts, a top rail and 50 × 100 mm welded mesh",
-      "createdAt": "2026-12-07T07:43:17.034Z",
+      "prompt": "Drawn in code (scripts/fenceDesigns.py), the client's style 3: a timber frame of rails and posts filled with square welded mesh, the garden behind showing through",
+      "createdAt": "2026-12-08T19:07:04.319Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1126,7 +962,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-07T07:43:17.023Z"
+          "bakedAt": "2026-12-08T19:07:04.307Z"
         },
         "right-fence": {
           "parts": [
@@ -1160,26 +996,26 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-07T07:43:17.034Z"
+          "bakedAt": "2026-12-08T19:07:04.319Z"
         }
       }
     },
-    "fence--peaked-herringbone": {
+    "fence--herringbone": {
       "rect": {
         "x": 0,
         "y": 880,
         "w": 1600,
         "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--peaked-herringbone/patch.webp?v=6b16635e",
+      "patch": "/scenes/fencing/styles/fence--herringbone/patch.webp?v=6b185536",
       "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py): narrow herringbone columns, each cut to a point, boards rising to a ridge down the middle",
-      "createdAt": "2026-12-07T07:42:51.772Z",
+      "prompt": "Drawn in code (scripts/fenceDesigns.py), the client's style 2: herringbone columns of mixed cedar and charred boards in a slim black steel frame",
+      "createdAt": "2026-12-08T19:06:37.533Z",
       "items": {
         "left-fence": {
           "parts": [
             {
-              "mask": "/scenes/fencing/styles/fence--peaked-herringbone/left-fence.part0.png",
+              "mask": "/scenes/fencing/styles/fence--herringbone/left-fence.part0.png",
               "plane": {
                 "homographyFallback": {
                   "corners": [
@@ -1208,12 +1044,12 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-07T07:42:51.761Z"
+          "bakedAt": "2026-12-08T19:06:37.523Z"
         },
         "right-fence": {
           "parts": [
             {
-              "mask": "/scenes/fencing/styles/fence--peaked-herringbone/right-fence.part0.png",
+              "mask": "/scenes/fencing/styles/fence--herringbone/right-fence.part0.png",
               "plane": {
                 "homographyFallback": {
                   "corners": [
@@ -1242,26 +1078,26 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-07T07:42:51.772Z"
+          "bakedAt": "2026-12-08T19:06:37.533Z"
         }
       }
     },
-    "fence--peaked-diamond": {
+    "fence--slat": {
       "rect": {
         "x": 0,
         "y": 880,
         "w": 1600,
         "h": 437
       },
-      "patch": "/scenes/fencing/styles/fence--peaked-diamond/patch.webp?v=6b16635e",
+      "patch": "/scenes/fencing/styles/fence--slat/patch.webp?v=6b185536",
       "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py): pale vertical boards with dark crossed battens in tall diamonds, the top cut along the battens into points",
-      "createdAt": "2026-12-07T07:42:59.880Z",
+      "prompt": "Drawn in code (scripts/fenceDesigns.py), the client's style 4: a timber frame on feet filled with diagonal and horizontal slats around a central triangle, the garden behind showing through",
+      "createdAt": "2026-12-08T19:07:15.969Z",
       "items": {
         "left-fence": {
           "parts": [
             {
-              "mask": "/scenes/fencing/styles/fence--peaked-diamond/left-fence.part0.png",
+              "mask": "/scenes/fencing/styles/fence--slat/left-fence.part0.png",
               "plane": {
                 "homographyFallback": {
                   "corners": [
@@ -1290,12 +1126,12 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-07T07:42:59.868Z"
+          "bakedAt": "2026-12-08T19:07:15.955Z"
         },
         "right-fence": {
           "parts": [
             {
-              "mask": "/scenes/fencing/styles/fence--peaked-diamond/right-fence.part0.png",
+              "mask": "/scenes/fencing/styles/fence--slat/right-fence.part0.png",
               "plane": {
                 "homographyFallback": {
                   "corners": [
@@ -1324,89 +1160,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-07T07:42:59.880Z"
-        }
-      }
-    },
-    "fence--two-tone-chevron": {
-      "rect": {
-        "x": 0,
-        "y": 880,
-        "w": 1600,
-        "h": 437
-      },
-      "patch": "/scenes/fencing/styles/fence--two-tone-chevron/patch.webp?v=6b16635e",
-      "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py): V boards pointing down, alternating dark and light timber, between square posts under a capping rail",
-      "createdAt": "2026-12-07T07:43:09.724Z",
-      "items": {
-        "left-fence": {
-          "parts": [
-            {
-              "mask": "/scenes/fencing/styles/fence--two-tone-chevron/left-fence.part0.png",
-              "plane": {
-                "homographyFallback": {
-                  "corners": [
-                    {
-                      "xPct": 0.625,
-                      "yPct": 61.5625
-                    },
-                    {
-                      "xPct": 46.875,
-                      "yPct": 61.5625
-                    },
-                    {
-                      "xPct": 46.875,
-                      "yPct": 80.3125
-                    },
-                    {
-                      "xPct": 0.625,
-                      "yPct": 80.3125
-                    }
-                  ],
-                  "heightMm": 2700
-                }
-              }
-            }
-          ],
-          "occluder": null,
-          "confidence": 1,
-          "edited": false,
-          "bakedAt": "2026-12-07T07:43:09.713Z"
-        },
-        "right-fence": {
-          "parts": [
-            {
-              "mask": "/scenes/fencing/styles/fence--two-tone-chevron/right-fence.part0.png",
-              "plane": {
-                "homographyFallback": {
-                  "corners": [
-                    {
-                      "xPct": 56.56250000000001,
-                      "yPct": 61.24216409547134
-                    },
-                    {
-                      "xPct": 99.6875,
-                      "yPct": 60.93417553191489
-                    },
-                    {
-                      "xPct": 99.6875,
-                      "yPct": 81.2997987348772
-                    },
-                    {
-                      "xPct": 56.56250000000001,
-                      "yPct": 80.75139142538748
-                    }
-                  ],
-                  "heightMm": 2700
-                }
-              }
-            }
-          ],
-          "occluder": null,
-          "confidence": 1,
-          "edited": false,
-          "bakedAt": "2026-12-07T07:43:09.724Z"
+          "bakedAt": "2026-12-08T19:07:15.969Z"
         }
       }
     }

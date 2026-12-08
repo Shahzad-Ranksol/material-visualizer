@@ -15,12 +15,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAT = os.path.join(ROOT, 'public/materials')
 
 # name: (scan, colour in sRGB, share of the scan's brightness variation kept (grain), share of its hue
-# variation kept). Colours: fresh western red cedar left natural; timber silvered by the weather;
-# pine under a clear honey stain
+# variation kept). Colour: fresh western red cedar left natural (the client's three colours are this
+# and two paints, Black and White)
 STAINS = {
     'cedar': ('japanese_cedar_planks', (176, 112, 62), 0.9, 0.2),
-    'silver_grey': ('wood_planks_grey', (170, 165, 156), 0.8, 0.1),
-    'honey_pine': ('stained_pine', (214, 158, 96), 0.9, 0.2),
 }
 
 

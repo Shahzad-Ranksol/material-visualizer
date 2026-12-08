@@ -72,6 +72,9 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
       setShown(null);
       setIncoming(null);
     } else if (renderUrl !== shown) setIncoming(renderUrl);
+    // Back to the look on screen while another was still arriving (Black picked, then Cedar, the
+    // picture as drawn, before Black's sweep ended): that one is dropped, or it would land and stay
+    else setIncoming(null);
   }, [renderUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setSplit(50), [scene.id, compare]);
