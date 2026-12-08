@@ -1,6 +1,7 @@
 import { Material, RenderableSurface } from '../types';
 import { materialById } from './materials';
-import { bakedItemFor, isStyled } from './stylesBaked';
+import { bakedItemFor, isStyled, styleVariant } from './stylesBaked';
+import { groupOfItem } from './styles';
 import { Scene } from './types';
 
 /**
@@ -12,7 +13,9 @@ import { Scene } from './types';
  * Fences, and every AI-designed item, are recoloured rather than re-textured: the boards, gaps
  * and grain in the picture are the real fence, and a stain or paint changes their colour, not
  * their shape — a plank scan laid over them never lines up with the real boards. A finish the
- * picture already shows (`asDrawn`: the fencing photo's own cedar) is no layer: nothing changes.
+ * picture already shows (`asDrawn`: the fencing photo's own cedar) is no layer: nothing changes;
+ * nor is one the drawn style has its own picture in (`variants`: the client's Black and White
+ * fences), which `useComposedScene` draws in place of the style's patch.
  */
 export const lookLayers = (
   scene: Scene,
@@ -24,6 +27,9 @@ export const lookLayers = (
     const material = materialById(materialId);
     const b = bakedItemFor(scene.id, itemId, drawnStyles);
     if (!item || !material || !b || material.asDrawn) return [];
+    const group = groupOfItem(scene.id, itemId);
+    const option = group && drawnStyles[group.id];
+    if (group && option && styleVariant(scene.id, group.id, option, materialId)) return [];
     const recolor = item.role === 'fence' || isStyled(scene.id, itemId, drawnStyles);
     return b.parts.map((p) => ({ surface: { kind: item.kind, mask: p.mask, occluderMask: b.occluder, plane: p.plane, recolor }, material }));
   });

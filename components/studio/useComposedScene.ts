@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { styleBake } from '../../scenes/stylesBaked';
+import { drawnFinish, styleBake, styleVariant } from '../../scenes/stylesBaked';
 import { sceneBakedLight, styleBakedLight } from '../../scenes/bakedLight';
 import type { IntrinsicSources } from '../../services/renderer/intrinsics';
 import { Scene } from '../../scenes/types';
@@ -15,7 +15,8 @@ const loadImage = async (src: string) => {
 /**
  * The scene's photo with every chosen design style drawn in: each style's patch over the photo at
  * its rect (its alpha already feathers inside the region, so nothing outside changes). Compositions
- * are cached per style combination.
+ * are cached per style combination. A style drawn in the assigned finish (`variants`: the client's
+ * picture of the design in Black or White) is drawn from that picture instead of its patch.
  *
  * Returns the picture and the styles actually drawn in it (`drawn`): until the chosen combination
  * is composed, the picture already on screen in this scene (so changing a design goes straight from
@@ -48,14 +49,18 @@ const compose = async (base: string, overlays: Array<{ src: string; rect: { x: n
 
 export const useComposedScene = (
   scene: Scene,
-  styles: Record<string, string>
+  styles: Record<string, string>,
+  assignments: Record<string, string> = {}
 ): Picture => {
   const cache = useRef(new Map<string, Composed>());
   const chosen = Object.entries(styles)
-    .map(([groupId, optionId]) => ({ groupId, optionId, bake: styleBake(scene.id, groupId, optionId) }))
+    .map(([groupId, optionId]) => {
+      const finish = drawnFinish(scene.id, groupId, optionId, assignments);
+      return { groupId, optionId, finish, bake: styleBake(scene.id, groupId, optionId) };
+    })
     .filter((s) => s.bake)
     .sort((a, b) => a.groupId.localeCompare(b.groupId));
-  const key = `${scene.id}|${chosen.map((c) => `${c.groupId}:${c.optionId}`).join(',')}`;
+  const key = `${scene.id}|${chosen.map((c) => `${c.groupId}:${c.optionId}${c.finish ? `@${c.finish}` : ''}`).join(',')}`;
   const [composed, setComposed] = useState<{ key: string; value: Composed } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // The last picture returned, and its scene: shown while the next combination is composed
@@ -65,7 +70,7 @@ export const useComposedScene = (
     if (!chosen.length || cache.current.has(key)) return;
     let cancelled = false;
     (async () => {
-      const url = await compose(scene.photo, chosen.map(({ bake }) => ({ src: bake!.patch, rect: bake!.rect })));
+      const url = await compose(scene.photo, chosen.map((c) => ({ src: (c.finish && styleVariant(scene.id, c.groupId, c.optionId, c.finish)) || c.bake!.patch, rect: c.bake!.rect })));
       const base = sceneBakedLight(scene.id);
       const lights = chosen.map((c) => ({ light: styleBakedLight(scene.id, c.groupId, c.optionId), rect: c.bake!.rect }));
       let bakedLight: IntrinsicSources | undefined;

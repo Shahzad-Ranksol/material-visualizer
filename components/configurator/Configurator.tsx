@@ -63,7 +63,7 @@ const Wizard: React.FC = () => {
   const [compare, setCompare] = useState(false);
 
   // The picture and the styles really drawn in it: masks follow those, never a style still loading
-  const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles);
+  const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles, state.assignments);
   const light = new URLSearchParams(window.location.search).get('light') === 'recovered' ? undefined : bakedLight;
   const masks = useSceneMasks(scene, drawn);
   const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
