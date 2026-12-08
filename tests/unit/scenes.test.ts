@@ -46,10 +46,11 @@ describe('scene catalogue', () => {
     }
   });
 
-  it('each scene collection has 4–24 materials and ids are unique', () => {
+  // (the fencing collection is the client's three colours: Cedar, Black and White)
+  it('each scene collection has 3–24 materials and ids are unique', () => {
     for (const s of SCENES) {
       const n = STUDIO_MATERIALS.filter((m) => m.collection === (s.collection ?? s.id)).length;
-      expect(n).toBeGreaterThanOrEqual(4);
+      expect(n).toBeGreaterThanOrEqual(3);
       expect(n).toBeLessThanOrEqual(24);
     }
     expect(new Set(STUDIO_MATERIALS.map((m) => m.id)).size).toBe(STUDIO_MATERIALS.length);

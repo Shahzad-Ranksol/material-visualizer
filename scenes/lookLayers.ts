@@ -11,7 +11,8 @@ import { Scene } from './types';
  *
  * Fences, and every AI-designed item, are recoloured rather than re-textured: the boards, gaps
  * and grain in the picture are the real fence, and a stain or paint changes their colour, not
- * their shape — a plank scan laid over them never lines up with the real boards.
+ * their shape — a plank scan laid over them never lines up with the real boards. A finish the
+ * picture already shows (`asDrawn`: the fencing photo's own cedar) is no layer: nothing changes.
  */
 export const lookLayers = (
   scene: Scene,
@@ -22,7 +23,7 @@ export const lookLayers = (
     const item = scene.items.find((i) => i.id === itemId);
     const material = materialById(materialId);
     const b = bakedItemFor(scene.id, itemId, drawnStyles);
-    if (!item || !material || !b) return [];
+    if (!item || !material || !b || material.asDrawn) return [];
     const recolor = item.role === 'fence' || isStyled(scene.id, itemId, drawnStyles);
     return b.parts.map((p) => ({ surface: { kind: item.kind, mask: p.mask, occluderMask: b.occluder, plane: p.plane, recolor }, material }));
   });

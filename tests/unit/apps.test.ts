@@ -35,23 +35,23 @@ describe('apps', () => {
     }
   });
 
-  it('fencing asks design, colour and length; a wired fence has no colour step', () => {
+  it('fencing asks design, colour and length; the herringbone has no colour step', () => {
     const scene = sceneOf('fencing');
     const all = () => true;
     // The designs are only offered once generated; the colour and length steps are there regardless
     expect(wizardSteps(APPS.fencing, scene, all).map((s) => s.id)).toEqual(expect.arrayContaining(['colour', 'length', 'summary']));
-    const ws = wizardSteps(APPS.fencing, scene, all, 1, { fence: 'chevron' });
+    const ws = wizardSteps(APPS.fencing, scene, all, 1, { fence: 'wired' });
     const colour = ws.find((s) => s.id === 'colour');
     expect(colour?.kind === 'design' && colour.finishItems).toEqual(['left-fence', 'right-fence']);
-    expect(colour?.kind === 'design' && colour.materials?.map((m) => m.name)).toEqual(['White', 'Black', 'Western Red Cedar', 'Silver Weathered Grey', 'Honey Pine']);
+    expect(colour?.kind === 'design' && colour.materials?.map((m) => m.name)).toEqual(['White', 'Black', 'Western Red Cedar']);
     expect(ws.find((s) => s.id === 'length')?.kind).toBe('length');
-    // Wired: no colour step, and any colour chosen before is dropped
-    const wired = wizardSteps(APPS.fencing, scene, all, 1, { fence: 'wired' });
-    expect(wired.some((s) => s.id === 'colour')).toBe(false);
-    expect(wired.slice(-2).map((s) => s.id)).toEqual(['length', 'summary']);
-    expect(skippedItems(APPS.fencing, { fence: 'wired' })).toEqual(['left-fence', 'right-fence']);
-    expect(liveAssignments(APPS.fencing, { fence: 'wired' }, { 'left-fence': 'fen-white' })).toEqual({});
-    expect(liveAssignments(APPS.fencing, { fence: 'chevron' }, { 'left-fence': 'fen-white' })).toEqual({ 'left-fence': 'fen-white' });
+    // Herringbone (one colourway): no colour step, and any colour chosen before is dropped
+    const herringbone = wizardSteps(APPS.fencing, scene, all, 1, { fence: 'herringbone' });
+    expect(herringbone.some((s) => s.id === 'colour')).toBe(false);
+    expect(herringbone.slice(-2).map((s) => s.id)).toEqual(['length', 'summary']);
+    expect(skippedItems(APPS.fencing, { fence: 'herringbone' })).toEqual(['left-fence', 'right-fence']);
+    expect(liveAssignments(APPS.fencing, { fence: 'herringbone' }, { 'left-fence': 'fen-white' })).toEqual({});
+    expect(liveAssignments(APPS.fencing, { fence: 'wired' }, { 'left-fence': 'fen-white' })).toEqual({ 'left-fence': 'fen-white' });
   });
 
   it('prices every fence design over every length', () => {

@@ -55,45 +55,14 @@ const paleFence = { keepColour: PALE_BOARDS, intersectCut: false };
 const fenceOverrides = { 'left-fence': paleFence, 'right-fence': paleFence };
 
 export const STYLE_OPTIONS: StyleOption[] = [
-  // Fencing: in place of the photo's pickets ("Picket"), over the same length and height
+  // Fencing: the client's four styles (Styles.pdf): the photo's own picket ("Picket"), then these
+  // three, drawn in code over the same length and height (npm run fences:draw)
   {
-    id: 'chevron',
+    id: 'herringbone',
     groupId: 'fence',
-    label: 'Chevron',
+    label: 'Herringbone',
     prompt:
-      'a solid modern chevron timber fence: each panel between slim square posts is made of diagonal boards meeting in a V (herringbone) down the middle of the panel, boards tight with thin shadow lines, a flat top rail level with the tops of the old pickets, no gaps to see through',
-    recipeOverrides: fenceOverrides,
-  },
-  {
-    id: 'diamond',
-    groupId: 'fence',
-    label: 'Diamond lattice',
-    prompt:
-      'a solid timber fence of tight vertical boards with a bold diamond lattice of crossed diagonal battens fixed over the boards, between square posts, a flat top rail level with the tops of the old pickets, no gaps to see through',
-    recipeOverrides: fenceOverrides,
-  },
-  {
-    id: 'peaked-herringbone',
-    groupId: 'fence',
-    label: 'Peaked herringbone',
-    prompt:
-      'a solid timber fence of narrow vertical columns, each column made of diagonal boards rising to a ridge down its middle (herringbone) and cut to a point at the top, so the fence top is a row of points, no posts showing, no gaps to see through',
-    recipeOverrides: fenceOverrides,
-  },
-  {
-    id: 'peaked-diamond',
-    groupId: 'fence',
-    label: 'Peaked diamond',
-    prompt:
-      'a solid fence of pale vertical cedar boards with dark stained diagonal battens crossing over them in tall diamonds, the top of the fence cut along the battens into a row of points, no gaps to see through',
-    recipeOverrides: fenceOverrides,
-  },
-  {
-    id: 'two-tone-chevron',
-    groupId: 'fence',
-    label: 'Two-tone chevron',
-    prompt:
-      'a solid chevron timber fence: in each panel between square posts diagonal boards meet in a V pointing down the middle of the panel, alternating dark and light timber boards, under a flat capping rail, no gaps to see through',
+      'a solid fence of herringbone columns: diagonal boards in mixed cedar tones from blond to dark brown with the odd charred black board, each column the other way to its neighbours, in a slim black steel frame',
     recipeOverrides: fenceOverrides,
   },
   {
@@ -101,8 +70,15 @@ export const STYLE_OPTIONS: StyleOption[] = [
     groupId: 'fence',
     label: 'Wired',
     prompt:
-      'a post-and-wire fence: slim square timber posts about every 1.5 m with a thin timber top rail level with the tops of the old pickets, and galvanised welded wire mesh (a 5 by 10 cm grid of thin steel wire) stretched between the posts; the gravel garden, the plants and the path behind are clearly visible through the mesh',
-    material: 'The posts and rail are pale natural timber; the wire is thin, silver-grey galvanised steel.',
+      'a timber-framed wire fence: a capping rail, a bottom rail and square posts at the ends, filled with square welded wire mesh; the garden behind shows through the mesh',
+    recipeOverrides: fenceOverrides,
+  },
+  {
+    id: 'slat',
+    groupId: 'fence',
+    label: 'Geometric slat',
+    prompt:
+      'a timber slat fence on feet: in each panel a central triangle of horizontal slats, diagonal slats either side of it and horizontal slats in the lower corners, inside a frame of capping rail, bottom rail and end posts; the garden behind shows between the slats',
     recipeOverrides: fenceOverrides,
   },
 

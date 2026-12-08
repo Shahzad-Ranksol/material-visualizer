@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 // Kitchen (the default server, :3000) walks the steps, applies designs and finishes, and checks
 // every pixel outside the finished items' masks is byte-identical to the photo; then compare,
 // download and the share link. Fencing runs as its own app (VITE_APP=fencing, :3010): a design,
-// its colour (none for a wired fence), a length with its price, the summary.
+// its colour (none for the herringbone), a length with its price, the summary.
 
 const baked = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scenes/baked.json'), 'utf8'));
 const kitchen = baked.kitchen;
@@ -226,13 +226,13 @@ test.describe('fencing', () => {
     await expect(page.getByTestId('price-chip')).toContainText('Picket');
     await expect(page.getByTestId('price-chip')).toContainText('$92.00 per metre');
 
-    // The designs, once generated: a wired fence has no colour step
+    // The designs, once drawn: the herringbone has no colour step
     const designs = page.locator('[data-testid=style-card]');
     if (await designs.count()) {
       const before = await page.getByTestId('step-note').textContent();
-      await page.locator('[data-testid=style-card][data-style=wired]').click();
+      await page.locator('[data-testid=style-card][data-style=herringbone]').click();
       await expect(page.getByTestId('step-note')).not.toHaveText(before!);
-      await expect(page.getByTestId('price-chip')).toContainText('$45.00 per metre');
+      await expect(page.getByTestId('price-chip')).toContainText('$215.00 per metre');
       await page.getByTestId('next').click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
       await page.getByTestId('back').click();

@@ -65,17 +65,17 @@ describe('look encoding', () => {
 
 describe('design styles', () => {
   it('picks a style per group, keeps finishes, and Original clears it', () => {
-    let s = studioReducer(initialStudioState('fencing', { 'left-fence': 'fen-cedar' }), { type: 'style', groupId: 'fence', optionId: 'chevron' });
-    expect(s.styles).toEqual({ fence: 'chevron' });
+    let s = studioReducer(initialStudioState('fencing', { 'left-fence': 'fen-cedar' }), { type: 'style', groupId: 'fence', optionId: 'slat' });
+    expect(s.styles).toEqual({ fence: 'slat' });
     expect(s.assignments).toEqual({ 'left-fence': 'fen-cedar' });
     s = studioReducer(s, { type: 'style', groupId: 'fence', optionId: 'original' });
     expect(s.styles).toEqual({});
   });
 
   it('round-trips styles through the share link, dropping unknown ones', () => {
-    const state = { sceneId: 'fencing' as const, assignments: { 'left-fence': 'fen-cedar' }, styles: { fence: 'chevron', bogus: 'x' } };
+    const state = { sceneId: 'fencing' as const, assignments: { 'left-fence': 'fen-cedar' }, styles: { fence: 'slat', bogus: 'x' } };
     const decoded = decodeLook(encodeLook(state), () => true, () => true, () => true, (_, g) => g === 'fence');
-    expect(decoded?.styles).toEqual({ fence: 'chevron' });
+    expect(decoded?.styles).toEqual({ fence: 'slat' });
     expect(lookKey(state)).not.toBe(lookKey({ ...state, styles: {} }));
   });
 });

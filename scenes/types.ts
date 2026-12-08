@@ -130,6 +130,9 @@ export interface StudioMaterial extends Material {
   collection: SceneCategory | 'room';
   roles: SurfaceRole[];
   tag?: 'Bestseller' | 'New' | 'Trending';
+  // The finish the picture already shows (the fencing photo's cedar, in which every fence design is
+  // drawn): nothing is recoloured, so the timber and a wired fence's galvanised mesh stay as they are
+  asDrawn?: boolean;
 }
 
 // A generated design style, as shipped: the patch drawn over the photo at `rect`, and the

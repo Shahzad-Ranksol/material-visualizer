@@ -36,8 +36,10 @@ export const useLookRender = (
     setError(null);
     const layers = lookLayers(scene, assignments, styles);
     if (!layers.length) {
-      // Nothing finished: the photo, with any design styles drawn in
-      setUrl(photoUrl === scene.photo ? null : photoUrl);
+      // Nothing finished: the photo, with any design styles drawn in. A finish the picture already
+      // shows (cedar on the fencing photo) is still a new look, so it arrives as one (the fencing
+      // app's wipe), not as a jump back to the bare photo
+      setUrl(photoUrl === scene.photo && !Object.keys(assignments).length ? null : photoUrl);
       setRendering(false);
       return;
     }

@@ -1,12 +1,11 @@
 """
-npm run fences:draw — draws the fencing app's designs (Chevron, Diamond lattice, Peaked herringbone, Peaked
-diamond, Two-tone chevron, Wired) onto the
-client's picket-fence photo, in code: no image AI. The fence faces the camera square on, so a
-design is drawn flat over each run's area between the same posts, with wood grain from a texture
-scan (public/textures/, npm run assets:fetch) tinted to the photo's own cedar, and the light of
-the photo's pickets (their brightness, row by row, falling toward the ground). Wired takes the
-pickets away: the garden behind them is rebuilt from what shows through their gaps, then posts,
-a top rail and welded mesh are drawn over it.
+npm run fences:draw — draws the fencing app's designs from the client's Styles.pdf (Herringbone,
+Wired, Geometric slat; the fourth, Picket, is the photo itself) onto the client's picket-fence
+photo, in code: no image AI. The fence faces the camera square on, so a design is drawn flat over
+each run's area, its boards, rails, posts and slats cut from the photo's own pickets (their real
+cedar, grain and knots) and lit by the photo's light on them. Wired and Geometric slat are seen
+through: the pickets are taken away and the garden behind them rebuilt from what shows through
+their gaps (its real texture, never a smear), so only the plants that are there show.
 
 Writes, per design, public/scenes/fencing/styles/fence--<id>/patch.webp (the design over the
 fence's area, with alpha) and <item>.part0.png (where each run's new fence is), and the entries
@@ -31,14 +30,9 @@ W = H = 1600
 # pickets' rounded tops down to the soil
 TOP, BOTTOM = 966, 1301
 RUNS = {'left-fence': (0, 758), 'right-fence': (898, 1600)}
-# Square posts, 30 px (about 9 cm): one by the gate at each run's end, one a panel's length
-# (558 px, about 1.65 m) further out; the rest stand beyond the picture
+# Square posts, 30 px (about 9 cm), standing a little above the fence's top
 POST_W = 30
-POSTS = {'left-fence': [140, 728], 'right-fence': [898, 1486]}
 POST_TOP = 950
-# Rails: a capping rail along the top, a bottom rail, and a gravel board down to the soil
-TOP_RAIL = (TOP, 984)
-BOTTOM_RAIL = (1268, 1284)
 
 
 def load_rgb(path):
@@ -64,44 +58,16 @@ baked = json.load(open(os.path.join(ROOT, 'scenes/baked.json')))['fencing']['ite
 masks = {item: load_mask(os.path.join(PUB, baked[item]['parts'][0]['mask'].lstrip('/').split('?')[0])) for item in RUNS}
 pickets = np.maximum(masks['left-fence'], masks['right-fence'])
 
-# The photo's cedar and its light: the pickets' median colour, and their brightness row by row
-# (lit tops, darker toward the soil) relative to it, smoothed
+# The photo's cedar: the pickets' median colour and brightness
 solid = pickets > 0.95
 CEDAR = np.median(photo_lin[solid], axis=0)
 lum = photo_lin @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-row_light = np.ones(H, dtype=np.float32)
 med = np.median(lum[solid])
-for y in range(TOP, BOTTOM + 1):
-    v = lum[y][solid[y]]
-    if v.size > 50:
-        row_light[y] = np.median(v) / med
-# fill the rows the pickets don't reach (the domes' tops) and smooth
-first = next(y for y in range(TOP, BOTTOM) if row_light[y] != 1)
-row_light[TOP:first] = row_light[first]
-# peaked designs rise above the pickets: the light there as at their tops
-row_light[:TOP] = row_light[TOP]
-k = np.exp(-0.5 * (np.arange(-12, 13) / 5.0) ** 2)
-k /= k.sum()
-row_light[TOP - 20:BOTTOM + 20] = np.convolve(row_light[TOP - 20:BOTTOM + 20], k, mode='same')
 
 # The photo's grain on the pickets: the luminance left after a slight blur, its spread (sRGB)
 _ph_l = photo @ np.array([0.2126, 0.7152, 0.0722], np.float32)
 _det = _ph_l - (np.roll(_ph_l, 1, 0) + np.roll(_ph_l, -1, 0) + np.roll(_ph_l, 1, 1) + np.roll(_ph_l, -1, 1) + 4 * _ph_l) / 8
 PHOTO_NOISE = float(np.median(np.abs(_det[solid])) * 1.4826)
-
-# Wood grain: the oak veneer scan's brightness (grain runs down the scan), mean 1
-oak = np.asarray(Image.open(os.path.join(PUB, 'textures/white_oak_veneer.jpg')).convert('L'), dtype=np.float32)
-# as a deviation in standard units: the scan itself is pale and low in contrast
-oak = (oak - oak.mean()) / oak.std()
-GRAIN_SCALE = 1.6  # scan px per photo px: about the grain of a sawn board at this distance
-
-
-def grain(along, across, offset):
-    """Grain at board coordinates (px along and across the board), shifted per board."""
-    v = ((along * GRAIN_SCALE + offset * 137.0) % oak.shape[0]).astype(np.int32)
-    u = ((across * GRAIN_SCALE + offset * 311.0) % oak.shape[1]).astype(np.int32)
-    return np.clip(1 + 0.13 * oak[v, u], 0.6, 1.4)
-
 
 ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
 
@@ -114,25 +80,6 @@ def smoothstep(e0, e1, x):
 def band(lo, hi, x, aa=0.75):
     """1 inside [lo, hi), anti-aliased over about a pixel."""
     return smoothstep(lo - aa, lo + aa, x) * (1 - smoothstep(hi - aa, hi + aa, x))
-
-
-def run_area(item):
-    x0, x1 = RUNS[item]
-    return band(x0, x1, xs) * band(TOP, BOTTOM, ys)
-
-
-def posts_mask(item, top=POST_TOP):
-    m = np.zeros((H, W), np.float32)
-    for px in POSTS[item]:
-        m = np.maximum(m, band(px, px + POST_W, xs) * band(top, BOTTOM, ys))
-    return m
-
-
-def panels(item):
-    """The panels between and beyond a run's posts, as (left, right) x ranges."""
-    x0, x1 = RUNS[item]
-    edges = [x0] + [e for p in POSTS[item] for e in (p, p + POST_W)] + [x1]
-    return [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2) if edges[i + 1] - edges[i] > 2]
 
 
 # Real boards: the client's own pickets. Each picket below the rail, as photographed, is cut out as
@@ -206,12 +153,6 @@ def shape(frac):
     return np.interp(np.clip(frac, 0, 1) * (STRIP_W - 1), np.arange(STRIP_W), prof).astype(np.float32)
 
 
-def board_tone(index, seed):
-    rng = np.random.default_rng(seed)
-    tones = 1 + 0.05 * rng.standard_normal(4096)
-    return tones[np.mod(index.astype(np.int64), 4096)]
-
-
 def run_band(item):
     """A run's extent across, carried past the photo's edge so the edge itself is solid."""
     x0, x1 = RUNS[item]
@@ -263,226 +204,171 @@ def post_side(px):
     return (px - w, px) if w > 0.6 else None
 
 
-def frame(cv, item):
-    """Posts, capping rail, bottom rail and gravel board over a design; shadows under the rails."""
-    run_x = run_band(item)
-    # Rails: horizontal boards; lit along the top, in shadow along the bottom
-    for (lo, hi), tone in ((TOP_RAIL, 1.06), (BOTTOM_RAIL, 0.98), ((BOTTOM_RAIL[1], BOTTOM), 0.85)):
-        m = band(lo, hi, ys) * run_x
-        frac = (ys - lo) / (hi - lo)
-        relief = (1 + 0.2 * band(lo, lo + 2, ys) - 0.35 * band(hi - 2, hi, ys)) * shape(1 - frac)
-        cv.paint(m, wood(np.full((H, W), tone, np.float32), xs, frac, lo), relief)
-        # its shadow on what is below it
-        cv.shadow(1 - 0.4 * run_x * band(hi, hi + 7, ys) * (1 - (ys - hi) / 7).clip(0, 1))
-    # Posts, in front: a post-sized board, lit face, shaded side toward the camera's axis, a cap
-    for px in POSTS[item]:
-        m = band(px, px + POST_W, xs) * band(POST_TOP, BOTTOM, ys)
-        frac = (xs - px) / POST_W
-        relief = shape(frac) * (1.04 + 0.22 * band(POST_TOP, POST_TOP + 5, ys))
-        cv.paint(m, wood(np.ones((H, W), np.float32), ys, frac, px + 7), relief)
-        side = post_side(px)
-        if side:
-            sm = band(side[0], side[1], xs, 0.5) * band(POST_TOP + 2, BOTTOM, ys)
-            cv.paint(sm, wood(np.full((H, W), 0.95, np.float32), ys, (xs - side[0]) / max(side[1] - side[0], 1), px + 11), 0.62)
-    for px in POSTS[item]:
-        # the post's shadow on the boards beside it, on the side away from the light (right)
-        x0 = px + POST_W
-        cv.shadow(1 - 0.3 * band(x0, x0 + 6, xs) * band(TOP_RAIL[1], BOTTOM, ys) * (1 - (xs - x0) / 6).clip(0, 1))
-
-
-def gravel_board(cv, item, tone=0.85):
-    """The board along the foot of a run, horizontal, a lit top edge."""
-    lo, hi = BOTTOM_RAIL[1], BOTTOM
-    m = band(lo, hi, ys) * run_band(item)
-    frac = (ys - lo) / (hi - lo)
-    relief = (1 + 0.18 * band(lo, lo + 2, ys) - 0.3 * band(hi - 2, hi, ys)) * shape(1 - frac)
-    cv.paint(m, wood(np.full((H, W), tone, np.float32), xs, frac, lo), relief)
-    cv.shadow(1 - 0.35 * m.max() * band(lo - 5, lo, ys) * run_band(item) * ((ys - lo + 5) / 5).clip(0, 1))
-
-
-def framed_silhouette(item):
-    """A framed design's outline: the run from the capping rail's top to the soil, and its posts."""
-    sil = run_band(item) * band(TOP, BOTTOM, ys)
-    for px in POSTS[item]:
-        sil = np.maximum(sil, band(px, px + POST_W, xs) * band(POST_TOP, BOTTOM, ys))
-        side = post_side(px)
-        if side:
-            sil = np.maximum(sil, band(side[0], side[1], xs, 0.5) * band(POST_TOP + 2, BOTTOM, ys))
-    return sil
-
-
 def gate_anchor(item):
     """Patterns are laid out from the gate: the end of each run by the path."""
     x0, x1 = RUNS[item]
     return x1 if item == 'left-fence' else x0
 
 
-def panel_centre(item, a, b):
-    """Where a panel's V meets: its middle, or for the panel cut by the photo's edge, where the
-    middle of a full panel from its post would be."""
-    if b - a > 300:
-        return (a + b) / 2
-    return b - 279 if item == 'left-fence' else a + 279
+def post(cv, px, top=POST_TOP, bottom=BOTTOM, key=7):
+    """A square post in front: lit face, a lit cap edge, the side the camera sees, its shadow."""
+    m = band(px, px + POST_W, xs) * band(top, bottom, ys)
+    frac = (xs - px) / POST_W
+    cv.paint(m, wood(np.ones((H, W), np.float32), ys, frac, px + key), shape(frac) * (1.04 + 0.22 * band(top, top + 5, ys)))
+    side = post_side(px)
+    if side:
+        sm = band(side[0], side[1], xs, 0.5) * band(top + 2, bottom, ys)
+        cv.paint(sm, wood(np.full((H, W), 0.95, np.float32), ys, (xs - side[0]) / max(side[1] - side[0], 1), px + 11), 0.62)
 
 
-def chevron():
+def rail(cv, lo, hi, x_mask, tone=1.0, key=0, cast=7):
+    """A horizontal board: lit along its top, shaded along its bottom, a shadow below it."""
+    m = band(lo, hi, ys) * x_mask
+    frac = (ys - lo) / (hi - lo)
+    relief = (1 + 0.2 * band(lo, lo + 2, ys) - 0.35 * band(hi - 2, hi, ys)) * shape(1 - frac)
+    cv.paint(m, wood(np.full((H, W), tone, np.float32), xs, frac, lo + key), relief)
+    if cast:
+        cv.shadow(1 - 0.4 * x_mask * band(hi, hi + cast, ys) * (1 - (ys - hi) / cast).clip(0, 1))
+
+
+def coverage(cv, item):
+    """What a design painted over one run (its posts' side faces included)."""
+    x0, x1 = RUNS[item]
+    return np.clip(cv.acc, 0, 1) * band(x0 - 6, x1 + 6, xs)
+
+
+# The gate posts, either side of the path, and the far ends at the photo's edges
+GATE_POST = {'left-fence': 728, 'right-fence': 898}
+END_POST = {'left-fence': 0, 'right-fence': W - POST_W}
+
+
+def herringbone():
+    """The client's style 2 (Styles.pdf): columns of diagonal boards, each column's the other way
+    to its neighbours' (a herringbone across the run), in mixed cedar tones from blond to dark with
+    the odd charred black board, in a slim black steel frame. One colourway: it takes no finish."""
     cv = Canvas()
-    BOARD = 30
+    CW = 190  # a column, about 55 cm
+    BOARD = 24
     pitch = BOARD * np.sqrt(2)
-    sils = {}
-    for n, item in enumerate(RUNS):
-        area = band(TOP_RAIL[1], BOTTOM_RAIL[0], ys)
-        for (a, b) in panels(item):
-            xc = panel_centre(item, a, b)
-            m = band(a - (30 if a <= 0 else 0), b + (30 if b >= W else 0), xs) * area
-            # Λ boards: y + |x − xc| constant along a board; the halves meet down the middle
-            u = ys + np.abs(xs - xc)
-            index = np.floor(u / pitch)
-            f = u / pitch - index
-            side = np.where(xs < xc, 0, 1)
-            key = index * 2 + side + 1000 * n
-            along = np.where(xs < xc, (xs + ys) / np.sqrt(2), (ys - xs) / np.sqrt(2))
-            # each board's lower edge stands proud of the next: a shadow line, then a lit edge
-            relief = (1 - 0.55 * (1 - smoothstep(0.0, 0.06, f))) * shape(f) * (1 - 0.5 * band(xc - 1, xc + 1, xs))
-            cv.paint(m, wood(board_tone(key, 11 + n), along, f, key), relief)
-        frame(cv, item)
-        sils[item] = framed_silhouette(item)
-    return cv, sils
-
-
-def diamond():
-    cv = Canvas()
-    BOARD = 31
-    BATTEN = 16
-    y0, y1 = TOP_RAIL[1], BOTTOM_RAIL[0]
-    sils = {}
-    for n, item in enumerate(RUNS):
-        area = band(y0, y1, ys)
-        for (a, b) in panels(item):
-            m = band(a - (30 if a <= 0 else 0), b + (30 if b >= W else 0), xs) * area
-            # Tight vertical boards
-            index = np.floor((xs - a) / BOARD)
-            f = (xs - a) / BOARD - index
-            key = index + a
-            cv.paint(m, wood(board_tone(key, 21 + n), ys, f, key), (1 - 0.5 * (1 - smoothstep(0.0, 0.05, f))) * shape(f))
-            # Diamond battens over them: three diamonds across a full panel, as tall as it; the
-            # panel cut by the photo's edge keeps the same spacing from its post
-            width = 558 / 3
-            anchor = b if (item == 'left-fence' and a == RUNS[item][0]) else a
-            s = (xs - anchor) / (width / 2)
-            r = (ys - y0) / ((y1 - y0) / 2)
-            grad = np.hypot(2 / width, 2 / (y1 - y0))
-            for sign, lift in ((-1, 0.93), (1, 1.0)):  # one family laid over the other
-                g = s + sign * r
-                dsig = (g - 2 * np.round(g / 2)) / grad  # px from the nearest batten's centre line
-                d = np.abs(dsig)
-                gs = (xs - 3 - anchor) / (width / 2) + sign * (ys - 3 - y0) / ((y1 - y0) / 2)
-                ds = np.abs(gs - 2 * np.round(gs / 2)) / grad
-                cv.shadow(1 - 0.45 * m * (1 - smoothstep(BATTEN / 2 - 1, BATTEN / 2 + 2.5, ds)))
-                bm = m * (1 - smoothstep(BATTEN / 2 - 0.75, BATTEN / 2 + 0.75, d))
-                frac = 0.5 + sign * dsig / BATTEN
-                along = (ys * 0.6 - sign * xs * 0.8)
-                cv.paint(bm, wood(np.full((H, W), 0.88 * lift, np.float32), along, frac, 500 + sign), shape(frac) * (1 + 0.12 * (1 - smoothstep(0, 2, BATTEN / 2 - d))))
-        frame(cv, item)
-        sils[item] = framed_silhouette(item)
-    return cv, sils
-
-
-def two_tone_chevron():
-    """V boards pointing down to the middle of each panel, alternating dark and light timber,
-    between square posts under a capping rail (the client's reference #11, the far panel)."""
-    cv = Canvas()
-    BOARD = 26
-    pitch = BOARD * np.sqrt(2)
-    sils = {}
-    for n, item in enumerate(RUNS):
-        area = band(TOP_RAIL[1], BOTTOM_RAIL[0], ys)
-        for (a, b) in panels(item):
-            xc = panel_centre(item, a, b)
-            m = band(a - (30 if a <= 0 else 0), b + (30 if b >= W else 0), xs) * area
-            u = ys - np.abs(xs - xc)
-            index = np.floor(u / pitch)
-            f = u / pitch - index
-            side = np.where(xs < xc, 0, 1)
-            along = np.where(xs < xc, (ys - xs) / np.sqrt(2), (xs + ys) / np.sqrt(2))
-            key = index * 2 + side + 1000 * n
-            two = np.where(np.mod(index, 2) == 0, 0.4, 1.1)
-            relief = (1 - 0.5 * (1 - smoothstep(0.0, 0.06, f))) * shape(f) * (1 - 0.5 * band(xc - 1, xc + 1, xs))
-            cv.paint(m, wood(board_tone(key, 51 + n) * two, along, f, key), relief)
-        frame(cv, item)
-        sils[item] = framed_silhouette(item)
-    return cv, sils
-
-
-def peaked_herringbone():
-    """Narrow columns of herringbone, boards rising to a ridge down each column's middle, each
-    column cut to a point (the client's reference #8): no posts or rails showing."""
-    cv = Canvas()
-    CW = 758 / 8  # column width: eight columns on the left run, about 28 cm each
-    SHOULDER = 990  # where a column's sloping top meets its sides; the point is CW / 2 above
-    BOARD = 22
-    pitch = BOARD * np.sqrt(2)
+    STEEL = 9
+    lum3 = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    # the reference's own board colours (measured on it) and their shares: blond, honey, cedar
+    # red, brown and charred black
+    palette = srgb_to_lin(np.array([[227, 170, 111], [200, 120, 55], [150, 76, 30], [90, 54, 25], [40, 34, 28]], np.float32) / 255)
+    odds = np.array([0.16, 0.22, 0.3, 0.19, 0.13])
     sils = {}
     for n, item in enumerate(RUNS):
         anchor = gate_anchor(item)
         c = np.floor((xs - anchor) / CW)
-        dx = xs - (anchor + (c + 0.5) * CW)
-        top = SHOULDER - (CW / 2 - np.abs(dx))
-        m = run_band(item) * smoothstep(top - 0.75, top + 0.75, ys) * (1 - smoothstep(BOTTOM - 0.75, BOTTOM + 0.75, ys))
-        u = ys + np.abs(dx)
+        dirn = np.where(np.mod(c, 2) == 0, -1.0, 1.0)
+        u = ys + dirn * (xs - anchor)
         index = np.floor(u / pitch)
         f = u / pitch - index
-        key = c * 64 + index * 2 + (dx >= 0) + 1000 * n
-        along = np.where(dx < 0, (xs + ys) / np.sqrt(2), (ys - xs) / np.sqrt(2))
-        albedo = wood(1 + 2 * (board_tone(key, 31 + n) - 1), along, f, key)
-        line = 1 - 0.65 * (1 - smoothstep(0.0, 0.08, f))
-        # each column folds along its ridge (lit left half, shaded right), a dark joint between columns
-        fold = np.where(dx < 0, 1.08, 0.8)
-        joint = 1 - 0.6 * band(CW / 2 - 1.5, CW / 2 + 1.5, np.abs(dx)) - 0.3 * band(-0.8, 0.8, dx)
-        rim = 1 + 0.18 * band(top, top + 2.5, ys)
-        cv.paint(m, albedo, line * shape(f) * fold * joint * rim)
-        gravel_board(cv, item)
+        key = (c * 97 + index + 1000 * n).astype(np.int64)
+        table = np.random.default_rng(61 + n).choice(len(palette), 4096, p=odds)
+        colour = palette[table[np.mod(key, 4096)]]
+        along = np.where(dirn > 0, (xs - ys) / np.sqrt(2), (xs + ys) / np.sqrt(2))
+        # each board its colour, with the picket strip's real grain (its brightness about its mean)
+        grain_l = wood(np.ones((H, W), np.float32), along, f, key) @ lum3
+        board = colour * (grain_l / float(CEDAR @ lum3))[..., None]
+        m = run_band(item) * band(TOP, BOTTOM, ys)
+        cx = (xs - anchor) - CW * np.round((xs - anchor) / CW)
+        relief = (1 - 0.55 * (1 - smoothstep(0, 0.05, f))) * shape(f) * (1 - 0.5 * band(-1.2, 1.2, cx))
+        cv.paint(m, board, relief)
+        # the steel frame: top, foot and the end by the gate, a lit top edge
+        x0, x1 = RUNS[item]
+        gate = band(x1 - STEEL, x1 + 0.5, xs) if item == 'left-fence' else band(x0 - 0.5, x0 + STEEL, xs)
+        steel = np.broadcast_to(np.array([0.03, 0.031, 0.033], np.float32), (H, W, 3))
+        for lo, hi in ((TOP, TOP + STEEL), (BOTTOM - STEEL, BOTTOM)):
+            fm = band(lo, hi, ys) * run_band(item)
+            cv.paint(fm, steel, 1 + 1.6 * band(lo, lo + 2, ys))
+        cv.shadow(1 - 0.35 * run_band(item) * band(TOP + STEEL, TOP + STEEL + 5, ys))
+        cv.paint(gate * band(TOP, BOTTOM, ys), steel, 1.25)
         sils[item] = m
     return cv, sils
 
 
-def peaked_diamond():
-    """Pale vertical boards with dark crossed battens making tall diamonds, the top cut along the
-    battens into points (the client's reference #9): no posts showing."""
+def wired():
+    """The client's style 3: a timber frame (capping and bottom rails, posts at the gate and the
+    far end) filled with square welded mesh; the garden behind it shows through."""
     cv = Canvas()
-    D = 150  # one diamond's width, about 45 cm
-    S = 1.3  # the battens' slope (tall diamonds)
-    APEX = 905
-    BAT = 16
-    BOARD = 22
-    k = np.sqrt(1 + S * S)
+    RAIL_T = (TOP, TOP + 18)
+    RAIL_B = (BOTTOM - 16, BOTTOM)
+    GRID = 26  # a 10 cm square
     sils = {}
-    lum3 = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    steel = np.broadcast_to(srgb_to_lin(np.array([0.78, 0.79, 0.79], np.float32)), (H, W, 3))
     for n, item in enumerate(RUNS):
+        run_x = run_band(item)
         anchor = gate_anchor(item)
-        d = np.abs((xs - anchor) - D * np.round((xs - anchor) / D))
-        top = APEX + S * d - BAT / 2 * k
-        m = run_band(item) * smoothstep(top - 0.75, top + 0.75, ys) * (1 - smoothstep(BOTTOM - 0.75, BOTTOM + 0.75, ys))
-        # Boards: pale natural cedar (the photo's cedar with some of its orange taken out), upright
-        index = np.floor((xs - anchor) / BOARD)
-        f = (xs - anchor) / BOARD - index
-        boards = wood(board_tone(index, 41 + n) * 1.25, ys, f, index + 1000 * n)
-        cv.paint(m, boards * 0.7 + (boards @ lum3)[..., None] * 0.3, (1 - 0.45 * (1 - smoothstep(0.0, 0.06, f))) * shape(f))
-        # Battens, one family laid over the other, dark stained, each with its shadow on the boards
-        for sign, lift in ((1, 0.92), (-1, 1.0)):
-            g = (ys - APEX) / S - sign * (xs - anchor)
-            dsig = (g - D * np.round(g / D)) * S / k  # px from the nearest batten's centre line
-            dist = np.abs(dsig)
-            gs = (ys - 3 - APEX) / S - sign * (xs - 3 - anchor)
-            ds = np.abs(gs - D * np.round(gs / D)) * S / k
-            cv.shadow(1 - 0.45 * m * (1 - smoothstep(BAT / 2 - 1, BAT / 2 + 2.5, ds)))
-            bm = m * (1 - smoothstep(BAT / 2 - 0.75, BAT / 2 + 0.75, dist))
-            frac = 0.5 + sign * dsig / BAT
-            bat = wood(np.full((H, W), 0.28 * lift, np.float32), ys * 0.6 + sign * xs * 0.8, frac, 700 + sign)
-            bat = bat * 0.7 + (bat @ lum3)[..., None] * 0.3  # the boards' hue
-            cv.paint(bm, bat, shape(frac) * (1 + 0.25 * (1 - smoothstep(0, 2, BAT / 2 - dist))))
-        gravel_board(cv, item, 0.32)
-        sils[item] = m
+        inner = run_x * band(RAIL_T[1] - 2, RAIL_B[0] + 2, ys)
+        fx = np.abs((xs - anchor) - GRID * np.round((xs - anchor) / GRID))
+        fy = np.abs((ys - RAIL_T[1]) - GRID * np.round((ys - RAIL_T[1]) / GRID))
+        vert = (1 - smoothstep(0.5, 1.4, fx)) * inner
+        horiz = (1 - smoothstep(0.5, 1.4, fy)) * inner
+        # the horizontal wires in front of the vertical ones, each with a lit upper side
+        cv.paint(vert, steel, 0.95 + 0.25 * (xs - anchor - GRID * np.round((xs - anchor) / GRID) < 0))
+        cv.paint(horiz, steel, 1.0 + 0.3 * ((ys - RAIL_T[1]) - GRID * np.round((ys - RAIL_T[1]) / GRID) < 0))
+        rail(cv, *RAIL_T, run_x, 1.06, n)
+        rail(cv, *RAIL_B, run_x, 0.95, n, cast=0)
+        post(cv, GATE_POST[item])
+        post(cv, END_POST[item])
+        sils[item] = coverage(cv, item)
+    return cv, sils
+
+
+def slat():
+    """The client's style 4: a timber frame on feet, filled with slats: a triangle of horizontal
+    slats in the middle, its sides two diagonal slats; diagonal slats either side of it, parallel
+    to its far side; horizontal slats again in the two lower corners. The garden shows between."""
+    cv = Canvas()
+    CAP = (TOP, TOP + 20)
+    RAIL = (1236, 1254)
+    t, bt = CAP[1], RAIL[0]
+    S = 2.2  # the diagonals' slope
+    k = np.sqrt(1 + S * S)
+    SLAT, PITCH = 12, 31  # diagonal slats and their spacing, across them
+    HS, HP = 11, 25  # horizontal slats and their spacing
+    Pc = PITCH * k / S
+    sils = {}
+    for n, item in enumerate(RUNS):
+        run_x = run_band(item)
+        g, e = GATE_POST[item], END_POST[item]
+        a, b = (e + POST_W, g) if item == 'left-fence' else (g + POST_W, e)
+        xc = (a + b) / 2
+        d = (ys - t) / S
+        rows = band(t - 1, bt + 1, ys)
+        inside = band(a - 1, b + 1, xs) * rows
+        aa = 0.75
+        tri = smoothstep(-aa, aa, d - np.abs(xs - xc))
+        lc = smoothstep(-aa, aa, a + d - xs)
+        rc = smoothstep(-aa, aa, xs - (b - d))
+        flat = np.clip(tri + lc + rc, 0, 1) * inside
+        hy = np.mod(ys - t - 7, HP)
+        hm = band(0, HS, hy) * flat
+        cv.paint(hm, wood(np.ones((H, W), np.float32), xs, hy / HS, np.floor((ys - t) / HP) + 50 * n), shape(1 - hy / HS))
+        # diagonals: "\" on the left, "/" on the right, parallel to the corner lines
+        lz = smoothstep(-aa, aa, xs - (a + d)) * smoothstep(-aa, aa, (xc - d) - xs) * inside
+        rz = smoothstep(-aa, aa, (xc + d) - xs) * 0 + smoothstep(-aa, aa, xs - (xc + d)) * smoothstep(-aa, aa, (b - d) - xs) * inside
+        for zone, cpos, key in ((lz, xs - d - a, 300), (rz, b - (xs + d), 400)):
+            dist = (cpos - Pc * np.round(cpos / Pc)) * S / k
+            sm = (1 - smoothstep(SLAT / 2 - aa, SLAT / 2 + aa, np.abs(dist))) * zone
+            frac = 0.5 + dist / SLAT
+            cv.paint(sm, wood(np.ones((H, W), np.float32), ys * 1.1, frac, np.round(cpos / Pc) + key + 50 * n), shape(frac))
+        # the triangle's two sides and the corner lines, slats laid over the ends of the others
+        for line, key in ((xs - (xc - d), 500), ((xc + d) - xs, 600), (xs - (a + d), 700), ((b - d) - xs, 800)):
+            dist = line * S / k
+            sm = (1 - smoothstep(SLAT / 2 - aa, SLAT / 2 + aa, np.abs(dist))) * inside
+            frac = 0.5 + dist / SLAT
+            cv.shadow(1 - 0.3 * band(SLAT / 2, SLAT / 2 + 4, np.abs(dist)) * inside)
+            cv.paint(sm, wood(np.full((H, W), 1.02, np.float32), ys * 1.1, frac, key + 50 * n), shape(frac) * 1.04)
+        # the frame: a capping rail, a bottom rail, posts at both ends to the ground, a foot between
+        rail(cv, *CAP, run_x, 1.06, n)
+        rail(cv, *RAIL, run_x, 0.95, n, cast=5)
+        post(cv, g, POST_TOP)
+        post(cv, e, POST_TOP)
+        fm = band(xc - 18, xc + 18, xs) * band(RAIL[1], BOTTOM, ys)
+        cv.paint(fm, wood(np.full((H, W), 0.9, np.float32), ys, (xs - xc + 18) / 36, 900 + n), shape((xs - xc + 18) / 36) * 0.9)
+        sils[item] = coverage(cv, item)
     return cv, sils
 
 
@@ -570,95 +456,104 @@ def blur(img, sigma):
     return out
 
 
+_garden = None
+
+
 def garden_behind():
-    """The photo with the pickets taken away. Behind them is the gravel bed with its plants, seen
-    only through the gaps: its colour is filled in from the gaps around (a blur of the known
-    pixels only, wide enough to bridge a picket and the rail), and its fine texture is gravel-like
-    grain as strong as the gaps' own, so the fill doesn't read as a smear behind the mesh."""
+    """The photo with the pickets taken away: the garden that is really behind them (the gravel bed,
+    its grasses and plants, the hedge's and agaves' feet), as seen through their gaps. Its colour
+    is filled in from the gaps around (a blur of the known pixels only), and its texture is the
+    gaps' own: small real patches of the same garden, taken from gaps near by at the same height
+    and similar colour, overlapped with smooth windows. So a see-through design shows only the
+    plants that are there, never a smear or an invented meadow."""
+    global _garden
+    if _garden is not None:
+        return _garden
     hole = np.zeros((H, W), bool)
     for item in RUNS:
         m = masks[item] > 0.02
         hole |= np.maximum.reduce([np.roll(m, d, axis=1) for d in (-1, 0, 1)])
     hole[:TOP - 4] = False
-    y0, y1 = TOP - 40, BOTTOM + 8
+    # …and what the gaps show that is the old fence, not the garden: its dark back board along the
+    # foot, and a gap in deep shadow all the way down (it reads as a stray post behind a mesh)
+    for item, (x0, x1) in RUNS.items():
+        hole[1236:BOTTOM, x0:x1] = True
+        gaps = ~hole[TOP + 40:1240, x0:x1]
+        mean = (lum[TOP + 40:1240, x0:x1] * gaps).sum(0) / np.maximum(gaps.sum(0), 1)
+        dark = (gaps.sum(0) > 100) & (mean < 0.12)
+        dark = dark | np.roll(dark, 1) | np.roll(dark, -1)
+        hole[TOP + 30:BOTTOM, x0:x1] |= dark[None, :]
+    # from well above the fence (the hedge, the agaves: texture for what is behind it) to the soil
+    y0, y1 = TOP - 110, BOTTOM + 8
     crop = photo[y0:y1]
+    hh = y1 - y0
     known = (~hole[y0:y1]).astype(np.float32)
-    # colour: known pixels blurred, normalised by how much of the blur was known
-    num = blur(crop * known[..., None], 9)
-    den = blur(known, 9)[..., None]
-    smooth = num / np.maximum(den, 1e-3)
-    wide = blur(crop * known[..., None], 24) / np.maximum(blur(known, 24)[..., None], 1e-3)
-    fill = np.where(den > 0.08, smooth, wide)
-    # texture: the gaps' own fine detail, its strength by place
-    detail = crop - blur(crop, 2)
-    strength = np.sqrt(blur((detail ** 2).mean(axis=2) * known, 10) / np.maximum(blur(known, 10), 1e-3))
-    rng = np.random.default_rng(7)
-    noise = rng.standard_normal((y1 - y0, W)).astype(np.float32)
-    noise = blur(noise, 0.9)
-    noise /= noise.std()
-    tint = rng.standard_normal((y1 - y0, W, 3)).astype(np.float32) * 0.25
-    grain_rgb = (noise[..., None] + tint) * strength[..., None] * 0.9
+
+    def known_blur(img, sigma):
+        return blur(img * known[..., None], sigma) / np.maximum(blur(known, sigma)[..., None], 1e-3)
+
+    # colour from the nearest known garden: as close as there is any (never nothing, which is black)
+    fill = known_blur(crop, 60)
+    for sigma in (24, 9):
+        w = np.clip(blur(known, sigma) / 0.3, 0, 1)[..., None]  # how much is known near by: blend, no edge
+        fill = known_blur(crop, sigma) * w + fill * (1 - w)
+    # along the foot the ground carries on as it is just above (the old board's dark is no garden),
+    # in the fence's shade, deeper toward the soil line
+    foot = 1236 - y0
+    above = (crop * known[..., None])[1150 - y0:1225 - y0].sum(0)
+    seen = known[1150 - y0:1225 - y0].sum(0)
+    ground = blur(above[None], 30)[0] / np.maximum(blur(seen[None, :, None], 30)[0], 1e-3)
+    fill[foot:] = ground[None] * np.linspace(0.85, 0.5, hh - foot)[:, None, None]
+    detail = (crop - known_blur(crop, 5)) * known[..., None]
+    regime = known_blur(crop, 9)
+    # the gaps are about 7 px wide: patches narrow and tall, which suits grass blades and gravel
+    PW, PH = 4, 32
+    win = np.outer(np.sin(np.pi * (np.arange(PH) + 0.5) / PH), np.sin(np.pi * (np.arange(PW) + 0.5) / PW)).astype(np.float32)
+    holes = np.pad(np.cumsum(np.cumsum(1 - known, 0), 1), ((1, 0), (1, 0)))
+    # The whole garden behind each run is rebuilt, its real gaps too: they lend their texture and
+    # colour, and nothing shows a seam between real and rebuilt
+    box = np.zeros((H, W), bool)
+    for x0, x1 in RUNS.values():
+        box[TOP - 4:BOTTOM, x0:x1] = True
+    region = box[y0:y1]
+    has_hole = np.pad(np.cumsum(np.cumsum(region.astype(np.float32), 0), 1), ((1, 0), (1, 0)))
+
+    def count(ii, y, x):
+        return ii[y + PH, x + PW] - ii[y, x + PW] - ii[y + PH, x] + ii[y, x]
+
+    rng = np.random.default_rng(11)
+    acc = np.zeros_like(crop)
+    for py in range(0, hh - PH + 1, PH // 2):
+        for px in range(0, W - PW + 1, PW // 2):
+            if count(has_hole, py, px) == 0:
+                continue
+            want = fill[py + PH // 2, px + PW // 2]
+            best, cost = None, 1e9
+            for reach in (6, 40, 120):
+                for _ in range(60):
+                    sy = py + int(rng.integers(-reach, reach + 1))
+                    sx = px + int(rng.integers(-90, 91))
+                    if sy < 0 or sx < 0 or sy + PH > hh or sx + PW > W or count(holes, sy, sx) > 0:
+                        continue
+                    c = float(np.abs(regime[sy + PH // 2, sx + PW // 2] - want).sum())
+                    if c < cost:
+                        best, cost = (sy, sx), c
+                if best is not None:
+                    break
+            if best is None:
+                continue
+            sy, sx = best
+            acc[py:py + PH, px:px + PW] += detail[sy:sy + PH, sx:sx + PW] * win[..., None]
     out = photo.copy()
-    region = hole[y0:y1]
-    out[y0:y1][region] = np.clip(fill + grain_rgb, 0, 1)[region]
-    return out, hole
-
-
-def wired():
-    garden, hole = garden_behind()
-    rgb_s = garden.copy()
-    alpha = np.zeros((H, W), np.float32)
-    alpha[hole] = 1
-    # Timber posts and a slim top rail, in linear light
-    rgb = srgb_to_lin(rgb_s)
-    shade = np.ones((H, W), np.float32)
-    item_masks = {}
-    RAIL = (TOP, TOP + 16)
-    for n, item in enumerate(RUNS):
-        x0, x1 = RUNS[item]
-        run_x = band(x0, x1, xs)
-        # Welded mesh, 50 × 100 mm (17 × 34 px), galvanised: thin silver wires with a lit side
-        mesh_y = band(RAIL[1], BOTTOM - 4, ys) * run_x
-        fx = np.abs(((xs - x0) / 17.0) - np.round((xs - x0) / 17.0)) * 17.0
-        fy = np.abs(((ys - RAIL[1]) / 34.0) - np.round((ys - RAIL[1]) / 34.0)) * 34.0
-        wire = np.maximum(1 - smoothstep(0.35, 1.1, fx), 1 - smoothstep(0.35, 1.1, fy)) * mesh_y * 0.92
-        steel = srgb_to_lin(np.array([0.74, 0.75, 0.74], np.float32))
-        glint = 1 + 0.25 * (np.sin(ys * 0.21 + xs * 0.05) > 0.6)
-        wire_rgb = steel[None, None, :] * (row_light[:, None] * glint)[..., None]
-        rgb = rgb * (1 - wire[..., None]) + wire_rgb * wire[..., None]
-        # its faint shadow on the gravel
-        rgb *= (1 - 0.12 * np.roll(np.roll(wire, 2, 0), 2, 1))[..., None]
-        alpha = np.maximum(alpha, wire)
-        # Top rail
-        m = band(*RAIL, ys) * run_x
-        rail = wood(np.full((H, W), 1.06, np.float32), xs, (ys - RAIL[0]) / (RAIL[1] - RAIL[0]), 3 + n) * row_light[:, None, None]
-        edge = 1 + 0.18 * band(RAIL[0], RAIL[0] + 2, ys) - 0.3 * band(RAIL[1] - 2, RAIL[1], ys)
-        rgb = rgb * (1 - m[..., None]) + (rail * edge[..., None]) * m[..., None]
-        alpha = np.maximum(alpha, m)
-        # Posts
-        for px in POSTS[item]:
-            pm = band(px, px + POST_W, xs) * band(POST_TOP, BOTTOM, ys)
-            u = (xs - px) / POST_W
-            face = 1.05 - 0.22 * smoothstep(0.62, 0.8, u) + 0.1 * band(px, px + 2, xs) + 0.2 * band(POST_TOP, POST_TOP + 5, ys)
-            post = wood(np.full((H, W), 1.0, np.float32), ys, (xs - px) / POST_W, px + 7) * (face * row_light[:, None])[..., None]
-            rgb = rgb * (1 - pm[..., None]) + post * pm[..., None]
-            alpha = np.maximum(alpha, pm)
-        timber_m = np.maximum(np.maximum(wire, m), posts_mask(item))
-        item_masks[item] = timber_m * run_x
-    soil = 1 - 0.25 * smoothstep(BOTTOM - 20, BOTTOM, ys) * (alpha > 0)
-    out = lin_to_srgb(rgb * soil[..., None])
-    light = row_light[:, None] * soil
-    # outside the design the photo stays as it is
-    return out, alpha, item_masks, light
+    out[y0:y1][region] = np.clip(fill + acc, 0, 1)[region]
+    _garden = (out, box)
+    return _garden
 
 
 DESIGNS = {
-    'chevron': (lambda: render(*chevron()), 'Drawn in code (scripts/fenceDesigns.py): V boards at 45° between square posts, capping and bottom rails, in the photo\'s cedar and light'),
-    'diamond': (lambda: render(*diamond()), 'Drawn in code (scripts/fenceDesigns.py): tight vertical boards with crossed diagonal battens, three diamonds a panel, between square posts'),
-    'peaked-herringbone': (lambda: render(*peaked_herringbone(), garden=True), 'Drawn in code (scripts/fenceDesigns.py): narrow herringbone columns, each cut to a point, boards rising to a ridge down the middle'),
-    'peaked-diamond': (lambda: render(*peaked_diamond(), garden=True), 'Drawn in code (scripts/fenceDesigns.py): pale vertical boards with dark crossed battens in tall diamonds, the top cut along the battens into points'),
-    'two-tone-chevron': (lambda: render(*two_tone_chevron()), 'Drawn in code (scripts/fenceDesigns.py): V boards pointing down, alternating dark and light timber, between square posts under a capping rail'),
-    'wired': (wired, 'Drawn in code (scripts/fenceDesigns.py): the pickets taken away (the garden rebuilt from their gaps), timber posts, a top rail and 50 × 100 mm welded mesh'),
+    'herringbone': (lambda: render(*herringbone()), 'Drawn in code (scripts/fenceDesigns.py), the client\'s style 2: herringbone columns of mixed cedar and charred boards in a slim black steel frame'),
+    'wired': (lambda: render(*wired(), garden=True), 'Drawn in code (scripts/fenceDesigns.py), the client\'s style 3: a timber frame of rails and posts filled with square welded mesh, the garden behind showing through'),
+    'slat': (lambda: render(*slat(), garden=True), 'Drawn in code (scripts/fenceDesigns.py), the client\'s style 4: a timber frame on feet filled with diagonal and horizontal slats around a central triangle, the garden behind showing through'),
 }
 
 wanted = sys.argv[1:] or list(DESIGNS)
@@ -723,4 +618,4 @@ for design in wanted:
 
 cache = os.path.join(ROOT, 'node_modules/.cache')
 os.makedirs(cache, exist_ok=True)
-json.dump({'styles': entries, 'light': light_entries}, open(os.path.join(cache, 'fence-designs.json'), 'w'))
+json.dump({'styles': entries, 'light': light_entries, 'designs': [f'fence--{d}' for d in DESIGNS]}, open(os.path.join(cache, 'fence-designs.json'), 'w'))
