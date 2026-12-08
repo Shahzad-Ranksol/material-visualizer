@@ -56,7 +56,7 @@ const fenceOverrides = { 'left-fence': paleFence, 'right-fence': paleFence };
 
 export const STYLE_OPTIONS: StyleOption[] = [
   // Fencing: the client's four styles (Styles.pdf): the photo's own picket ("Picket"), then these
-  // three, drawn in code over the same length and height (npm run fences:draw)
+  // three, taken from the client's own pictures of them, each colour as photographed (npm run fences:refs)
   {
     id: 'herringbone',
     groupId: 'fence',

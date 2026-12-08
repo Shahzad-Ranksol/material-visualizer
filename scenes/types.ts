@@ -140,6 +140,9 @@ export interface StudioMaterial extends Material {
 export interface StyleBake {
   rect: { x: number; y: number; w: number; h: number };
   patch: string;
+  // The design as drawn in other finishes (material id → patch at the same rect): the client's own
+  // picture of it in that colour, shown as it is instead of recolouring `patch`
+  variants?: Record<string, string>;
   provider: string;
   prompt: string;
   createdAt: string;

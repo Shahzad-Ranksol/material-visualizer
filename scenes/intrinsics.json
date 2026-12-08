@@ -26,20 +26,7 @@
       1600,
       1600
     ],
-    "styles": {
-      "fence--wired": {
-        "reflection": "/scenes/fencing/styles/fence--wired/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--wired/shading.png"
-      },
-      "fence--herringbone": {
-        "reflection": "/scenes/fencing/styles/fence--herringbone/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--herringbone/shading.png"
-      },
-      "fence--slat": {
-        "reflection": "/scenes/fencing/styles/fence--slat/reflection.png",
-        "shading": "/scenes/fencing/styles/fence--slat/shading.png"
-      }
-    }
+    "styles": {}
   },
   "kitchen": {
     "reflection": "/scenes/kitchen/reflection.png",

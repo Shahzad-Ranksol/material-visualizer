@@ -921,14 +921,14 @@
     "fence--wired": {
       "rect": {
         "x": 0,
-        "y": 880,
+        "y": 944,
         "w": 1600,
-        "h": 437
+        "h": 417
       },
-      "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=6b185536",
-      "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py), the client's style 3: a timber frame of rails and posts filled with square welded mesh, the garden behind showing through",
-      "createdAt": "2026-12-08T19:07:04.319Z",
+      "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=9248e07a",
+      "provider": "client",
+      "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 3: a timber frame with square welded mesh, the garden behind showing through",
+      "createdAt": "2026-12-08T19:44:17.157Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -962,7 +962,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-08T19:07:04.307Z"
+          "bakedAt": "2026-12-08T19:44:17.157Z"
         },
         "right-fence": {
           "parts": [
@@ -996,21 +996,25 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-08T19:07:04.319Z"
+          "bakedAt": "2026-12-08T19:44:17.157Z"
         }
+      },
+      "variants": {
+        "fen-black": "/scenes/fencing/styles/fence--wired/patch.fen-black.webp?v=bcd6c9da",
+        "fen-white": "/scenes/fencing/styles/fence--wired/patch.fen-white.webp?v=8439dc45"
       }
     },
     "fence--herringbone": {
       "rect": {
         "x": 0,
-        "y": 880,
+        "y": 944,
         "w": 1600,
-        "h": 437
+        "h": 402
       },
-      "patch": "/scenes/fencing/styles/fence--herringbone/patch.webp?v=6b185536",
-      "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py), the client's style 2: herringbone columns of mixed cedar and charred boards in a slim black steel frame",
-      "createdAt": "2026-12-08T19:06:37.533Z",
+      "patch": "/scenes/fencing/styles/fence--herringbone/patch.webp?v=568610cb",
+      "provider": "client",
+      "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 2: herringbone boards in mixed cedar and charred tones in a black steel frame",
+      "createdAt": "2026-12-08T19:44:17.157Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1044,7 +1048,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-08T19:06:37.523Z"
+          "bakedAt": "2026-12-08T19:44:17.157Z"
         },
         "right-fence": {
           "parts": [
@@ -1078,21 +1082,21 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-08T19:06:37.533Z"
+          "bakedAt": "2026-12-08T19:44:17.157Z"
         }
       }
     },
     "fence--slat": {
       "rect": {
         "x": 0,
-        "y": 880,
+        "y": 944,
         "w": 1600,
-        "h": 437
+        "h": 414
       },
-      "patch": "/scenes/fencing/styles/fence--slat/patch.webp?v=6b185536",
-      "provider": "code",
-      "prompt": "Drawn in code (scripts/fenceDesigns.py), the client's style 4: a timber frame on feet filled with diagonal and horizontal slats around a central triangle, the garden behind showing through",
-      "createdAt": "2026-12-08T19:07:15.969Z",
+      "patch": "/scenes/fencing/styles/fence--slat/patch.webp?v=b8d8cf6b",
+      "provider": "client",
+      "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 4: geometric slats — a central triangle, diagonals either side — in a frame on feet",
+      "createdAt": "2026-12-08T19:44:17.157Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1126,7 +1130,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-08T19:07:15.955Z"
+          "bakedAt": "2026-12-08T19:44:17.157Z"
         },
         "right-fence": {
           "parts": [
@@ -1160,8 +1164,12 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-08T19:07:15.969Z"
+          "bakedAt": "2026-12-08T19:44:17.157Z"
         }
+      },
+      "variants": {
+        "fen-black": "/scenes/fencing/styles/fence--slat/patch.fen-black.webp?v=f23c8aea",
+        "fen-white": "/scenes/fencing/styles/fence--slat/patch.fen-white.webp?v=7e884d4a"
       }
     }
   }

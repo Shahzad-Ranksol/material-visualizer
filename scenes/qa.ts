@@ -42,16 +42,18 @@ export const SCENE_QA: Record<string, ItemQa> = {
     foreign: FOLIAGE,
     maxForeign: 0.005,
   },
-  // The client's designs drawn in code (scripts/fenceDesigns.py); never the path, the hedge above
-  // or the lawn below. Herringbone is solid over each run's whole area
-  'fencing/fence--herringbone/left-fence': { include: [[300, 975], [300, 1100], [700, 1290], [750, 1100], [86, 1150]], exclude: [[300, 940], [800, 1150], [300, 1330]] },
-  'fencing/fence--herringbone/right-fence': { include: [[905, 1100], [1100, 1100], [1500, 975], [1300, 1290]], exclude: [[1300, 940], [860, 1150], [1300, 1330]] },
-  // Wired and Geometric slat: the frame, the wires and the slats are the fence; the garden seen
-  // between them is not (rails, the gate and end posts; a mesh square's middle; under the slats' rail)
-  'fencing/fence--wired/left-fence': { include: [[300, 975], [743, 1100], [15, 1100], [300, 1293]], exclude: [[313, 1100], [505, 1050], [300, 940], [800, 1150]] },
-  'fencing/fence--wired/right-fence': { include: [[1300, 975], [913, 1100], [1585, 1100], [1300, 1293]], exclude: [[1300, 1100], [1100, 1050], [860, 1150], [1300, 940]] },
-  'fencing/fence--slat/left-fence': { include: [[300, 976], [743, 1100], [15, 1100], [300, 1245], [379, 1290]], exclude: [[300, 940], [800, 1150], [200, 1280], [300, 1330]] },
-  'fencing/fence--slat/right-fence': { include: [[1300, 976], [913, 1100], [1585, 1100], [1300, 1245], [1264, 1290]], exclude: [[1300, 940], [860, 1150], [1150, 1280], [1300, 1330]] },
+  // The client's designs, from their own pictures (scripts/fenceFromRefs.py): the fence, never the
+  // path through the (wider) opening, the garden above or the lawn below. Herringbone is solid
+  // inside its steel frame
+  'fencing/fence--herringbone/left-fence': { include: [[300, 1100], [600, 1250], [50, 1000], [680, 1150]], exclude: [[300, 950], [800, 1150], [300, 1340], [710, 1150]] },
+  'fencing/fence--herringbone/right-fence': { include: [[1300, 1100], [930, 1200], [1550, 1290]], exclude: [[1300, 960], [870, 1150], [1300, 1340]] },
+  // Wired and Geometric slat: the frame and the slats are the fence; the garden seen through them,
+  // and the mesh (galvanised in every colour), are not (rails, the posts at the opening; a mesh
+  // square's middle; the opening beside the posts)
+  'fencing/fence--wired/left-fence': { include: [[300, 1000], [300, 1305], [657, 1100]], exclude: [[313, 1100], [790, 1150], [300, 950], [300, 1345], [700, 1100]] },
+  'fencing/fence--wired/right-fence': { include: [[1300, 1000], [1300, 1305], [940, 1100]], exclude: [[1300, 1100], [860, 1150], [1300, 950], [1300, 1345], [900, 1100]] },
+  'fencing/fence--slat/left-fence': { include: [[300, 1003], [673, 1100]], exclude: [[790, 1150], [300, 950], [300, 1345], [720, 1100]] },
+  'fencing/fence--slat/right-fence': { include: [[1300, 1003], [935, 1100]], exclude: [[860, 1150], [1300, 950], [1300, 1345], [890, 1100]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },
