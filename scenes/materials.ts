@@ -57,6 +57,8 @@ const SEEDS: Seed[] = [
   // Fencing
   { id: 'fen-white', collection: 'fencing', roles: ['fence'], name: 'White', category: 'paint', finishType: 'Painted', colorTone: 'Soft white', description: 'Boards painted a soft, clean white.', ...lacquer('fence-white'), roughness: 0.75 },
   { id: 'fen-black', collection: 'fencing', roles: ['fence'], name: 'Black', category: 'paint', finishType: 'Opaque stain', colorTone: 'Soft black', description: 'A contemporary black stain over the boards.', tag: 'Trending', ...lacquer('fence-black'), roughness: 0.75 },
+  // A dark brown stain, from the client's privacy fence (their "Brown" posts, the Espresso boards)
+  { id: 'fen-espresso', collection: 'fencing', roles: ['fence'], name: 'Espresso', category: 'paint', finishType: 'Opaque stain', colorTone: 'Dark brown', description: 'A deep espresso-brown stain.', ...lacquer('fence-espresso'), roughness: 0.75 },
   { id: 'fen-cedar', collection: 'fencing', roles: ['fence'], name: 'Western Red Cedar', category: 'wood', finishType: 'Natural', colorTone: 'Warm red-brown', description: 'Vertical-grain cedar boards, left natural.', tag: 'Bestseller', asDrawn: true, ...scan('japanese_cedar_planks'), ...fenceStain('cedar'), realWidthMm: 1500, roughness: 0.8 },
 
   // Media wall

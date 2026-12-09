@@ -239,8 +239,10 @@ test.describe('fencing', () => {
     page.on('request', (r) => requests.push(r.url()));
     await page.goto(`${FENCING}/`);
     await expect(page).toHaveTitle('Hollin Fencing');
+    // The front garden is the first of the two fences; Start opens the step after the choice
+    await expect(page.getByTestId('layout-fencing')).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('start').click();
-    await expect(page.getByTestId('step-note')).toHaveText(/^Step 1 of [34]$/);
+    await expect(page.getByTestId('step-note')).toHaveText(/^Step 2 of [45]$/);
     // The photo's own design is priced from its cheapest rate per metre
     await expect(page.getByTestId('price-chip')).toContainText('Picket');
     await expect(page.getByTestId('price-chip')).toContainText('$92.00 per metre');
@@ -291,5 +293,50 @@ test.describe('fencing', () => {
     await expect(page.getByTestId('design-summary')).toContainText('White');
     // No model and no image AI from the customer app
     expect(requests.filter((u) => u.includes('/models/') || u.includes('generativelanguage.googleapis.com') || u.includes('api.openai.com'))).toEqual([]);
+  });
+
+  test("the privacy fence: posts, then boards, each look the client's own picture; priced", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto(`${FENCING}/`);
+    await page.getByTestId('layout-fencing-garden').click();
+    await page.getByTestId('start').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose your posts');
+    await expect(page.getByTestId('price-chip')).toContainText('Privacy fence');
+    await expect(page.getByTestId('price-chip')).toContainText('$158.00 per metre');
+    // No cedar posts
+    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(3);
+
+    // White posts, then White boards: the client's picture of exactly that, shown whole
+    await page.locator('[data-testid=finish-chip][data-material=fen-white]').click();
+    await page.getByTestId('next').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose your boards');
+    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(4);
+    await page.locator('[data-testid=finish-chip][data-material=fen-white]').click();
+    await settled(page);
+    await expect(page.getByTestId('look-chip')).toHaveText('White posts · White boards');
+    await expect(page.getByTestId('look-image')).toHaveAttribute('src', /pictures\/fen-white\+fen-white\.jpg/, { timeout: 60_000 });
+
+    // Back to Black posts: the client has no picture of them with White boards, which go
+    await page.getByTestId('back').click();
+    await page.locator('[data-testid=finish-chip][data-material=fen-black]').click();
+    await expect(page.getByTestId('look-chip')).toHaveText('Black posts');
+    await page.getByTestId('next').click();
+    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(2);
+    await page.locator('[data-testid=finish-chip][data-material=fen-black]').click();
+    await settled(page);
+    await expect(page.getByTestId('look-image')).toHaveAttribute('src', /pictures\/fen-black\+fen-black\.jpg/, { timeout: 60_000 });
+    const { changed } = await changedOutsideMasks(page, [], '/scenes/fencing-garden/pictures/fen-black+fen-black.jpg');
+    expect(changed).toBe(0);
+
+    // Its price, and the summary and quote
+    await page.getByTestId('next').click();
+    await expect(page.locator('[data-testid=length-card][data-length="100m"]')).toContainText('$18,000');
+    await page.locator('[data-testid=length-card][data-length="100m"]').click();
+    await page.getByTestId('next').click();
+    await expect(page.getByTestId('design-summary')).toContainText('Black');
+    await expect(page.getByTestId('design-summary')).toContainText('100 m · $18,000');
+    expect(decodeURIComponent((await page.getByTestId('quote').getAttribute('href'))!)).toContain('(Privacy fence)');
+    await page.reload();
+    await expect(page.getByTestId('look-image')).toHaveAttribute('src', /fen-black\+fen-black/, { timeout: 60_000 });
   });
 });

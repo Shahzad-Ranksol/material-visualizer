@@ -1,11 +1,18 @@
 import type { AppConfig, LengthOption } from '../../apps/types';
-import { ORIGINAL } from '../../scenes/styles';
+import { ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
 
 // Prices for an app that sells by length (fencing): a total per design and length, from the app's
 // price list. Pure, unit-tested.
 
-/** The design a price is looked up for: the chosen style of the priced group, else the photo's own. */
-export const pricedDesign = (app: AppConfig, styles: Record<string, string>) => (app.pricing ? (styles[app.pricing.styleGroup] ?? ORIGINAL) : ORIGINAL);
+/**
+ * The design a price is looked up for: the chosen style of the priced group, else the photo's own;
+ * in a scene without that group (the privacy fence), the scene itself.
+ */
+export const pricedDesign = (app: AppConfig, styles: Record<string, string>, sceneId?: string) => {
+  if (!app.pricing) return ORIGINAL;
+  if (sceneId && !STYLE_GROUPS.some((g) => g.id === app.pricing!.styleGroup && g.sceneId === sceneId)) return sceneId;
+  return styles[app.pricing.styleGroup] ?? ORIGINAL;
+};
 
 /** The length options on offer (none for an app without a price list). */
 export const lengthOptions = (app: AppConfig): LengthOption[] => app.pricing?.lengths ?? [];

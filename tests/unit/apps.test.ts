@@ -54,6 +54,28 @@ describe('apps', () => {
     expect(liveAssignments(APPS.fencing, { fence: 'wired' }, { 'left-fence': 'fen-white' })).toEqual({ 'left-fence': 'fen-white' });
   });
 
+  it("the privacy fence asks its posts, then its boards: only the combinations the client pictured", () => {
+    const garden = sceneOf('fencing-garden');
+    const ws = wizardSteps(APPS.fencing, garden, (i) => !!BAKED[garden.id]?.items[i], 2);
+    expect(ws.map((s) => s.id)).toEqual(['scene', 'posts', 'boards', 'length', 'summary']);
+    expect(ws[0].title).toBe('Choose your fence');
+    const materials = (id: string) => {
+      const s = ws.find((w) => w.id === id);
+      return s?.kind === 'design' ? (s.materials ?? []).map((m) => m.id) : [];
+    };
+    // No cedar posts; the front garden's colours step has no espresso
+    expect(materials('posts').sort()).toEqual(['fen-black', 'fen-espresso', 'fen-white']);
+    expect(materials('boards').sort()).toEqual(['fen-black', 'fen-cedar', 'fen-espresso', 'fen-white']);
+    const front = wizardSteps(APPS.fencing, sceneOf('fencing'), () => true, 2);
+    expect(front.map((s) => s.id)).not.toContain('posts');
+    expect(front.find((s) => s.id === 'colour')?.kind === 'design' && (front.find((s) => s.id === 'colour') as { materials: { id: string }[] }).materials.map((m) => m.id)).not.toContain('fen-espresso');
+    // The look names what each finish is on; priced as one design under the scene's id
+    expect(lookLabel(ws, {}, { posts: 'fen-white', boards: 'fen-black' })).toBe('White posts · Black boards');
+    expect(pricedDesign(APPS.fencing, {}, 'fencing-garden')).toBe('fencing-garden');
+    expect(pricedDesign(APPS.fencing, { fence: 'wired' }, 'fencing')).toBe('wired');
+    for (const l of APPS.fencing.pricing!.lengths) expect(priceFor(APPS.fencing, 'fencing-garden', l.id)).toBeGreaterThan(0);
+  });
+
   it('prices every fence design over every length', () => {
     const pricing = APPS.fencing.pricing!;
     const fence = STYLE_GROUPS.find((g) => g.id === pricing.styleGroup)!;

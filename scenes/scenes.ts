@@ -1,5 +1,6 @@
 import { Outline, PctPoint, Scene, SceneCategory } from './types';
 import photos from './photos.json';
+import garden from './fencingGarden.json';
 import { assetUrl } from './assetUrl';
 
 // The five preset scenes and the items a customer can re-finish in each. Coordinates are
@@ -613,7 +614,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'fencing',
-    title: 'Fencing',
+    title: 'Front garden fence',
     tagline: 'Front garden boundary in a timber picket fence',
     ...files('fencing'),
     // The client wants the whole house and fence on every screen: roof to lawn, never cut
@@ -650,6 +651,22 @@ export const SCENES: Scene[] = [
           keepColour: PICKET_CEDAR,
         },
       },
+    ],
+  },
+  {
+    // The client's privacy fence in a back garden: horizontal boards between posts, pictured by
+    // the client in each post and board colour they offer (npm run fences:garden), each shown whole
+    id: 'fencing-garden',
+    collection: 'fencing',
+    title: 'Privacy fence',
+    tagline: 'Back garden privacy fence: horizontal boards between posts',
+    ...files('fencing-garden'),
+    whole: true,
+    pictures: { ...garden, files: Object.fromEntries(Object.entries(garden.files).map(([key, url]) => [key, assetUrl(url)])) },
+    // Masks from where the client's pictures differ (scripts/fenceGarden.py): hover and scenes/qa.ts
+    items: [
+      { id: 'posts', label: 'Posts', kind: 'custom', role: 'fence', recipe: { label: 'fence', anchors: [], polygonOnly: true } },
+      { id: 'boards', label: 'Boards', kind: 'custom', role: 'fence', recipe: { label: 'fence', anchors: [], polygonOnly: true } },
     ],
   },
   {

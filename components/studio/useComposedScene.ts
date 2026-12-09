@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawnFinish, styleDrawing, styleVariant } from '../../scenes/stylesBaked';
 import { ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
+import { scenePicture } from '../../scenes/scenePictures';
 import { sceneBakedLight, styleBakedLight } from '../../scenes/bakedLight';
 import type { IntrinsicSources } from '../../services/renderer/intrinsics';
 import { Scene } from '../../scenes/types';
@@ -19,7 +20,8 @@ const loadImage = async (src: string) => {
  * are cached per style combination. A style drawn in the assigned finish (`variants`: the client's
  * picture of the design in Black or White) is drawn from that picture instead of its patch; so is
  * the photo's own design in a finish it has a picture of (the picket in Black or White, drawn as
- * `ORIGINAL` in `drawn`, which keeps the scene's own masks).
+ * `ORIGINAL` in `drawn`, which keeps the scene's own masks). A scene the client pictured in every
+ * combination (the privacy fence) starts from their picture of the look's (`scenePicture`).
  *
  * Returns the picture and the styles actually drawn in it (`drawn`): until the chosen combination
  * is composed, the picture already on screen in this scene (so changing a design goes straight from
@@ -65,7 +67,9 @@ export const useComposedScene = (
     })
     .filter((s) => s.bake)
     .sort((a, b) => a.groupId.localeCompare(b.groupId));
-  const key = `${scene.id}|${chosen.map((c) => `${c.groupId}:${c.optionId}${c.finish ? `@${c.finish}` : ''}`).join(',')}`;
+  // A pictured scene (the privacy fence): the client's own picture of this combination is the base
+  const base = scenePicture(scene, assignments) ?? scene.photo;
+  const key = `${scene.id}|${base}|${chosen.map((c) => `${c.groupId}:${c.optionId}${c.finish ? `@${c.finish}` : ''}`).join(',')}`;
   const [composed, setComposed] = useState<{ key: string; value: Composed } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // The last picture returned, and its scene: shown while the next combination is composed
@@ -75,16 +79,16 @@ export const useComposedScene = (
     if (!chosen.length || cache.current.has(key)) return;
     let cancelled = false;
     (async () => {
-      const url = await compose(scene.photo, chosen.map((c) => ({ src: (c.finish && styleVariant(scene.id, c.groupId, c.optionId, c.finish)) || c.bake!.patch, rect: c.bake!.rect })));
-      const base = sceneBakedLight(scene.id);
+      const url = await compose(base, chosen.map((c) => ({ src: (c.finish && styleVariant(scene.id, c.groupId, c.optionId, c.finish)) || c.bake!.patch, rect: c.bake!.rect })));
+      const sceneLight = sceneBakedLight(scene.id);
       const lights = chosen.map((c) => ({ light: styleBakedLight(scene.id, c.groupId, c.optionId), rect: c.bake!.rect }));
       let bakedLight: IntrinsicSources | undefined;
-      if (base && lights.every((l) => l.light)) {
+      if (sceneLight && lights.every((l) => l.light)) {
         const [shading, reflection] = await Promise.all([
-          compose(base.shading, lights.map((l) => ({ src: l.light!.shading, rect: l.rect }))),
-          compose(base.reflection, lights.map((l) => ({ src: l.light!.reflection, rect: l.rect }))),
+          compose(sceneLight.shading, lights.map((l) => ({ src: l.light!.shading, rect: l.rect }))),
+          compose(sceneLight.reflection, lights.map((l) => ({ src: l.light!.reflection, rect: l.rect }))),
         ]);
-        bakedLight = { shading, reflection, shadingScale: base.shadingScale };
+        bakedLight = { shading, reflection, shadingScale: sceneLight.shadingScale };
       }
       const value = { url, bakedLight };
       cache.current.set(key, value);
@@ -97,7 +101,7 @@ export const useComposedScene = (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const none: Picture = { url: scene.photo, drawn: {}, error: null, bakedLight: sceneBakedLight(scene.id) };
+  const none: Picture = { url: base, drawn: {}, error: null, bakedLight: sceneBakedLight(scene.id) };
   const shown = (result: Picture) => {
     last.current = { sceneId: scene.id, result };
     return result;

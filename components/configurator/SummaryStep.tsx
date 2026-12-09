@@ -3,6 +3,7 @@ import { ChevronRight, Download, RotateCcw, Ruler } from 'lucide-react';
 import { APP } from '../../apps';
 import { Scene, StudioMaterial } from '../../scenes/types';
 import { BAKED } from '../../scenes/baked';
+import { materialById } from '../../scenes/materials';
 import { ORIGINAL } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
 import { formatPrice, lengthById, pricedDesign, priceFor } from './pricing';
@@ -24,9 +25,9 @@ interface Props {
 type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true };
 
 // The length row: how much, and its price for the chosen design ("100 m · $4,500")
-const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number, styles: Record<string, string>, length: string | undefined): Row => {
+const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number, styles: Record<string, string>, length: string | undefined, sceneId: string): Row => {
   const option = lengthById(APP, length);
-  const total = option && priceFor(APP, pricedDesign(APP, styles), option.id);
+  const total = option && priceFor(APP, pricedDesign(APP, styles, sceneId), option.id);
   return {
     id: step.id,
     title: 'Length',
@@ -37,14 +38,16 @@ const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number,
 };
 
 // The design's choices, one row per design step: what it is and what was chosen
-const summaryRows = (steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, length?: string): Row[] =>
+const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, length?: string): Row[] =>
   steps
     .map((s, index) => ({ s, index }))
     .filter((r): r is { s: Extract<WizardStep, { kind: 'design' | 'length' }>; index: number } => r.s.kind === 'design' || r.s.kind === 'length')
     .map(({ s, index }): Row => {
-      if (s.kind === 'length') return lengthRow(s, index, styles, length);
+      if (s.kind === 'length') return lengthRow(s, index, styles, length, scene.id);
       const style = stepStyle(s, styles);
-      const material = stepMaterial(s, assignments);
+      // A pictured item not chosen yet is in the photo's finish (the privacy fence's Espresso posts)
+      const shown = scene.pictures && s.finishItems?.length === 1 ? materialById(scene.pictures.shown[s.finishItems[0]] ?? '') : null;
+      const material = stepMaterial(s, assignments) ?? shown;
       // The photo's own design by its name, where the group has one ("Picket")
       const value = [style?.label ?? (s.styleGroup && !material ? s.styleGroup.baseLabel : undefined), material?.name].filter(Boolean).join(' · ') || 'As shown';
       return {
@@ -70,7 +73,7 @@ const DesignThumb: React.FC<{ scene: Scene; groupId: string; optionId: string }>
 
 /** Request a quote: an email to the showroom with the choices and the design's link. */
 export const quoteHref = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string, length?: string) => {
-  const rows = summaryRows(steps, styles, assignments, length);
+  const rows = summaryRows(scene, steps, styles, assignments, length);
   const body = encodeURIComponent(
     `Hello,\n\nI'd like a quote for this ${APP.noun} design (${scene.title}):\n\n${rows.map((r) => `• ${r.title}: ${r.value}`).join('\n')}\n\nDesign link: ${shareUrl}\n`,
   );
@@ -83,7 +86,7 @@ export const quoteHref = (scene: Scene, steps: WizardStep[], styles: Record<stri
  * the card where Next is on the other steps (`quoteHref`), so the whole step fits without scrolling.
  */
 export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, length, renderUrl, onEdit, onReset }) => {
-  const rows = summaryRows(steps, styles, assignments, length);
+  const rows = summaryRows(scene, steps, styles, assignments, length);
   const changed = Object.keys(styles).length > 0 || Object.keys(assignments).length > 0 || !!length;
 
   return (
