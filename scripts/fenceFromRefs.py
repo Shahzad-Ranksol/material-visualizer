@@ -51,6 +51,14 @@ DESIGNS = {
         'label': "the client's style 3: a timber frame with square welded mesh, the garden behind showing through",
         'refs': {'fen-cedar': 'wired-cedar', 'fen-black': 'wired-black', 'fen-white': 'wired-white'},
     },
+    'lattice': {
+        'label': "the client's style 5: a solid board fence behind a dark cross-braced lattice, with posts at the path",
+        'refs': {'fen-cedar': 'lattice-cedar', 'fen-black': 'lattice-black', 'fen-white': 'lattice-white'},
+        # Each colour is its own picture (Cedar a different drawing of the lattice from Black and
+        # White), each registered on the house on its own, and each solid run inside its frame
+        'register': True,
+        'frame': True,
+    },
     'slat': {
         'label': "the client's style 4: geometric slats — a central triangle, diagonals either side — in a frame on feet",
         'refs': {'fen-cedar': 'slat-cedar', 'fen-black': 'slat-black', 'fen-white': 'slat-white'},
@@ -70,8 +78,28 @@ def load(path):
     return np.asarray(Image.open(path).convert('RGB')).astype(np.float32) / 255
 
 
-def ref(name):
-    im = cv2.resize(load(os.path.join(REFS, name + '.jpg')), (W, H), interpolation=cv2.INTER_LANCZOS4)
+def house_fit(im):
+    """The similarity taking a picture onto the photo, fitted on the house above the fence (SIFT,
+    RANSAC): for pictures whose frame is a few pixels off the photo's own 1254 px frame."""
+    gray = lambda a: cv2.cvtColor((a * 255).astype(np.uint8), cv2.COLOR_RGB2GRAY)
+    sift = cv2.SIFT_create(6000)
+    above = lambda a, rows: np.where(np.arange(a.shape[0])[:, None] < rows, 255, 0).astype(np.uint8) * np.ones((1, a.shape[1]), np.uint8)
+    k1, d1 = sift.detectAndCompute(gray(im), above(im, int(im.shape[0] * 700 / 1254)))
+    k0, d0 = sift.detectAndCompute(gray(photo), above(photo, 900))
+    good = [a for a, b in cv2.BFMatcher().knnMatch(d1, d0, k=2) if a.distance < 0.75 * b.distance]
+    cv2.setRNGSeed(1)  # RANSAC: the same fit on every run
+    src = np.float32([k1[a.queryIdx].pt for a in good])
+    dst = np.float32([k0[a.trainIdx].pt for a in good])
+    A, _ = cv2.estimateAffinePartial2D(src, dst, ransacReprojThreshold=2, maxIters=20000)
+    return A
+
+
+def ref(name, register=False):
+    src = load(os.path.join(REFS, name + '.jpg'))
+    if register:
+        im = cv2.warpAffine(src, house_fit(src), (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+    else:
+        im = cv2.resize(src, (W, H), interpolation=cv2.INTER_LANCZOS4)
     # A light unsharp mask: the client's 1254 px pictures, scaled up, are softer than the photo
     return np.clip(im + 0.55 * (im - cv2.GaussianBlur(im, (0, 0), 1.1)), 0, 1)
 
@@ -88,35 +116,40 @@ for item in ITEMS:
 old_foot = np.where(old.any(0), H - 1 - np.argmax(old[::-1], 0), 0)
 
 
+def frame_mask(dark):
+    """A solid design in a frame: each run is the rectangle inside its frame's outer edge (the rows
+    and columns the dark frame runs all along)."""
+    m = np.zeros((H, W), np.uint8)
+    for x0, x1 in ITEMS.values():
+        run = dark[:, x0:x1]
+        rows = np.where(run.mean(1) > 0.6)[0]
+        # (below the band's blend, where the hedge's dark foot can be)
+        rows = rows[(rows > TOP + TOP_FADE + 18) & (rows < 1360)]
+        cols = np.where(dark[rows[0]:rows[-1] + 1].mean(0) > 0.6)[0]
+        cols = cols[(cols >= x0) & (cols < x1)]
+        # A run reaching the picture's edge has no frame there
+        c0 = cols[0] if x0 > 0 else 0
+        c1 = cols[-1] if x1 < W else W - 1
+        m[rows[0]:rows[-1] + 1, c0:c1 + 1] = 255
+    return m > 127
+
+
 def fence_mask(design, pics):
-    """Where the design's timber (or steel) is: Black and White differ there and nowhere else.
-    The herringbone comes in one colour: its solid panels are where it differs from the photo."""
+    """Where the design's timber (or steel) is, per colour: Black and White differ there and nowhere
+    else. A solid design (`frame`) is each run inside its frame: the herringbone's black steel, the
+    lattice's dark rails and posts (dark and not green, so a shaded lawn is no frame)."""
+    if DESIGNS[design].get('frame'):
+        lum = lambda a: a.mean(2)
+        return {m: frame_mask((lum(pic) < 0.35) & (pic[..., 0] >= pic[..., 1] - 0.01)) for m, pic in pics.items()}
+    if 'fen-black' not in pics:
+        # The herringbone: solid panels in a black steel frame
+        mask = frame_mask(pics['fen-cedar'].mean(2) < 0.25)
+        return {m: mask for m in pics}
     band = np.zeros((H, W), bool)
     band[TOP + TOP_FADE:1360] = True
-    if 'fen-black' in pics:
-        lum = lambda a: a.mean(2)
-        m = (lum(pics['fen-white']) - lum(pics['fen-black'])) > 0.27
-    else:
-        pic = pics['fen-cedar']
-        diff = np.abs(cv2.GaussianBlur(pic, (0, 0), 2) - cv2.GaussianBlur(photo, (0, 0), 2)).mean(2)
-        m = (diff > 0.12) & (pic.mean(2) < 0.67)
-    m = cv2.medianBlur((m & band).astype(np.uint8) * 255, 3)
-    if 'fen-black' not in pics:
-        # Solid panels in a black steel frame: each run is the rectangle inside its frame's outer
-        # edge (the rows and columns the dark steel runs all along)
-        dark, m = pics['fen-cedar'].mean(2) < 0.25, np.zeros((H, W), np.uint8)
-        for x0, x1 in ITEMS.values():
-            run = dark[:, x0:x1]
-            rows = np.where(run.mean(1) > 0.6)[0]
-            # (below the band's blend, where the hedge's dark foot can be)
-            rows = rows[(rows > TOP + TOP_FADE + 18) & (rows < 1360)]
-            cols = np.where(dark[rows[0]:rows[-1] + 1].mean(0) > 0.6)[0]
-            cols = cols[(cols >= x0) & (cols < x1)]
-            # A run reaching the picture's edge has no frame there
-            c0 = cols[0] if x0 > 0 else 0
-            c1 = cols[-1] if x1 < W else W - 1
-            m[rows[0]:rows[-1] + 1, c0:c1 + 1] = 255
-    return m > 127
+    m = (pics['fen-white'].mean(2) - pics['fen-black'].mean(2)) > 0.27
+    mask = cv2.medianBlur((m & band).astype(np.uint8) * 255, 3) > 127
+    return {m: mask for m in pics}
 
 
 def patch(pic, mask):
@@ -160,13 +193,15 @@ for design, spec in DESIGNS.items():
     os.makedirs(d, exist_ok=True)
     for f in os.listdir(d):
         os.remove(os.path.join(d, f))
-    pics = {m: ref(name) for m, name in spec['refs'].items()}
+    pics = {m: ref(name, spec.get('register', False)) for m, name in spec['refs'].items()}
     # The picket's Cedar is the photo (its entry's patch, never drawn: the photo already shows it)
     pics = {'fen-cedar': photo, **pics} if 'fen-cedar' not in pics else pics
-    mask = fence_mask(design, pics)
+    masks = fence_mask(design, pics)
+    # Hover and scenes/qa.ts follow the design as first shown (its Cedar)
+    mask = masks['fen-cedar']
     files, bottom = {}, 0
     for m, pic in pics.items():
-        rgba, b = patch(pic, mask)
+        rgba, b = patch(pic, masks[m])
         bottom = max(bottom, b)
         name = 'patch.webp' if m == 'fen-cedar' else f'patch.{m}.webp'
         files[m] = (name, rgba)

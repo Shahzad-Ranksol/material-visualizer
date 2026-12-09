@@ -54,6 +54,9 @@ export const SCENE_QA: Record<string, ItemQa> = {
   'fencing/fence--wired/right-fence': { include: [[1300, 1000], [1300, 1305], [940, 1100]], exclude: [[1300, 1100], [860, 1150], [1300, 950], [1300, 1345], [900, 1100]] },
   'fencing/fence--slat/left-fence': { include: [[300, 1003], [673, 1100]], exclude: [[790, 1150], [300, 950], [300, 1345], [720, 1100]] },
   'fencing/fence--slat/right-fence': { include: [[1300, 1003], [935, 1100]], exclude: [[860, 1150], [1300, 950], [1300, 1345], [890, 1100]] },
+  // The diamond lattice: each solid run inside its rails and posts, not the hedge above, the lawn below or the path
+  'fencing/fence--lattice/left-fence': { include: [[300, 1150], [650, 1250], [50, 1050], [670, 1100]], exclude: [[300, 950], [300, 1340], [790, 1150], [700, 1150]] },
+  'fencing/fence--lattice/right-fence': { include: [[1300, 1150], [930, 1250], [1550, 1280], [915, 1100]], exclude: [[1300, 960], [870, 1150], [1300, 1340], [890, 1100]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },

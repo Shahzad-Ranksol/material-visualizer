@@ -928,7 +928,7 @@
       "patch": "/scenes/fencing/styles/fence--wired/patch.webp?v=9248e07a",
       "provider": "client",
       "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 3: a timber frame with square welded mesh, the garden behind showing through",
-      "createdAt": "2026-12-09T17:41:21.853Z",
+      "createdAt": "2026-12-09T18:10:59.866Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -962,7 +962,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         },
         "right-fence": {
           "parts": [
@@ -996,7 +996,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         }
       },
       "variants": {
@@ -1014,7 +1014,7 @@
       "patch": "/scenes/fencing/styles/fence--herringbone/patch.webp?v=568610cb",
       "provider": "client",
       "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 2: herringbone boards in mixed cedar and charred tones in a black steel frame",
-      "createdAt": "2026-12-09T17:41:21.853Z",
+      "createdAt": "2026-12-09T18:10:59.866Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1048,7 +1048,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         },
         "right-fence": {
           "parts": [
@@ -1082,7 +1082,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         }
       }
     },
@@ -1096,7 +1096,7 @@
       "patch": "/scenes/fencing/styles/fence--slat/patch.webp?v=b8d8cf6b",
       "provider": "client",
       "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 4: geometric slats — a central triangle, diagonals either side — in a frame on feet",
-      "createdAt": "2026-12-09T17:41:21.853Z",
+      "createdAt": "2026-12-09T18:10:59.866Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1130,7 +1130,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         },
         "right-fence": {
           "parts": [
@@ -1164,7 +1164,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         }
       },
       "variants": {
@@ -1182,7 +1182,7 @@
       "patch": "/scenes/fencing/styles/fence--original/patch.webp?v=7158359f",
       "provider": "client",
       "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 1: the photo's own picket fence in another colour",
-      "createdAt": "2026-12-09T17:41:21.853Z",
+      "createdAt": "2026-12-09T18:10:59.866Z",
       "items": {
         "left-fence": {
           "parts": [
@@ -1216,7 +1216,7 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         },
         "right-fence": {
           "parts": [
@@ -1250,12 +1250,98 @@
           "occluder": null,
           "confidence": 1,
           "edited": false,
-          "bakedAt": "2026-12-09T17:41:21.853Z"
+          "bakedAt": "2026-12-09T18:10:59.866Z"
         }
       },
       "variants": {
         "fen-black": "/scenes/fencing/styles/fence--original/patch.fen-black.webp?v=da01efe5",
         "fen-white": "/scenes/fencing/styles/fence--original/patch.fen-white.webp?v=ae4333c1"
+      }
+    },
+    "fence--lattice": {
+      "rect": {
+        "x": 0,
+        "y": 944,
+        "w": 1600,
+        "h": 403
+      },
+      "patch": "/scenes/fencing/styles/fence--lattice/patch.webp?v=beffb8d2",
+      "provider": "client",
+      "prompt": "The client's own picture (tests/fixtures/fence-refs, scripts/fenceFromRefs.py): the client's style 5: a solid board fence behind a dark cross-braced lattice, with posts at the path",
+      "createdAt": "2026-12-09T18:10:59.866Z",
+      "items": {
+        "left-fence": {
+          "parts": [
+            {
+              "mask": "/scenes/fencing/styles/fence--lattice/left-fence.part0.png",
+              "plane": {
+                "homographyFallback": {
+                  "corners": [
+                    {
+                      "xPct": 0.625,
+                      "yPct": 61.5625
+                    },
+                    {
+                      "xPct": 46.875,
+                      "yPct": 61.5625
+                    },
+                    {
+                      "xPct": 46.875,
+                      "yPct": 80.3125
+                    },
+                    {
+                      "xPct": 0.625,
+                      "yPct": 80.3125
+                    }
+                  ],
+                  "heightMm": 2700
+                }
+              }
+            }
+          ],
+          "occluder": null,
+          "confidence": 1,
+          "edited": false,
+          "bakedAt": "2026-12-09T18:10:59.866Z"
+        },
+        "right-fence": {
+          "parts": [
+            {
+              "mask": "/scenes/fencing/styles/fence--lattice/right-fence.part0.png",
+              "plane": {
+                "homographyFallback": {
+                  "corners": [
+                    {
+                      "xPct": 56.56250000000001,
+                      "yPct": 61.24216409547134
+                    },
+                    {
+                      "xPct": 99.6875,
+                      "yPct": 60.93417553191489
+                    },
+                    {
+                      "xPct": 99.6875,
+                      "yPct": 81.2997987348772
+                    },
+                    {
+                      "xPct": 56.56250000000001,
+                      "yPct": 80.75139142538748
+                    }
+                  ],
+                  "heightMm": 2700
+                }
+              }
+            }
+          ],
+          "occluder": null,
+          "confidence": 1,
+          "edited": false,
+          "bakedAt": "2026-12-09T18:10:59.866Z"
+        }
+      },
+      "variants": {
+        "fen-black": "/scenes/fencing/styles/fence--lattice/patch.fen-black.webp?v=95ded21f",
+        "fen-white": "/scenes/fencing/styles/fence--lattice/patch.fen-white.webp?v=94fce79e"
       }
     }
   }

@@ -37,12 +37,14 @@ export const FENCING_APP: AppConfig = {
     // fence removal), from per-linear-foot rates (1 m = 3.28 ft): a cedar picket about $32/ft
     // (range $20–$45); the mixed-timber herringbone in its steel frame about $75/ft and the
     // geometric slat about $62/ft (custom horizontal and pattern work runs $50–$100); a timber-framed
-    // welded wire fence about $22/ft ($15–$30). 1000 m at about 12% less per metre. The client may adjust
+    // welded wire fence about $22/ft ($15–$30); the diamond lattice, a solid cedar board fence with a
+    // cross-braced overlay, about $45/ft ($35–$60). 1000 m at about 12% less per metre. The client may adjust
     prices: {
       original: { '100m': 10500, '1000m': 92000 },
       herringbone: { '100m': 24500, '1000m': 215000 },
       wired: { '100m': 7200, '1000m': 63000 },
       slat: { '100m': 20500, '1000m': 180000 },
+      lattice: { '100m': 14800, '1000m': 130000 },
     },
   },
 };
