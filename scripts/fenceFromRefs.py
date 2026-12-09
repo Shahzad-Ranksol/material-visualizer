@@ -1,8 +1,8 @@
 """npm run fences:refs — the fencing app's designs, from the client's own pictures of them.
 
 The client sent each design as a picture of this same house (tests/fixtures/fence-refs/, from
-their Styles.pdf folder): Herringbone in its one colourway, Wired and Geometric slat each in
-Cedar, Black and White. They are the photo's own frame at 1254 px (registered against the house
+their Styles.pdf folder): the photo's own Picket in Black and White (`original`: its Cedar is the
+photo), Herringbone in its one colourway, Wired and Geometric slat each in Cedar, Black and White. They are the photo's own frame at 1254 px (registered against the house
 above the fence: scale 1600/1254, within a pixel), so each is used as drawn: its fence band —
 from just above the old pickets' tops to just under the new fence's foot, the full width — is
 laid over the photo. That brings the client's fence as they designed it: the wider opening, the
@@ -37,6 +37,12 @@ W = H = 1600
 
 # design → {material: reference}; the first is the design as first shown (its patch)
 DESIGNS = {
+    # The photo's own picket (no style: its Cedar is the photo itself), in the client's pictures of
+    # it in Black and White — their style 1, the photo with only the pickets' colour changed
+    'original': {
+        'label': "the client's style 1: the photo's own picket fence in another colour",
+        'refs': {'fen-black': 'picket-black', 'fen-white': 'picket-white'},
+    },
     'herringbone': {
         'label': "the client's style 2: herringbone boards in mixed cedar and charred tones in a black steel frame",
         'refs': {'fen-cedar': 'herringbone'},
@@ -145,6 +151,7 @@ def version(path):
 
 
 baked = json.load(open(os.path.join(ROOT, 'scenes/styles.baked.json')))['fencing']
+base = json.load(open(os.path.join(ROOT, 'scenes/baked.json')))['fencing']
 now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 entries = {}
 for design, spec in DESIGNS.items():
@@ -154,6 +161,8 @@ for design, spec in DESIGNS.items():
     for f in os.listdir(d):
         os.remove(os.path.join(d, f))
     pics = {m: ref(name) for m, name in spec['refs'].items()}
+    # The picket's Cedar is the photo (its entry's patch, never drawn: the photo already shows it)
+    pics = {'fen-cedar': photo, **pics} if 'fen-cedar' not in pics else pics
     mask = fence_mask(design, pics)
     files, bottom = {}, 0
     for m, pic in pics.items():
@@ -176,7 +185,7 @@ for design, spec in DESIGNS.items():
         p = os.path.join(d, f'{item}.part0.png')
         Image.fromarray(m, 'L').save(p, optimize=True)
         print(f'{key} {item}: {int((m > 0).sum())} px, rows {np.where(m.any(1))[0][[0, -1]].tolist()}')
-        plane = baked[key]['items'][item]['parts'][0]['plane']
+        plane = (baked.get(key) or base)['items'][item]['parts'][0]['plane']
         items[item] = {'parts': [{'mask': f'/scenes/fencing/styles/{key}/{item}.part0.png', 'plane': plane}], 'occluder': None,
                        'confidence': 1, 'edited': False, 'bakedAt': now}
     entry = {'rect': rect, 'patch': urls['fen-cedar'], 'provider': 'client',

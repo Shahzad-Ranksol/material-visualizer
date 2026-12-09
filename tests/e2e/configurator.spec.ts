@@ -10,13 +10,16 @@ import { fileURLToPath } from 'node:url';
 // its colour (none for the herringbone), a length with its price, the summary.
 
 const baked = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scenes/baked.json'), 'utf8'));
+const stylesBaked = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scenes/styles.baked.json'), 'utf8'));
 const kitchen = baked.kitchen;
 const FENCING = 'http://localhost:3010';
 
 // Pixels of the look that differ from the photo where no finished item's mask covers them
-const changedOutsideMasks = async (page: Page, maskUrls: string[], photoUrl = '/scenes/kitchen/photo.png') => {
+// Pixels of the look that differ from the photo outside the masks (and outside `band`'s rows: a
+// design drawn from the client's own picture of it, which brings the garden behind it too)
+const changedOutsideMasks = async (page: Page, maskUrls: string[], photoUrl = '/scenes/kitchen/photo.png', band?: { y: number; h: number }) => {
   await page.getByTestId('look-image').waitFor();
-  return page.evaluate(async ({ urls, photoUrl }) => {
+  return page.evaluate(async ({ urls, photoUrl, band }) => {
     const load = async (src: string) => {
       const img = new Image();
       img.src = src;
@@ -34,11 +37,26 @@ const changedOutsideMasks = async (page: Page, maskUrls: string[], photoUrl = '/
     let changed = 0;
     for (let i = 0; i < look.data.length; i += 4) {
       if (masks.some((m) => m.data[i] > 0)) continue;
+      const y = Math.floor(i / 4 / look.width);
+      if (band && y >= band.y && y < band.y + band.h) continue;
       if (look.data[i] !== photo.data[i] || look.data[i + 1] !== photo.data[i + 1] || look.data[i + 2] !== photo.data[i + 2]) changed++;
     }
     return { changed, size: [look.width, look.height, photo.width, photo.height] };
-  }, { urls: maskUrls, photoUrl });
+  }, { urls: maskUrls, photoUrl, band });
 };
+
+const lookPixel = (page: Page, x: number, y: number) =>
+  page.evaluate(async ({ x, y }) => {
+    const img = new Image();
+    img.src = (document.querySelector('[data-testid=look-image]') as HTMLImageElement).src;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(x, y, 1, 1).data.slice(0, 3)];
+  }, { x, y });
 
 const settled = (page: Page) => expect(page.getByText('Preparing your finish…')).toBeHidden({ timeout: 60_000 });
 
@@ -213,6 +231,7 @@ test.describe('kitchen', () => {
 test.describe('fencing', () => {
   test.skip(!baked.fencing?.items?.['left-fence'] || !baked.fencing?.items?.['right-fence'], 'fencing not baked — run npm run scenes:bake');
   const fenceMasks = ['left-fence', 'right-fence'].flatMap((id) => baked.fencing.items[id].parts.map((p: { mask: string }) => p.mask));
+  const picketBand = stylesBaked.fencing['fence--original'].rect;
 
   test('design, colour, length with its price, summary; only the fence changes; share it', async ({ page }) => {
     test.setTimeout(180_000);
@@ -240,15 +259,18 @@ test.describe('fencing', () => {
       await page.getByTestId('next').click();
     }
 
-    // Colour: White over the pickets, swept in from the left; nothing outside the fence changes
+    // Colour: White, the client's own picture of the picket in white (not a recolour), swept in
+    // from the left; nothing outside the fence's band changes
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a colour');
     await page.locator('[data-testid=finish-chip][data-material=fen-white]').click();
     await expect(page.locator('img[data-transition=wipe]')).toHaveCount(1, { timeout: 60_000 });
     await settled(page);
     await expect(page.getByTestId('look-chip')).toHaveText('White');
-    const { changed, size } = await changedOutsideMasks(page, fenceMasks, '/scenes/fencing/photo.jpg');
+    const { changed, size } = await changedOutsideMasks(page, fenceMasks, '/scenes/fencing/photo.jpg', picketBand);
     expect(size).toEqual([1600, 1600, 1600, 1600]);
     expect(changed).toBe(0);
+    // A picket's foot is white, as in the client's picture (the recolour left it grey with dark gaps)
+    expect(Math.min(...(await lookPixel(page, 324, 1270)))).toBeGreaterThan(200);
 
     // Length: each with its price for the design
     await page.getByTestId('next').click();
