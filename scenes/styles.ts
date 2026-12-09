@@ -55,8 +55,9 @@ const paleFence = { keepColour: PALE_BOARDS, intersectCut: false };
 const fenceOverrides = { 'left-fence': paleFence, 'right-fence': paleFence };
 
 export const STYLE_OPTIONS: StyleOption[] = [
-  // Fencing: the client's four styles (Styles.pdf): the photo's own picket ("Picket"), then these
-  // three, taken from the client's own pictures of them, each colour as photographed (npm run fences:refs)
+  // Fencing: the client's styles (Styles.pdf, then the Diamond lattice): the photo's own picket
+  // ("Picket"), then these four, taken from the client's own pictures of them, each colour as
+  // photographed (npm run fences:refs)
   {
     id: 'herringbone',
     groupId: 'fence',
@@ -79,6 +80,14 @@ export const STYLE_OPTIONS: StyleOption[] = [
     label: 'Geometric slat',
     prompt:
       'a timber slat fence on feet: in each panel a central triangle of horizontal slats, diagonal slats either side of it and horizontal slats in the lower corners, inside a frame of capping rail, bottom rail and end posts; the garden behind shows between the slats',
+    recipeOverrides: fenceOverrides,
+  },
+  {
+    id: 'lattice',
+    groupId: 'fence',
+    label: 'Diamond lattice',
+    prompt:
+      'a solid fence of vertical boards behind a dark-stained cross-braced lattice of diagonal timbers forming diamonds, with a capping rail, a bottom rail and square posts at the path',
     recipeOverrides: fenceOverrides,
   },
 
