@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { drawnFinish, styleBake, styleVariant } from '../../scenes/stylesBaked';
+import { drawnFinish, styleDrawing, styleVariant } from '../../scenes/stylesBaked';
+import { ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
 import { sceneBakedLight, styleBakedLight } from '../../scenes/bakedLight';
 import type { IntrinsicSources } from '../../services/renderer/intrinsics';
 import { Scene } from '../../scenes/types';
@@ -16,7 +17,9 @@ const loadImage = async (src: string) => {
  * The scene's photo with every chosen design style drawn in: each style's patch over the photo at
  * its rect (its alpha already feathers inside the region, so nothing outside changes). Compositions
  * are cached per style combination. A style drawn in the assigned finish (`variants`: the client's
- * picture of the design in Black or White) is drawn from that picture instead of its patch.
+ * picture of the design in Black or White) is drawn from that picture instead of its patch; so is
+ * the photo's own design in a finish it has a picture of (the picket in Black or White, drawn as
+ * `ORIGINAL` in `drawn`, which keeps the scene's own masks).
  *
  * Returns the picture and the styles actually drawn in it (`drawn`): until the chosen combination
  * is composed, the picture already on screen in this scene (so changing a design goes straight from
@@ -53,10 +56,12 @@ export const useComposedScene = (
   assignments: Record<string, string> = {}
 ): Picture => {
   const cache = useRef(new Map<string, Composed>());
-  const chosen = Object.entries(styles)
-    .map(([groupId, optionId]) => {
+  const chosen = STYLE_GROUPS.filter((g) => g.sceneId === scene.id)
+    .map(({ id: groupId }) => {
+      const optionId = styles[groupId] ?? ORIGINAL;
       const finish = drawnFinish(scene.id, groupId, optionId, assignments);
-      return { groupId, optionId, finish, bake: styleBake(scene.id, groupId, optionId) };
+      // The photo's own design is drawn only in a finish it has a picture of
+      return { groupId, optionId, finish, bake: optionId === ORIGINAL && !finish ? undefined : styleDrawing(scene.id, groupId, optionId) };
     })
     .filter((s) => s.bake)
     .sort((a, b) => a.groupId.localeCompare(b.groupId));

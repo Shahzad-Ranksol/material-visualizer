@@ -13,9 +13,18 @@ export const styleBake = (sceneId: string, groupId: string, optionId: string): S
     ? undefined
     : STYLE_BAKED[sceneId as keyof StyleBakes]?.[styleKey(groupId, optionId)];
 
-/** The style's own picture in a finish (`variants`), if it was drawn in that one. */
+/**
+ * What a design is drawn from: a style's bake, or for the photo's own design (`ORIGINAL`) its
+ * entry holding only the client's pictures of it in other colours (`fence--original`: the picket
+ * in Black and White). That entry is never a style: its masks and patch are never used for the
+ * picture, which is the photo itself in every finish it has no picture for.
+ */
+export const styleDrawing = (sceneId: string, groupId: string, optionId: string): StyleBake | undefined =>
+  optionId === ORIGINAL ? STYLE_BAKED[sceneId as keyof StyleBakes]?.[styleKey(groupId, ORIGINAL)] : styleBake(sceneId, groupId, optionId);
+
+/** The design's own picture in a finish (`variants`), if it was drawn in that one. */
 export const styleVariant = (sceneId: string, groupId: string, optionId: string, materialId: string): string | undefined =>
-  styleBake(sceneId, groupId, optionId)?.variants?.[materialId];
+  styleDrawing(sceneId, groupId, optionId)?.variants?.[materialId];
 
 /**
  * The finish a style is drawn in under these assignments: one every item of its group has and the

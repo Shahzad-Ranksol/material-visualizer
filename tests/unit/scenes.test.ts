@@ -259,6 +259,23 @@ describe('look layers', () => {
     expect(styled.length).toBeGreaterThan(0);
     expect(styled.every((l) => String(l.surface.mask).includes('/styles/kitchen-doors--slab/'))).toBe(true);
   });
+
+  it("draws the picket in Black and White from the client's pictures, never recoloured", async () => {
+    const { drawnFinish, styleBake, styleDrawing } = await import('../../scenes/stylesBaked');
+    const both = (m: string) => ({ 'left-fence': m, 'right-fence': m });
+    for (const m of ['fen-black', 'fen-white']) {
+      expect(drawnFinish('fencing', 'fence', 'original', both(m))).toBe(m);
+      // Once that picture is drawn (`original` in the drawn styles) no recolour layer goes over it
+      expect(lookLayers(fencing, both(m), { fence: 'original' })).toEqual([]);
+    }
+    // One run only, or Cedar (the photo itself): no picture, recoloured as before / nothing to do
+    expect(drawnFinish('fencing', 'fence', 'original', { 'left-fence': 'fen-white' })).toBeUndefined();
+    expect(drawnFinish('fencing', 'fence', 'original', both('fen-cedar'))).toBeUndefined();
+    expect(lookLayers(fencing, { 'left-fence': 'fen-white' }, {}).every((l) => l.surface.recolor)).toBe(true);
+    // The picket's pictures are no style: it keeps the scene's own masks, and is no design card
+    expect(styleBake('fencing', 'fence', 'original')).toBeUndefined();
+    expect(styleDrawing('fencing', 'fence', 'original')?.variants).toBeDefined();
+  });
 });
 
 describe('outlineRegion', () => {
