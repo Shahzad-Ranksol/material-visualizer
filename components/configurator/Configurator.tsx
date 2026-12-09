@@ -8,6 +8,7 @@ import { materialById } from '../../scenes/materials';
 import { decodeLook, encodeLook, initialStudioState, studioReducer } from '../../scenes/studioState';
 import { optionsFor, ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
+import { fitPictures, pictureOffers } from '../../scenes/scenePictures';
 import { SceneCategory } from '../../scenes/types';
 import { SceneCanvas } from '../studio/SceneCanvas';
 import { useComposedScene } from '../studio/useComposedScene';
@@ -36,8 +37,10 @@ const initialLook = () => {
     (sceneId, groupId, optionId) => !!styleBake(sceneId, groupId, optionId),
     (id) => !!lengthById(APP, id)
   );
+  // A combination the client has no picture of (an edited link) keeps only what was pictured
+  const sharedScene = shared && APP_SCENES.find((s) => s.id === shared.sceneId);
   return {
-    state: shared ? initialStudioState(shared.sceneId, liveAssignments(APP, shared.styles, shared.assignments), shared.styles, shared.length) : initialStudioState(APP_SCENES[0].id),
+    state: shared ? initialStudioState(shared.sceneId, fitPictures(sharedScene!, liveAssignments(APP, shared.styles, shared.assignments), []), shared.styles, shared.length) : initialStudioState(APP_SCENES[0].id),
     step: shared?.step ?? 0,
   };
 };
@@ -67,10 +70,11 @@ const Wizard: React.FC = () => {
   const light = new URLSearchParams(window.location.search).get('light') === 'recovered' ? undefined : bakedLight;
   const masks = useSceneMasks(scene, drawn);
   const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
-  // The design the price is for, and what it is called ("Picket", "Chevron")
-  const design = pricedDesign(APP, state.styles);
+  // The design the price is for, and what it is called ("Picket", "Chevron"; a scene priced as one
+  // design, the privacy fence, by its title)
+  const design = pricedDesign(APP, state.styles, scene.id);
   const designGroup = APP.pricing && STYLE_GROUPS.find((g) => g.id === APP.pricing!.styleGroup && g.sceneId === scene.id);
-  const designName = designGroup && (design === ORIGINAL ? (designGroup.baseLabel ?? 'As shown') : optionsFor(designGroup.id).find((o) => o.id === design)?.label);
+  const designName = design === scene.id ? scene.title : designGroup && (design === ORIGINAL ? (designGroup.baseLabel ?? 'As shown') : optionsFor(designGroup.id).find((o) => o.id === design)?.label);
   const perMetre = fromPerMetre(APP, design);
   const error = renderError ?? styleError;
 
@@ -93,6 +97,8 @@ const Wizard: React.FC = () => {
   };
 
   const look = lookLabel(steps, state.styles, state.assignments);
+  // The items the steps before this one change (a pictured scene's earlier choices hold)
+  const earlierItems = steps.slice(0, index).flatMap((s) => (s.kind === 'design' ? (s.finishItems ?? []) : []));
 
   return (
     <div className="app-scale min-h-screen bg-paper font-grotesk text-spruce">
@@ -197,12 +203,19 @@ const Wizard: React.FC = () => {
                 <div>
                   {step.styleGroup && <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{step.finish?.label ?? 'Finish'}</h2>}
                   <FinishChoices
-                    materials={step.materials}
+                    // A pictured scene offers only what the client pictured with the earlier steps' choices
+                    materials={step.materials.filter((m) => pictureOffers(scene, step.finishItems!, m.id, state.assignments, earlierItems))}
                     activeId={stepMaterial(step, state.assignments)?.id ?? null}
                     onPick={(materialId) => {
                       setCompare(false);
-                      if (materialId) dispatch({ type: 'assign', itemIds: step.finishItems!, materialId });
-                      else {
+                      if (materialId) {
+                        dispatch({ type: 'assign', itemIds: step.finishItems!, materialId });
+                        // …and a later step's choice with no picture alongside this one goes (Black
+                        // posts: no White boards)
+                        const next = { ...state.assignments, ...Object.fromEntries(step.finishItems!.map((id) => [id, materialId])) };
+                        const fitted = fitPictures(scene, next, [...earlierItems, ...step.finishItems!]);
+                        for (const itemId of Object.keys(next)) if (!(itemId in fitted)) dispatch({ type: 'remove', itemId });
+                      } else {
                         for (const itemId of step.finishItems!) dispatch({ type: 'remove', itemId });
                       }
                     }}

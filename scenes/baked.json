@@ -1617,5 +1617,80 @@
         "bakedAt": "2026-12-06T15:03:52.411Z"
       }
     }
+  },
+  "fencing-garden": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "posts": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-garden/posts.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 19.378
+                  },
+                  {
+                    "xPct": 86.3636,
+                    "yPct": 19.378
+                  },
+                  {
+                    "xPct": 86.3636,
+                    "yPct": 82.6954
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 82.6954
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-09T18:36:49.073Z"
+      },
+      "boards": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-garden/boards.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 19.2982
+                  },
+                  {
+                    "xPct": 95.7735,
+                    "yPct": 19.2982
+                  },
+                  {
+                    "xPct": 95.7735,
+                    "yPct": 78.9474
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 78.9474
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-09T18:36:49.073Z"
+      }
+    }
   }
 }

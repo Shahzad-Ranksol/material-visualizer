@@ -2,6 +2,7 @@ import { Material, RenderableSurface } from '../types';
 import { materialById } from './materials';
 import { bakedItemFor, isStyled, styleVariant } from './stylesBaked';
 import { groupOfItem } from './styles';
+import { isPictured } from './scenePictures';
 import { Scene } from './types';
 
 /**
@@ -26,7 +27,8 @@ export const lookLayers = (
     const item = scene.items.find((i) => i.id === itemId);
     const material = materialById(materialId);
     const b = bakedItemFor(scene.id, itemId, drawnStyles);
-    if (!item || !material || !b || material.asDrawn) return [];
+    // …nor an item the client pictured in this finish: the picture is theirs (the privacy fence)
+    if (!item || !material || !b || material.asDrawn || isPictured(scene, itemId)) return [];
     const group = groupOfItem(scene.id, itemId);
     const option = group && drawnStyles[group.id];
     if (group && option && styleVariant(scene.id, group.id, option, materialId)) return [];

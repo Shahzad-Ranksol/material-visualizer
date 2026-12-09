@@ -1,0 +1,22 @@
+{
+  "items": [
+    "posts",
+    "boards"
+  ],
+  "shown": {
+    "posts": "fen-espresso",
+    "boards": "fen-cedar"
+  },
+  "files": {
+    "fen-espresso+fen-cedar": "/scenes/fencing-garden/photo.jpg",
+    "fen-black+fen-black": "/scenes/fencing-garden/pictures/fen-black+fen-black.jpg",
+    "fen-black+fen-cedar": "/scenes/fencing-garden/pictures/fen-black+fen-cedar.jpg",
+    "fen-espresso+fen-black": "/scenes/fencing-garden/pictures/fen-espresso+fen-black.jpg",
+    "fen-espresso+fen-espresso": "/scenes/fencing-garden/pictures/fen-espresso+fen-espresso.jpg",
+    "fen-espresso+fen-white": "/scenes/fencing-garden/pictures/fen-espresso+fen-white.jpg",
+    "fen-white+fen-black": "/scenes/fencing-garden/pictures/fen-white+fen-black.jpg",
+    "fen-white+fen-cedar": "/scenes/fencing-garden/pictures/fen-white+fen-cedar.jpg",
+    "fen-white+fen-espresso": "/scenes/fencing-garden/pictures/fen-white+fen-espresso.jpg",
+    "fen-white+fen-white": "/scenes/fencing-garden/pictures/fen-white+fen-white.jpg"
+  }
+}

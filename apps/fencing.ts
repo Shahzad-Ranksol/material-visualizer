@@ -1,11 +1,13 @@
 import { AppConfig } from './types';
 
-// The fence's two runs, either side of the path
+// The front garden fence's two runs, either side of the path
 const FENCE = ['left-fence', 'right-fence'];
 
-// Fencing: the design (the client's four, Styles.pdf: the photo's picket, herringbone, wired or
-// geometric slat), then its colour (Cedar, Black or White; none for the herringbone, which comes in
-// one colourway), then how much fence, with its price
+// Fencing, two scenes. The front garden: the design (the photo's picket, herringbone, wired,
+// geometric slat or diamond lattice), then its colour (Cedar, Black or White; none for the
+// herringbone, which comes in one colourway). The back garden's privacy fence: its posts' colour,
+// then its boards' (only those the client pictured with those posts). Then how much fence, with
+// its price. Each scene only shows the steps for its own items
 export const FENCING_APP: AppConfig = {
   id: 'fencing',
   brand: 'Hollin',
@@ -17,11 +19,15 @@ export const FENCING_APP: AppConfig = {
     badges: ['Free site survey', 'No obligation', 'Takes a minute'],
     cta: 'Start designing',
   },
-  sceneIds: ['fencing'],
+  sceneIds: ['fencing', 'fencing-garden'],
+  sceneChoice: { title: 'Choose your fence', hint: 'A picket-style fence for the front garden, or a privacy fence for the back.' },
   steps: [
     { id: 'design', title: 'Pick your fence', hint: 'Tap a design to see it along the whole boundary.', style: 'fence' },
     // The herringbone comes in one colourway: no colour to choose
-    { id: 'colour', title: 'Choose a colour', hint: 'Stains and paints for the boards, posts and rails.', finish: { itemIds: FENCE, label: 'Colour' }, skipIf: { style: 'fence', options: ['herringbone'] } },
+    { id: 'colour', title: 'Choose a colour', hint: 'Stains and paints for the boards, posts and rails.', finish: { itemIds: FENCE, label: 'Colour', exclude: ['fen-espresso'] }, skipIf: { style: 'fence', options: ['herringbone'] } },
+    // The privacy fence: no cedar posts
+    { id: 'posts', title: 'Choose your posts', hint: 'The posts and the frame around each panel.', finish: { itemIds: ['posts'], label: 'Posts', exclude: ['fen-cedar'], noun: 'posts' } },
+    { id: 'boards', title: 'Choose your boards', hint: 'Horizontal boards between the posts.', finish: { itemIds: ['boards'], label: 'Boards', noun: 'boards' } },
     { id: 'length', title: 'How much fence?', hint: 'Prices include posts, fixings and fitting.', length: true },
   ],
   transition: 'wipe',
@@ -38,13 +44,15 @@ export const FENCING_APP: AppConfig = {
     // (range $20–$45); the mixed-timber herringbone in its steel frame about $75/ft and the
     // geometric slat about $62/ft (custom horizontal and pattern work runs $50–$100); a timber-framed
     // welded wire fence about $22/ft ($15–$30); the diamond lattice, a solid cedar board fence with a
-    // cross-braced overlay, about $45/ft ($35–$60). 1000 m at about 12% less per metre. The client may adjust
+    // cross-braced overlay, about $45/ft ($35–$60); the privacy fence, horizontal boards between
+    // powder-coated posts, about $55/ft ($40–$75). 1000 m at about 12% less per metre. The client may adjust
     prices: {
       original: { '100m': 10500, '1000m': 92000 },
       herringbone: { '100m': 24500, '1000m': 215000 },
       wired: { '100m': 7200, '1000m': 63000 },
       slat: { '100m': 20500, '1000m': 180000 },
       lattice: { '100m': 14800, '1000m': 130000 },
+      'fencing-garden': { '100m': 18000, '1000m': 158000 },
     },
   },
 };

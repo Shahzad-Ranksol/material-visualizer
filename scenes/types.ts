@@ -5,7 +5,7 @@ import type { ColourRange, KeepColour } from './recipeMask';
 // render) whose items were cut out once, offline, in /dev/scenes and saved as masks + planes
 // ("baked"), so the studio renders them instantly with no model in the browser.
 
-export type SceneCategory = 'kitchen' | 'kitchen-modern' | 'kitchen-galley' | 'fencing' | 'media-wall' | 'cabinet' | 'wardrobe' | 'bathroom';
+export type SceneCategory = 'kitchen' | 'kitchen-modern' | 'kitchen-galley' | 'fencing' | 'fencing-garden' | 'media-wall' | 'cabinet' | 'wardrobe' | 'bathroom';
 
 // What an item physically is — which materials make sense on it
 export type SurfaceRole = 'front' | 'worktop' | 'splashback' | 'panel' | 'fence' | 'wall' | 'floor' | 'vanity' | 'tile';
@@ -98,6 +98,20 @@ export interface Scene {
   // as the screen leaves room for (else the frame's shape is fixed and the photo covers it)
   whole?: boolean;
   items: SceneItem[];
+  // A scene the client pictured in every combination it offers (the privacy fence's posts and
+  // boards): each is shown as their picture, whole, never rendered over (scenes/scenePictures.ts)
+  pictures?: ScenePictures;
+}
+
+/**
+ * The client's pictures of a scene, one per combination of finishes on `items`: `files` by key
+ * (each item's material in `items` order, joined by '+'), `shown` the photo's own combination.
+ * A combination with no picture is never offered.
+ */
+export interface ScenePictures {
+  items: string[];
+  shown: Record<string, string>;
+  files: Record<string, string>;
 }
 
 // One plane of a baked item: its mask (white on black PNG) and fitted geometry

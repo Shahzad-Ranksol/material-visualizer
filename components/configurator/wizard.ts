@@ -48,9 +48,12 @@ export const readyStyles = (sceneId: string, groupId: string) => {
     .filter((s): s is { option: (typeof s)['option']; bake: StyleBake } => !!s.bake && group.itemIds.every((id) => s.bake!.items[id]));
 };
 
+/** How an app with several scenes asks which one (the kitchens: their layout). */
+export const sceneChoice = (app: AppConfig) => app.sceneChoice ?? { title: 'Choose your layout', hint: 'Pick the one closest to yours. We measure properly on the visit.' };
+
 export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: string) => boolean, sceneCount = 1, styles: Record<string, string> = {}): WizardStep[] => {
   const steps: WizardStep[] = [];
-  if (sceneCount > 1) steps.push({ kind: 'scene', id: 'scene', title: 'Choose your layout', hint: 'Pick the one closest to yours. We measure properly on the visit.' });
+  if (sceneCount > 1) steps.push({ kind: 'scene', id: 'scene', ...sceneChoice(app) });
   for (const step of app.steps) {
     if (isSkipped(step, styles)) continue;
     if (step.length) {
@@ -90,7 +93,7 @@ export const lookLabel = (steps: WizardStep[], styles: Record<string, string>, a
     const style = stepStyle(s, styles);
     const material = stepMaterial(s, assignments);
     if (style) parts.push(style.label);
-    if (material) parts.push(material.name.replace(/ (Lacquer|Veneer)$/, ''));
+    if (material) parts.push(`${material.name.replace(/ (Lacquer|Veneer)$/, '')}${s.finish?.noun ? ` ${s.finish.noun}` : ''}`);
   }
   // The same finish on two steps (doors and panels both Burgundy) is named once
   return [...new Set(parts)].slice(0, max).join(' · ');

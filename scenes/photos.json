@@ -24,6 +24,12 @@
     "credit": "Client render"
   },
   {
+    "id": "fencing-garden",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
     "id": "media-wall",
     "url": "https://images.unsplash.com/photo-1667510436110-79d3dabc2008?w=1600&q=85&fm=jpg&fit=max",
     "source": "unsplash",

@@ -6,6 +6,7 @@ import { APP_SCENES } from '../../scenes/appScenes';
 import { BrandBar } from './BrandBar';
 import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
+import { sceneChoice } from './wizard';
 
 /**
  * The front page, laid out exactly as the steps are (the same grid, the picture in the same frame,
@@ -52,9 +53,9 @@ export const Intro: React.FC = () => {
                 <h1 id="hero-title" className="font-serif text-[28px] leading-[1.1] text-spruce sm:text-[32px] lg:whitespace-nowrap lg:text-[28px]">
                   {APP.hero.title}
                 </h1>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">Pick the layout closest to yours. We measure properly on the visit.</p>
-                <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">Choose your layout</h2>
-                <div className={swipeRow(3)} role="radiogroup" aria-label="Layout">
+                <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{APP.sceneChoice?.hint ?? 'Pick the layout closest to yours. We measure properly on the visit.'}</p>
+                <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{sceneChoice(APP).title}</h2>
+                <div className={swipeRow(APP_SCENES.length === 2 ? 2 : 3)} role="radiogroup" aria-label={sceneChoice(APP).title}>
                   {APP_SCENES.map((s) => (
                     <button
                       key={s.id}

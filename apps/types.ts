@@ -17,7 +17,8 @@ export interface DesignStep {
   style?: string;
   // `exclude`: material categories or ids not offered on this step (the kitchen's colour step: no
   // woods, no Pure White)
-  finish?: { itemIds: string[]; label?: string; exclude?: string[] };
+  // `noun`: what the finish is named on in the look's words ("White posts · Black boards")
+  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string };
   // Left out while a style group has one of these designs (no colour step for a wired fence)
   skipIf?: { style: string; options: string[] };
   // The length step: the app's price list's lengths, each with its price for the chosen design
@@ -33,7 +34,8 @@ export interface LengthOption {
 
 /**
  * An app that sells by length: its lengths and the total for each design over each. Designs are
- * the options of `styleGroup` (plus 'original', the photo's own design).
+ * the options of `styleGroup` (plus 'original', the photo's own design); a scene without that
+ * group (the fencing app's privacy fence) is one design, priced under its scene id.
  */
 export interface Pricing {
   styleGroup: string;
@@ -57,6 +59,9 @@ export interface AppConfig {
   fixedItems?: string[];
   hero: { title: string; blurb: string; badges: string[]; cta: string };
   sceneIds: SceneCategory[];
+  // With several scenes: how the choice between them is asked, on the front page and as the first
+  // step (default the kitchens' "Choose your layout")
+  sceneChoice?: { title: string; hint: string };
   steps: DesignStep[];
   // Where "Request a quote" is addressed (empty: the customer's mail app picks)
   quoteEmail?: string;
