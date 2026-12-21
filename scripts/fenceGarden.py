@@ -45,9 +45,21 @@ SCENES = {
     'fencing-mesh': {'refs': os.path.join(REFS, 'mesh'), 'items': ('mesh-posts',), 'shown': ('fen-black',)},
     'fencing-trellis': {'refs': os.path.join(REFS, 'trellis'), 'items': ('fence',), 'shown': ('fen-cedar',), 'back': 'recolour'},
     'fencing-rustic': {'refs': os.path.join(REFS, 'rustic'), 'items': ('fence',), 'shown': ('fen-cedar',)},
-    # The client's sixth design, a patio's horizontal screen, sent in Cedar only: its other colours
-    # are made here (make_colour)
-    'fencing-patio': {'refs': os.path.join(REFS, 'patio'), 'items': ('fence',), 'shown': ('fen-cedar',), 'make': ('fen-espresso', 'fen-black', 'fen-white')},
+    # The patio (the client's Render-4): four designs, each pictured by the client in Cedar, Espresso,
+    # Black and White
+    'fencing-patio': {'refs': os.path.join(REFS, 'patio'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    'fencing-patio-vertical': {'refs': os.path.join(REFS, 'patio-vertical'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    'fencing-patio-wall': {'refs': os.path.join(REFS, 'patio-wall'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    'fencing-patio-louvre': {'refs': os.path.join(REFS, 'patio-louvre'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    # The farm (the client's Render 3): seven designs on one lawn, each sent in one colour; the other
+    # three are made here (make_farm). The wire fence's colour is its posts'
+    'fencing-farm-board': {'refs': os.path.join(REFS, 'farm-board'), 'items': ('fence',), 'shown': ('fen-cedar',), 'farm': True, 'make': ('fen-espresso', 'fen-black', 'fen-white')},
+    'fencing-farm-wire': {'refs': os.path.join(REFS, 'farm-wire'), 'items': ('wire-posts',), 'shown': ('fen-cedar',), 'farm': True, 'make': ('fen-espresso', 'fen-black', 'fen-white')},
+    'fencing-farm-rail': {'refs': os.path.join(REFS, 'farm-rail'), 'items': ('fence',), 'shown': ('fen-cedar',), 'farm': True, 'make': ('fen-espresso', 'fen-black', 'fen-white')},
+    'fencing-farm-cross': {'refs': os.path.join(REFS, 'farm-cross'), 'items': ('fence',), 'shown': ('fen-black',), 'farm': True, 'make': ('fen-cedar', 'fen-espresso', 'fen-white')},
+    'fencing-farm-vinyl': {'refs': os.path.join(REFS, 'farm-vinyl'), 'items': ('fence',), 'shown': ('fen-white',), 'farm': True, 'make': ('fen-cedar', 'fen-espresso', 'fen-black')},
+    'fencing-farm-split': {'refs': os.path.join(REFS, 'farm-split'), 'items': ('fence',), 'shown': ('fen-cedar',), 'farm': True, 'make': ('fen-espresso', 'fen-black', 'fen-white')},
+    'fencing-farm-four': {'refs': os.path.join(REFS, 'farm-four'), 'items': ('fence',), 'shown': ('fen-espresso',), 'farm': True, 'make': ('fen-cedar', 'fen-black', 'fen-white')},
 }
 STYLES_INDEX = 'scenes/fencingStyles.json'
 
@@ -284,6 +296,78 @@ def make_colour(im, colour):
     return out
 
 
+CLIENT_CEDAR = (0.855, 0.589, 0.355)
+_FARM = {}
+
+
+def farm_lawn():
+    """The farm's seven pictures aligned onto one, and what stays the same in all of them (the
+    house, its flowers, the path: never a fence, however little green it is)."""
+    if not _FARM:
+        refs = sorted(glob.glob(os.path.join(REFS, 'farm-*', '*.jpg')))
+        base = load(refs[0])
+        h, w = base.shape[:2]
+        pics = {}
+        for f in refs:
+            im = load(f)
+            pics[os.path.basename(os.path.dirname(f))] = im if f == refs[0] else cv2.warpAffine(im, shift_onto(im, base), (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+        _FARM['pics'] = pics
+        stack = np.stack([cv2.GaussianBlur(p, (0, 0), 1.5) for p in pics.values()])
+        _FARM['static'] = stack.std(0).max(2) < 0.035
+    return _FARM
+
+
+def farm_fence(scene_id, im):
+    """A farm picture's fence, soft: what isn't green (the lawn, its shadows, the corn and the trees
+    are, however dark or yellow; no fence is) and isn't the same in every picture."""
+    hsv = cv2.cvtColor(cv2.GaussianBlur(im, (0, 0), 0.6), cv2.COLOR_RGB2HSV)
+    H, S = hsv[..., 0], hsv[..., 1]
+    hue_green = np.clip((H - 42) / 12, 0, 1) * np.clip((178 - H) / 12, 0, 1)
+    green = hue_green * np.clip((S - 0.12) / 0.1, 0, 1)
+    alpha = 1 - green
+    alpha[farm_lawn()['static']] = 0
+    alpha[:545] = 0
+    alpha[940:] = 0
+    core = (alpha > 0.5).astype(np.uint8)
+    core = cv2.morphologyEx(core, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(core, 8)
+    keep = np.zeros(n, bool)
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= 80
+    core = keep[lab].astype(np.uint8)
+    if SCENES[scene_id]['items'] == ('wire-posts',):
+        # The wire fence: its posts only (the mesh, a pixel or two thick, stays as it is)
+        core = cv2.morphologyEx(core, cv2.MORPH_OPEN, np.ones((5, 3), np.uint8))
+    alpha *= cv2.dilate(core, np.ones((3, 3), np.uint8)).astype(bool)
+    # Inside the fence, all of it (a dark board with a greenish glint is still the board)
+    inner = cv2.erode(cv2.morphologyEx(core, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)), np.ones((2, 2), np.uint8)).astype(bool)
+    alpha[inner] = 1
+    return alpha.astype(np.float32)
+
+
+def make_farm(scene_id, im, colour):
+    """A farm fence in another colour: each of its pixels the colour (as the client draws it in
+    daylight) at the brightness the pictured fence has there relative to its lit parts, the lawn
+    seen through and around it kept."""
+    alpha = farm_fence(scene_id, im)
+    V = im.max(2)
+    solid = alpha > 0.8
+    lit = np.percentile(V[solid], 85)
+    ratio = np.clip(V / lit, 0, 1.12)
+    # A dark fence's light is in a narrow range: spread it a little so a pale paint isn't flat
+    med = np.median(V[solid])
+    if med < 0.3:
+        # A dark fence's grain is mostly noise at a paler colour: smoothed, and spread a little
+        ratio = cv2.medianBlur(cv2.bilateralFilter(ratio.astype(np.float32), 7, 0.12, 4), 5)
+        ratio = np.clip(ratio ** 0.6, 0.5, 1.12)
+    elif med > 0.75:
+        # A white fence's light is compressed near white: spread back, so a darker colour has shade
+        ratio = np.clip(ratio ** 2.2, 0, 1.12)
+    target = np.array(CLIENT_CEDAR if colour == 'fen-cedar' else CLIENT_COLOUR[colour])
+    new = np.clip(target[None, None, :] * ratio[..., None], 0, 1)
+    a = alpha[..., None]
+    return np.clip(im * (1 - a) + new * a, 0, 1)
+
+
 def masks(scene_id, pics):
     """Each item's mask: where the pictures differ in that item's colour only."""
     if scene_id == 'fencing-garden':
@@ -308,10 +392,13 @@ def build(scene_id):
     for f in glob.glob(os.path.join(out, 'pictures', '*.jpg')):
         os.remove(f)
     src = {tuple(os.path.basename(f)[:-4].split('+')): load(f) for f in sorted(glob.glob(os.path.join(cfg['refs'], '*.jpg')))}
+    if cfg.get('farm'):
+        # On the farm's common frame, where its lawn is known
+        src[shown] = farm_lawn()['pics'][os.path.basename(cfg['refs'])]
     base = src[shown]
     h, w = base.shape[:2]
     for colour in cfg.get('make', ()):
-        src[(colour,)] = make_colour(base, colour)
+        src[(colour,)] = make_farm(scene_id, base, colour) if cfg.get('farm') else make_colour(base, colour)
     pics = {shown: base}
     for combo, im in src.items():
         if combo == shown:
