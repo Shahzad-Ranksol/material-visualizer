@@ -29,6 +29,7 @@ import sys
 
 import cv2
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view as swv
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,10 +48,10 @@ SCENES = {
     'fencing-rustic': {'refs': os.path.join(REFS, 'rustic'), 'items': ('fence',), 'shown': ('fen-cedar',)},
     # The patio (the client's Render-4): four designs, each pictured by the client in Cedar, Espresso,
     # Black and White
-    'fencing-patio': {'refs': os.path.join(REFS, 'patio'), 'items': ('fence',), 'shown': ('fen-cedar',)},
-    'fencing-patio-vertical': {'refs': os.path.join(REFS, 'patio-vertical'), 'items': ('fence',), 'shown': ('fen-cedar',)},
-    'fencing-patio-wall': {'refs': os.path.join(REFS, 'patio-wall'), 'items': ('fence',), 'shown': ('fen-cedar',)},
-    'fencing-patio-louvre': {'refs': os.path.join(REFS, 'patio-louvre'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    'fencing-patio': {'refs': os.path.join(REFS, 'patio'), 'items': ('fence',), 'shown': ('fen-cedar',), 'grasses': ('h', True)},
+    'fencing-patio-vertical': {'refs': os.path.join(REFS, 'patio-vertical'), 'items': ('fence',), 'shown': ('fen-cedar',), 'grasses': ('v', False)},
+    'fencing-patio-wall': {'refs': os.path.join(REFS, 'patio-wall'), 'items': ('fence',), 'shown': ('fen-cedar',), 'grasses': ('h', False)},
+    'fencing-patio-louvre': {'refs': os.path.join(REFS, 'patio-louvre'), 'items': ('fence',), 'shown': ('fen-cedar',), 'grasses': ('h', True)},
     # The farm (the client's Render 3): seven designs on one lawn, each sent in one colour; the other
     # three are made here (make_farm). The wire fence's colour is its posts'
     'fencing-farm-board': {'refs': os.path.join(REFS, 'farm-board'), 'items': ('fence',), 'shown': ('fen-cedar',), 'farm': True, 'make': ('fen-espresso', 'fen-black', 'fen-white')},
@@ -368,6 +369,114 @@ def make_farm(scene_id, im, colour):
     return np.clip(im * (1 - a) + new * a, 0, 1)
 
 
+# The patio's back planter (the client drew its grasses differently in every picture): one set of
+# grasses, the White solid wall's (on its plain pale wall they matte cleanly), laid into every patio
+# picture over its own fence, the picture's own grasses taken out first. Photo pixels, all aligned
+PX0, PX1, PY0, PY1 = 478, 1000, 400, 619
+
+
+def planter_grasses(ref):
+    """The reference's grasses as colour and alpha, on its plain pale wall (known behind them):
+    each pixel's grass colour is its darkest neighbour's (a blade's core), its alpha how far it
+    lies from the wall towards that colour."""
+    r = ref[PY0:PY1, PX0:PX1]
+    # The wall along each row: its brighter pixels nearby (the grass covers less than half of a
+    # 101 px run of any row), smoothed
+    p = 50
+    rp = np.pad(r, ((0, 0), (p, p), (0, 0)), mode='edge')
+    win = swv(rp, 2 * p + 1, axis=1)
+    k = int(0.8 * (2 * p + 1))
+    B = np.partition(win, k, axis=-1)[..., k]
+    B = cv2.GaussianBlur(B, (0, 0), 3)
+    F = np.stack([cv2.erode(r[..., c], np.ones((3, 3), np.uint8)) for c in range(3)], -1)
+    d = F - B
+    a = np.clip(((r - B) * d).sum(2) / np.maximum((d * d).sum(2), 1e-4), 0, 1)
+    # Grass is much darker than the wall at its core, and a pixel of it clearly darker than the wall
+    a[np.sqrt((d * d).sum(2)) < 0.12] = 0
+    a[F.max(2) > 0.8 * B.max(2)] = 0
+    a[(B.max(2) - r.max(2)) < 0.05] = 0
+    # Only clumps growing from the bed (not a line or the light's falloff on the wall)
+    core = (a > 0.45).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(core, 8)
+    bottom = st[:, cv2.CC_STAT_TOP] + st[:, cv2.CC_STAT_HEIGHT]
+    keep = (st[:, cv2.CC_STAT_AREA] >= 25) & (bottom >= 150)
+    keep[0] = False
+    a *= cv2.dilate(keep[lab].astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    a[a < 0.12] = 0
+    # A blade a pixel thin is part wall itself: no paler than the solid grass around it
+    core = (r.max(2) < 0.55 * B.max(2)).astype(np.float32)
+    den = cv2.GaussianBlur(core, (0, 0), 4)[..., None]
+    Gc = cv2.GaussianBlur(r * core[..., None], (0, 0), 4) / np.maximum(den, 1e-4)
+    F = np.where((den > 0.02) & (F.max(2, keepdims=True) > Gc.max(2, keepdims=True)), Gc, F)
+    return F, a
+
+
+def _median1d(x, axis, n=31):
+    p = n // 2
+    if axis == 1:
+        xp = np.pad(x, ((0, 0), (p, p), (0, 0)), mode='edge')
+        return np.median(swv(xp, n, axis=1), axis=-1)
+    xp = np.pad(x, ((p, p), (0, 0), (0, 0)), mode='edge')
+    return np.median(swv(xp, n, axis=0), axis=-1)
+
+
+PLANTER_POSTS = [(476, 494), (643, 667), (817, 841)]
+
+
+def remove_grasses(im, orient, posts=False):
+    """The picture's own grasses taken out: the fence filled in along its boards (horizontal
+    boards: along the row; vertical slats: down the column)."""
+    r = im[PY0:PY1, PX0:PX1].copy()
+    axis = 1 if orient == 'h' else 0
+    B = _median1d(r, axis)
+    flag = np.abs(r - B).max(2) > 0.07
+    if posts:
+        for a, b in PLANTER_POSTS:
+            flag[:, a - PX0:b - PX0] = False
+    # Nothing above the grasses (the fence's cap; the slats' ends)
+    flag[:32 if orient == 'h' else 40] = False
+    flag = cv2.dilate(flag.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
+    h, w = flag.shape
+    if orient == 'h':
+        xs = np.arange(w)
+        for y in range(h):
+            f = flag[y]
+            if f.all() or not f.any():
+                continue
+            for c in range(3):
+                r[y, f, c] = np.interp(xs[f], xs[~f], r[y, ~f, c])
+    else:
+        ys = np.arange(h)
+        for x in range(w):
+            f = flag[:, x]
+            if f.all() or not f.any():
+                continue
+            for c in range(3):
+                r[f, x, c] = np.interp(ys[f], ys[~f], r[~f, x, c])
+    if posts:
+        # The grass before a post: the post is the same all the way down, so fill it down its length
+        for x0, x1 in PLANTER_POSTS:
+            sl = r[:, x0 - PX0:x1 - PX0]
+            pf = np.abs(sl - _median1d(sl, 0)).max(2) > 0.07
+            pf[:32] = False
+            ys = np.arange(h)
+            for x in range(sl.shape[1]):
+                f = pf[:, x]
+                if f.any() and not f.all():
+                    for c in range(3):
+                        sl[f, x, c] = np.interp(ys[f], ys[~f], sl[~f, x, c])
+    out = im.copy()
+    out[PY0:PY1, PX0:PX1] = r
+    return out, flag
+
+
+def with_grasses(im, orient, F, a, posts=False):
+    out, _ = remove_grasses(im, orient, posts)
+    r = out[PY0:PY1, PX0:PX1]
+    out[PY0:PY1, PX0:PX1] = r * (1 - a[..., None]) + F * a[..., None]
+    return out
+
+
 def masks(scene_id, pics):
     """Each item's mask: where the pictures differ in that item's colour only."""
     if scene_id == 'fencing-garden':
@@ -409,6 +518,13 @@ def build(scene_id):
         A = shift_onto(im, base)
         print(f'{scene_id} {"+".join(combo)}: shift {A[0, 2]:+.2f} {A[1, 2]:+.2f} px, scale {np.hypot(A[0, 0], A[1, 0]):.4f}')
         pics[combo] = cv2.warpAffine(im, A, (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+    if 'grasses' in cfg:
+        orient, posts = cfg['grasses']
+        ref = load(os.path.join(REFS, 'patio-wall', 'fen-white.jpg'))
+        ref = cv2.warpAffine(ref, shift_onto(ref, base), (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+        F, a = planter_grasses(ref)
+        pics = {combo: im if (scene_id, combo) == ('fencing-patio-wall', ('fen-white',)) else with_grasses(im, orient, F, a, posts) for combo, im in pics.items()}
+        base = pics[shown]
     if 'back' in cfg:
         (item,) = items_ids
         front = masks(scene_id, pics)[item]
