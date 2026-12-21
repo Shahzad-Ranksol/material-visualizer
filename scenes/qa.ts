@@ -61,6 +61,12 @@ export const SCENE_QA: Record<string, ItemQa> = {
   // frame, each without the other; not the planting above, the paving or the gravel in front
   'fencing-garden/boards': { include: [[200, 700], [500, 650], [720, 600], [950, 450], [1150, 350]], exclude: [[300, 250], [600, 1100], [1000, 800], [100, 1050], [700, 1200], [330, 700], [648, 600]] },
   'fencing-garden/posts': { include: [[330, 700], [648, 600], [780, 600], [330, 500]], exclude: [[300, 250], [600, 1100], [1000, 800], [200, 700], [500, 650]] },
+  // The back garden's other designs (npm run fences:garden): the fence, not the garden, path or house
+  'fencing-slat/fence': { include: [[300, 700], [600, 560], [900, 420], [1100, 340]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
+  // The mesh fence's posts only: its black mesh panels are the same in every picture
+  'fencing-mesh/mesh-posts': { include: [[320, 520], [600, 500], [810, 450], [957, 450]], exclude: [[450, 550], [700, 450], [330, 250], [600, 1100], [1000, 800]] },
+  'fencing-trellis/fence': { include: [[250, 700], [700, 460], [1000, 330]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
+  'fencing-rustic/fence': { include: [[300, 700], [800, 420]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },

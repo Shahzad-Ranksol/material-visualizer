@@ -3,7 +3,7 @@ import { AppConfig } from './types';
 // The front garden fence's two runs, either side of the path
 const FENCE = ['left-fence', 'right-fence'];
 
-// Fencing, two scenes. The front garden: the design (the photo's picket, herringbone, wired,
+// Fencing, six scenes. The front garden: the design (the photo's picket, herringbone, wired,
 // geometric slat or diamond lattice), then its colour (Cedar, Black or White; none for the
 // herringbone, which comes in one colourway). The back garden's privacy fence: its posts' colour,
 // then its boards' (only those the client pictured with those posts). Then how much fence, with
@@ -19,8 +19,8 @@ export const FENCING_APP: AppConfig = {
     badges: ['Free site survey', 'No obligation', 'Takes a minute'],
     cta: 'Start designing',
   },
-  sceneIds: ['fencing', 'fencing-garden'],
-  sceneChoice: { title: 'Choose your fence', hint: 'A picket-style fence for the front garden, or a privacy fence for the back.' },
+  sceneIds: ['fencing', 'fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic'],
+  sceneChoice: { title: 'Choose your fence', hint: 'A picket-style fence for the front garden, or one of five designs for the back.' },
   steps: [
     { id: 'design', title: 'Pick your fence', hint: 'Tap a design to see it along the whole boundary.', style: 'fence' },
     // The herringbone comes in one colourway: no colour to choose
@@ -28,6 +28,10 @@ export const FENCING_APP: AppConfig = {
     // The privacy fence: no cedar posts
     { id: 'posts', title: 'Choose your posts', hint: 'The posts and the frame around each panel.', finish: { itemIds: ['posts'], label: 'Posts', exclude: ['fen-cedar'], noun: 'posts' } },
     { id: 'boards', title: 'Choose your boards', hint: 'Horizontal boards between the posts.', finish: { itemIds: ['boards'], label: 'Boards', noun: 'boards' } },
+    // The back garden's other designs: the whole fence in one colour; the mesh fence's posts (its
+    // mesh panels are black in every picture)
+    { id: 'fence-colour', title: 'Choose a colour', hint: 'One colour for the whole fence.', finish: { itemIds: ['fence'], label: 'Colour' } },
+    { id: 'mesh-posts', title: 'Choose your posts', hint: 'Timber posts between black mesh panels.', finish: { itemIds: ['mesh-posts'], label: 'Posts', noun: 'posts' } },
     { id: 'length', title: 'How much fence?', hint: 'Prices include posts, fixings and fitting.', length: true },
   ],
   transition: 'wipe',
@@ -45,7 +49,9 @@ export const FENCING_APP: AppConfig = {
     // geometric slat about $62/ft (custom horizontal and pattern work runs $50–$100); a timber-framed
     // welded wire fence about $22/ft ($15–$30); the diamond lattice, a solid cedar board fence with a
     // cross-braced overlay, about $45/ft ($35–$60); the privacy fence, horizontal boards between
-    // powder-coated posts, about $55/ft ($40–$75). 1000 m at about 12% less per metre. The client may adjust
+    // powder-coated posts, about $55/ft ($40–$75); the back garden's other designs: framed vertical slats
+// about $50/ft ($35–$65), welded mesh panels between timber posts about $28/ft ($20–$40), square
+// trellis panels about $45/ft ($35–$60), rustic round-top poles about $38/ft ($28–$50). 1000 m at about 12% less per metre. The client may adjust
     prices: {
       original: { '100m': 10500, '1000m': 92000 },
       herringbone: { '100m': 24500, '1000m': 215000 },
@@ -53,6 +59,10 @@ export const FENCING_APP: AppConfig = {
       slat: { '100m': 20500, '1000m': 180000 },
       lattice: { '100m': 14800, '1000m': 130000 },
       'fencing-garden': { '100m': 18000, '1000m': 158000 },
+      'fencing-slat': { '100m': 16400, '1000m': 144000 },
+      'fencing-mesh': { '100m': 9200, '1000m': 81000 },
+      'fencing-trellis': { '100m': 14800, '1000m': 130000 },
+      'fencing-rustic': { '100m': 12500, '1000m': 110000 },
     },
   },
 };

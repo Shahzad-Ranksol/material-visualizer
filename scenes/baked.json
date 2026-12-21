@@ -1692,5 +1692,169 @@
         "bakedAt": "2026-12-09T18:36:49.073Z"
       }
     }
+  },
+  "fencing-slat": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-slat/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 18.9793
+                  },
+                  {
+                    "xPct": 95.933,
+                    "yPct": 18.9793
+                  },
+                  {
+                    "xPct": 95.933,
+                    "yPct": 82.7751
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 82.7751
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T08:01:38.364Z"
+      }
+    }
+  },
+  "fencing-mesh": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "mesh-posts": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-mesh/mesh-posts.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 18.8198
+                  },
+                  {
+                    "xPct": 95.6938,
+                    "yPct": 18.8198
+                  },
+                  {
+                    "xPct": 95.6938,
+                    "yPct": 82.8549
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 82.8549
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T08:01:41.039Z"
+      }
+    }
+  },
+  "fencing-trellis": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-trellis/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 18.0223
+                  },
+                  {
+                    "xPct": 95.7735,
+                    "yPct": 18.0223
+                  },
+                  {
+                    "xPct": 95.7735,
+                    "yPct": 82.6954
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 82.6954
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T08:01:43.844Z"
+      }
+    }
+  },
+  "fencing-rustic": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-rustic/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 18.9793
+                  },
+                  {
+                    "xPct": 95.933,
+                    "yPct": 18.9793
+                  },
+                  {
+                    "xPct": 95.933,
+                    "yPct": 82.5359
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 82.5359
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T08:01:46.611Z"
+      }
+    }
   }
 }

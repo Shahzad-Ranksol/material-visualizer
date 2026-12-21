@@ -1,6 +1,7 @@
 import { Outline, PctPoint, Scene, SceneCategory } from './types';
 import photos from './photos.json';
 import garden from './fencingGarden.json';
+import gardenStyles from './fencingStyles.json';
 import { assetUrl } from './assetUrl';
 
 // The five preset scenes and the items a customer can re-finish in each. Coordinates are
@@ -180,6 +181,22 @@ const railStrip = (x0: number, x1: number): Outline => ({ points: [F(x0, RAIL_TO
 const M = px(1600, 1280); // media wall render
 const MEDIA_TV = [M(316, 371), M(863, 371), M(863, 686), M(316, 686)];
 const MEDIA_UNIT = [M(128, 853), M(1028, 853), M(1028, 970), M(128, 970)];
+
+// A scene's pictures with their URLs hashed (scenes/assetUrl.ts)
+const pictured = (p: { items: string[]; shown: Record<string, string>; files: Record<string, string> }) => ({ ...p, files: Object.fromEntries(Object.entries(p.files).map(([key, url]) => [key, assetUrl(url)])) });
+
+// The client's four other fences for the same back garden (their "Style 2"–"Style 5"), each one
+// item pictured whole in Cedar, Espresso, Black and White (npm run fences:garden)
+const gardenFence = (id: keyof typeof gardenStyles, title: string, tagline: string, item: { id: string; label: string }): Scene => ({
+  id,
+  collection: 'fencing',
+  title,
+  tagline,
+  ...files(id),
+  whole: true,
+  pictures: pictured(gardenStyles[id]),
+  items: [{ ...item, kind: 'custom', role: 'fence', recipe: { label: 'fence', anchors: [], polygonOnly: true } }],
+});
 
 const files =(id: SceneCategory) => {
   const entry = photos.find((ph) => ph.id === id);
@@ -662,13 +679,17 @@ export const SCENES: Scene[] = [
     tagline: 'Back garden privacy fence: horizontal boards between posts',
     ...files('fencing-garden'),
     whole: true,
-    pictures: { ...garden, files: Object.fromEntries(Object.entries(garden.files).map(([key, url]) => [key, assetUrl(url)])) },
+    pictures: pictured(garden),
     // Masks from where the client's pictures differ (scripts/fenceGarden.py): hover and scenes/qa.ts
     items: [
       { id: 'posts', label: 'Posts', kind: 'custom', role: 'fence', recipe: { label: 'fence', anchors: [], polygonOnly: true } },
       { id: 'boards', label: 'Boards', kind: 'custom', role: 'fence', recipe: { label: 'fence', anchors: [], polygonOnly: true } },
     ],
   },
+  gardenFence('fencing-slat', 'Vertical slat fence', 'Back garden fence: framed panels of close vertical slats', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-mesh', 'Mesh panel fence', 'Back garden fence: black mesh panels between square timber posts', { id: 'mesh-posts', label: 'Posts' }),
+  gardenFence('fencing-trellis', 'Square trellis fence', 'Back garden fence: open square trellis panels between posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-rustic', 'Rustic pole fence', 'Back garden fence: round-topped timber poles at staggered heights', { id: 'fence', label: 'Fence' }),
   {
     id: 'media-wall',
     title: 'Media Wall',
