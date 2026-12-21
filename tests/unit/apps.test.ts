@@ -78,7 +78,7 @@ describe('apps', () => {
 
   it("the back garden's other designs ask one colour each, in the four the client pictured, each priced", () => {
     const ALL = ['fen-black', 'fen-cedar', 'fen-espresso', 'fen-white'];
-    for (const [id, step] of [['fencing-slat', 'fence-colour'], ['fencing-mesh', 'mesh-posts'], ['fencing-trellis', 'fence-colour'], ['fencing-rustic', 'fence-colour']]) {
+    for (const [id, step] of [['fencing-slat', 'fence-colour'], ['fencing-mesh', 'mesh-posts'], ['fencing-trellis', 'fence-colour'], ['fencing-rustic', 'fence-colour'], ['fencing-patio', 'fence-colour']]) {
       const scene = sceneOf(id);
       expect(APPS.fencing.sceneIds).toContain(id);
       const ws = wizardSteps(APPS.fencing, scene, (i) => !!BAKED[scene.id]?.items[i], APPS.fencing.sceneIds.length);

@@ -5,7 +5,7 @@ import type { ColourRange, KeepColour } from './recipeMask';
 // render) whose items were cut out once, offline, in /dev/scenes and saved as masks + planes
 // ("baked"), so the studio renders them instantly with no model in the browser.
 
-export type SceneCategory = 'kitchen' | 'kitchen-modern' | 'kitchen-galley' | 'fencing' | 'fencing-garden' | 'fencing-slat' | 'fencing-mesh' | 'fencing-trellis' | 'fencing-rustic' | 'media-wall' | 'cabinet' | 'wardrobe' | 'bathroom';
+export type SceneCategory = 'kitchen' | 'kitchen-modern' | 'kitchen-galley' | 'fencing' | 'fencing-garden' | 'fencing-slat' | 'fencing-mesh' | 'fencing-trellis' | 'fencing-rustic' | 'fencing-patio' | 'media-wall' | 'cabinet' | 'wardrobe' | 'bathroom';
 
 // What an item physically is — which materials make sense on it
 export type SurfaceRole = 'front' | 'worktop' | 'splashback' | 'panel' | 'fence' | 'wall' | 'floor' | 'vanity' | 'tile';

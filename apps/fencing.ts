@@ -3,7 +3,7 @@ import { AppConfig } from './types';
 // The front garden fence's two runs, either side of the path
 const FENCE = ['left-fence', 'right-fence'];
 
-// Fencing, six scenes. The front garden: the design (the photo's picket, herringbone, wired,
+// Fencing, seven scenes. The front garden: the design (the photo's picket, herringbone, wired,
 // geometric slat or diamond lattice), then its colour (Cedar, Black or White; none for the
 // herringbone, which comes in one colourway). The back garden's privacy fence: its posts' colour,
 // then its boards' (only those the client pictured with those posts). Then how much fence, with
@@ -19,8 +19,8 @@ export const FENCING_APP: AppConfig = {
     badges: ['Free site survey', 'No obligation', 'Takes a minute'],
     cta: 'Start designing',
   },
-  sceneIds: ['fencing', 'fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic'],
-  sceneChoice: { title: 'Choose your fence', hint: 'A picket-style fence for the front garden, or one of five designs for the back.' },
+  sceneIds: ['fencing', 'fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic', 'fencing-patio'],
+  sceneChoice: { title: 'Choose your fence', hint: 'A picket-style fence for the front garden, or one of six designs for the back.' },
   steps: [
     { id: 'design', title: 'Pick your fence', hint: 'Tap a design to see it along the whole boundary.', style: 'fence' },
     // The herringbone comes in one colourway: no colour to choose
@@ -51,7 +51,8 @@ export const FENCING_APP: AppConfig = {
     // cross-braced overlay, about $45/ft ($35–$60); the privacy fence, horizontal boards between
     // powder-coated posts, about $55/ft ($40–$75); the back garden's other designs: framed vertical slats
 // about $50/ft ($35–$65), welded mesh panels between timber posts about $28/ft ($20–$40), square
-// trellis panels about $45/ft ($35–$60), rustic round-top poles about $38/ft ($28–$50). 1000 m at about 12% less per metre. The client may adjust
+// trellis panels about $45/ft ($35–$60), rustic round-top poles about $38/ft ($28–$50); the patio's spaced horizontal cedar screen about $60/ft
+// ($45–$80). 1000 m at about 12% less per metre. The client may adjust
     prices: {
       original: { '100m': 10500, '1000m': 92000 },
       herringbone: { '100m': 24500, '1000m': 215000 },
@@ -63,6 +64,7 @@ export const FENCING_APP: AppConfig = {
       'fencing-mesh': { '100m': 9200, '1000m': 81000 },
       'fencing-trellis': { '100m': 14800, '1000m': 130000 },
       'fencing-rustic': { '100m': 12500, '1000m': 110000 },
+      'fencing-patio': { '100m': 19700, '1000m': 173000 },
     },
   },
 };
