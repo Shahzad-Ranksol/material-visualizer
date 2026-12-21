@@ -1871,19 +1871,19 @@
                 "corners": [
                   {
                     "xPct": 0,
-                    "yPct": 22.488
+                    "yPct": 22.5678
                   },
                   {
-                    "xPct": 79.7448,
-                    "yPct": 22.488
+                    "xPct": 80.7815,
+                    "yPct": 22.5678
                   },
                   {
-                    "xPct": 79.7448,
-                    "yPct": 65.5502
+                    "xPct": 80.7815,
+                    "yPct": 65.4705
                   },
                   {
                     "xPct": 0,
-                    "yPct": 65.5502
+                    "yPct": 65.4705
                   }
                 ],
                 "heightMm": 1800
@@ -1894,7 +1894,417 @@
         "occluder": null,
         "confidence": 1,
         "edited": false,
-        "bakedAt": "2026-12-21T08:46:20.409Z"
+        "bakedAt": "2026-12-21T17:21:55.191Z"
+      }
+    }
+  },
+  "fencing-patio-vertical": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-patio-vertical/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 22.3285
+                  },
+                  {
+                    "xPct": 80.7018,
+                    "yPct": 22.3285
+                  },
+                  {
+                    "xPct": 80.7018,
+                    "yPct": 78.5486
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 78.5486
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:21:57.789Z"
+      }
+    }
+  },
+  "fencing-patio-wall": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-patio-wall/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 23.2057
+                  },
+                  {
+                    "xPct": 80.7815,
+                    "yPct": 23.2057
+                  },
+                  {
+                    "xPct": 80.7815,
+                    "yPct": 78.7879
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 78.7879
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:00.499Z"
+      }
+    }
+  },
+  "fencing-patio-louvre": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-patio-louvre/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 22.0096
+                  },
+                  {
+                    "xPct": 80.7815,
+                    "yPct": 22.0096
+                  },
+                  {
+                    "xPct": 80.7815,
+                    "yPct": 77.3525
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 77.3525
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:03.345Z"
+      }
+    }
+  },
+  "fencing-farm-board": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-board/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 45.2951
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 45.2951
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 66.6667
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 66.6667
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:09.450Z"
+      }
+    }
+  },
+  "fencing-farm-rail": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-rail/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 46.1722
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 46.1722
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 66.5869
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 66.5869
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:13.089Z"
+      }
+    }
+  },
+  "fencing-farm-cross": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-cross/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 45.614
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 45.614
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 67.6236
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 67.6236
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:14.988Z"
+      }
+    }
+  },
+  "fencing-farm-vinyl": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-vinyl/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 46.0925
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 46.0925
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 64.3541
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 64.3541
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:16.832Z"
+      }
+    }
+  },
+  "fencing-farm-split": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-split/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 46.0128
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 46.0128
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 65.949
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 65.949
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:18.653Z"
+      }
+    }
+  },
+  "fencing-farm-four": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-four/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 45.4545
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 45.4545
+                  },
+                  {
+                    "xPct": 99.9203,
+                    "yPct": 66.5869
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 66.5869
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:20.409Z"
+      }
+    }
+  },
+  "fencing-farm-wire": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "wire-posts": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-farm-wire/wire-posts.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 5.7416,
+                    "yPct": 45.8533
+                  },
+                  {
+                    "xPct": 98.3254,
+                    "yPct": 45.8533
+                  },
+                  {
+                    "xPct": 98.3254,
+                    "yPct": 72.2488
+                  },
+                  {
+                    "xPct": 5.7416,
+                    "yPct": 72.2488
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T17:22:34.599Z"
       }
     }
   }

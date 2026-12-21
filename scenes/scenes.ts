@@ -690,8 +690,20 @@ export const SCENES: Scene[] = [
   gardenFence('fencing-mesh', 'Mesh panel fence', 'Back garden fence: black mesh panels between square timber posts', { id: 'mesh-posts', label: 'Posts' }),
   gardenFence('fencing-trellis', 'Square fence', 'Back garden fence: open square trellis panels between posts', { id: 'fence', label: 'Fence' }),
   gardenFence('fencing-rustic', 'Rustic pole fence', 'Back garden fence: round-topped timber poles at staggered heights', { id: 'fence', label: 'Fence' }),
-  // The client sent this one in Cedar only: its other colours are made from it (make_colour)
-  gardenFence('fencing-patio', 'Patio screen fence', 'Patio fence: spaced horizontal boards between dark capped posts', { id: 'fence', label: 'Fence' }),
+  // The patio fence's four designs (the client's Render-4), each pictured in all four colours
+  gardenFence('fencing-patio', 'Horizontal screen', 'Patio fence: spaced horizontal boards between dark capped posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-patio-vertical', 'Vertical slat screen', 'Patio fence: tall vertical slats, close set', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-patio-wall', 'Solid board wall', 'Patio fence: a solid wall of horizontal boards under a cap', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-patio-louvre', 'Louvre screen', 'Patio fence: fine horizontal louvres between slim posts', { id: 'fence', label: 'Fence' }),
+  // The farm fence's seven designs (the client's Render 3), each sent in one colour: the others made
+  // from it (make_farm). The wire fence's colour is its posts'
+  gardenFence('fencing-farm-board', 'Board-on-board fence', 'Farm fence: tall solid boards between posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-farm-wire', 'Wire fence', 'Farm fence: woven wire between round timber posts', { id: 'wire-posts', label: 'Posts' }),
+  gardenFence('fencing-farm-rail', 'Two-rail fence', 'Farm fence: two sawn rails between square posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-farm-cross', 'Crossbuck fence', 'Farm fence: X-braced panels between posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-farm-vinyl', 'Three-rail fence', 'Farm fence: three smooth rails between capped posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-farm-split', 'Split rail fence', 'Farm fence: rough split rails through round posts', { id: 'fence', label: 'Fence' }),
+  gardenFence('fencing-farm-four', 'Four-rail fence', 'Farm fence: four sawn rails between square posts', { id: 'fence', label: 'Fence' }),
   {
     id: 'media-wall',
     title: 'Media Wall',

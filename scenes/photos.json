@@ -60,6 +60,66 @@
     "credit": "Client render"
   },
   {
+    "id": "fencing-patio-vertical",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-patio-wall",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-patio-louvre",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-board",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-wire",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-rail",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-cross",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-vinyl",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-split",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "fencing-farm-four",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
     "id": "media-wall",
     "url": "https://images.unsplash.com/photo-1667510436110-79d3dabc2008?w=1600&q=85&fm=jpg&fit=max",
     "source": "unsplash",

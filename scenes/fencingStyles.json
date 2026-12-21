@@ -64,9 +64,149 @@
     },
     "files": {
       "fen-cedar": "/scenes/fencing-patio/photo.jpg",
-      "fen-espresso": "/scenes/fencing-patio/pictures/fen-espresso.jpg",
       "fen-black": "/scenes/fencing-patio/pictures/fen-black.jpg",
+      "fen-espresso": "/scenes/fencing-patio/pictures/fen-espresso.jpg",
       "fen-white": "/scenes/fencing-patio/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-patio-vertical": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-patio-vertical/photo.jpg",
+      "fen-black": "/scenes/fencing-patio-vertical/pictures/fen-black.jpg",
+      "fen-espresso": "/scenes/fencing-patio-vertical/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-patio-vertical/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-patio-wall": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-patio-wall/photo.jpg",
+      "fen-black": "/scenes/fencing-patio-wall/pictures/fen-black.jpg",
+      "fen-espresso": "/scenes/fencing-patio-wall/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-patio-wall/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-patio-louvre": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-patio-louvre/photo.jpg",
+      "fen-black": "/scenes/fencing-patio-louvre/pictures/fen-black.jpg",
+      "fen-espresso": "/scenes/fencing-patio-louvre/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-patio-louvre/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-farm-board": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-farm-board/photo.jpg",
+      "fen-espresso": "/scenes/fencing-farm-board/pictures/fen-espresso.jpg",
+      "fen-black": "/scenes/fencing-farm-board/pictures/fen-black.jpg",
+      "fen-white": "/scenes/fencing-farm-board/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-farm-wire": {
+    "items": [
+      "wire-posts"
+    ],
+    "shown": {
+      "wire-posts": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-farm-wire/photo.jpg",
+      "fen-espresso": "/scenes/fencing-farm-wire/pictures/fen-espresso.jpg",
+      "fen-black": "/scenes/fencing-farm-wire/pictures/fen-black.jpg",
+      "fen-white": "/scenes/fencing-farm-wire/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-farm-rail": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-farm-rail/photo.jpg",
+      "fen-espresso": "/scenes/fencing-farm-rail/pictures/fen-espresso.jpg",
+      "fen-black": "/scenes/fencing-farm-rail/pictures/fen-black.jpg",
+      "fen-white": "/scenes/fencing-farm-rail/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-farm-cross": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-black"
+    },
+    "files": {
+      "fen-black": "/scenes/fencing-farm-cross/photo.jpg",
+      "fen-cedar": "/scenes/fencing-farm-cross/pictures/fen-cedar.jpg",
+      "fen-espresso": "/scenes/fencing-farm-cross/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-farm-cross/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-farm-vinyl": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-white"
+    },
+    "files": {
+      "fen-white": "/scenes/fencing-farm-vinyl/photo.jpg",
+      "fen-cedar": "/scenes/fencing-farm-vinyl/pictures/fen-cedar.jpg",
+      "fen-espresso": "/scenes/fencing-farm-vinyl/pictures/fen-espresso.jpg",
+      "fen-black": "/scenes/fencing-farm-vinyl/pictures/fen-black.jpg"
+    }
+  },
+  "fencing-farm-split": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-farm-split/photo.jpg",
+      "fen-espresso": "/scenes/fencing-farm-split/pictures/fen-espresso.jpg",
+      "fen-black": "/scenes/fencing-farm-split/pictures/fen-black.jpg",
+      "fen-white": "/scenes/fencing-farm-split/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-farm-four": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-espresso"
+    },
+    "files": {
+      "fen-espresso": "/scenes/fencing-farm-four/photo.jpg",
+      "fen-cedar": "/scenes/fencing-farm-four/pictures/fen-cedar.jpg",
+      "fen-black": "/scenes/fencing-farm-four/pictures/fen-black.jpg",
+      "fen-white": "/scenes/fencing-farm-four/pictures/fen-white.jpg"
     }
   }
 }

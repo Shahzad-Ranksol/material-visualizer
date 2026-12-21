@@ -295,16 +295,16 @@ test.describe('fencing', () => {
     expect(requests.filter((u) => u.includes('/models/') || u.includes('generativelanguage.googleapis.com') || u.includes('api.openai.com'))).toEqual([]);
   });
 
-  test("the privacy fence: its six designs, then posts and boards, each look the client's own picture; priced", async ({ page }) => {
+  test("the privacy fence: its five designs, then posts and boards, each look the client's own picture; priced", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto(`${FENCING}/`);
-    // Two fences on the front page: the front garden's and the privacy fence
-    await expect(page.locator('[data-testid^=layout-]')).toHaveCount(2);
+    // The fence's style on the front page: the front garden's, a privacy, a patio or a farm fence
+    await expect(page.locator('[data-testid^=layout-]')).toHaveCount(4);
     await page.getByTestId('layout-fencing-garden').click();
     await page.getByTestId('start').click();
     // Its designs, next: each another fence in the back garden, priced as its own
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pick your fence');
-    await expect(page.locator('[data-testid=scene-choice]')).toHaveCount(6);
+    await expect(page.locator('[data-testid=scene-choice]')).toHaveCount(5);
     await page.locator('[data-testid=scene-choice][data-scene=fencing-mesh]').click();
     await expect(page.getByTestId('price-chip')).toContainText('Mesh panel fence');
     await page.locator('[data-testid=scene-choice][data-scene=fencing-garden]').click();
@@ -348,5 +348,21 @@ test.describe('fencing', () => {
     expect(decodeURIComponent((await page.getByTestId('quote').getAttribute('href'))!)).toContain('(Privacy fence)');
     await page.reload();
     await expect(page.getByTestId('look-image')).toHaveAttribute('src', /fen-black\+fen-black/, { timeout: 60_000 });
+  });
+
+  test('the farm fence: its seven designs, then the colour, each look a picture', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.goto(`${FENCING}/`);
+    await page.getByTestId('layout-fencing-farm-board').click();
+    await page.getByTestId('start').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pick your fence');
+    await expect(page.locator('[data-testid=scene-choice]')).toHaveCount(7);
+    await page.locator('[data-testid=scene-choice][data-scene=fencing-farm-cross]').click();
+    await expect(page.getByTestId('price-chip')).toContainText('Crossbuck fence');
+    await page.getByTestId('next').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a colour');
+    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(4);
+    await page.locator('[data-testid=finish-chip]').first().click();
+    await expect(page.getByTestId('look-image')).toHaveAttribute('src', /fencing-farm-cross\/pictures\//, { timeout: 60_000 });
   });
 });

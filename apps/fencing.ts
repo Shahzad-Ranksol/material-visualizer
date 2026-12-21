@@ -1,9 +1,15 @@
 import { AppConfig } from './types';
+import type { SceneCategory } from '../scenes/types';
 
 // The front garden fence's two runs, either side of the path
 const FENCE = ['left-fence', 'right-fence'];
 
-// Fencing, seven scenes. The front garden: the design (the photo's picket, herringbone, wired,
+// The three groups of back-garden scenes, each design its own scene
+const PRIVACY: SceneCategory[] = ['fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic'];
+const PATIO: SceneCategory[] = ['fencing-patio', 'fencing-patio-vertical', 'fencing-patio-wall', 'fencing-patio-louvre'];
+const FARM: SceneCategory[] = ['fencing-farm-board', 'fencing-farm-wire', 'fencing-farm-rail', 'fencing-farm-cross', 'fencing-farm-vinyl', 'fencing-farm-split', 'fencing-farm-four'];
+
+// Fencing, seventeen scenes. The front garden: the design (the photo's picket, herringbone, wired,
 // geometric slat or diamond lattice), then its colour (Cedar, Black or White; none for the
 // herringbone, which comes in one colourway). The back garden's privacy fence: its posts' colour,
 // then its boards' (only those the client pictured with those posts). Then how much fence, with
@@ -19,18 +25,36 @@ export const FENCING_APP: AppConfig = {
     badges: ['Free site survey', 'No obligation', 'Takes a minute'],
     cta: 'Start designing',
   },
-  sceneIds: ['fencing', 'fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic', 'fencing-patio'],
-  // The front page offers two: the front garden's picket, or a privacy fence for the back, whose
-  // six designs (each its own scene, pictured by the client) are picked in the next step
+  sceneIds: [
+    'fencing',
+    ...PRIVACY,
+    ...PATIO,
+    ...FARM,
+  ],
+  // The front page offers the fence's style: the front garden's picket, or a privacy, patio or farm
+  // fence, whose designs (each its own scene, pictured by the client) are picked in the next step,
+  // then the colour
   sceneChoice: {
     title: 'Choose your fence',
-    hint: 'A picket-style fence for the front garden, or a privacy fence for the back.',
+    hint: 'A picket fence for the front garden, a privacy fence for the back, a patio screen or a farm fence.',
     groups: [
       {
         id: 'privacy',
         title: 'Privacy fence',
-        sceneIds: ['fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic', 'fencing-patio'],
-        step: { id: 'fence-style', title: 'Pick your fence', hint: 'Six privacy fences for the back garden. Tap one to see it.' },
+        sceneIds: PRIVACY,
+        step: { id: 'fence-style', title: 'Pick your fence', hint: 'Five privacy fences for the back garden. Tap one to see it.' },
+      },
+      {
+        id: 'patio',
+        title: 'Patio fence',
+        sceneIds: PATIO,
+        step: { id: 'fence-style', title: 'Pick your fence', hint: 'Four screens around a patio. Tap one to see it.' },
+      },
+      {
+        id: 'farm',
+        title: 'Farm fence',
+        sceneIds: FARM,
+        step: { id: 'fence-style', title: 'Pick your fence', hint: 'Seven fences for fields and paddocks. Tap one to see it.' },
       },
     ],
   },
@@ -45,6 +69,7 @@ export const FENCING_APP: AppConfig = {
     // mesh panels are black in every picture)
     { id: 'fence-colour', title: 'Choose a colour', hint: 'One colour for the whole fence.', finish: { itemIds: ['fence'], label: 'Colour' } },
     { id: 'mesh-posts', title: 'Choose your posts', hint: 'Timber posts between black mesh panels.', finish: { itemIds: ['mesh-posts'], label: 'Posts', noun: 'posts' } },
+    { id: 'wire-posts', title: 'Choose your posts', hint: 'Round timber posts; the woven wire stays galvanised.', finish: { itemIds: ['wire-posts'], label: 'Posts', noun: 'posts' } },
     { id: 'length', title: 'How much fence?', hint: 'Prices include posts, fixings and fitting.', length: true },
   ],
   transition: 'wipe',
@@ -65,7 +90,11 @@ export const FENCING_APP: AppConfig = {
     // powder-coated posts, about $55/ft ($40–$75); the back garden's other designs: framed vertical slats
 // about $50/ft ($35–$65), welded mesh panels between timber posts about $28/ft ($20–$40), square
 // trellis panels about $45/ft ($35–$60), rustic round-top poles about $38/ft ($28–$50); the patio's spaced horizontal cedar screen about $60/ft
-// ($45–$80). 1000 m at about 12% less per metre. The client may adjust
+// ($45–$80), a close vertical slat screen about $58/ft, a solid capped board wall about $65/ft, an
+// aluminium louvre screen about $70/ft; farm fences: board-on-board about $35/ft, woven wire on
+// round posts about $12/ft, two-rail about $16/ft, crossbuck about $28/ft, three-rail vinyl about
+// $24/ft, split rail about $15/ft, four-rail about $20/ft. 1000 m at about 12% less per metre. The
+// client may adjust
     prices: {
       original: { '100m': 10500, '1000m': 92000 },
       herringbone: { '100m': 24500, '1000m': 215000 },
@@ -78,6 +107,16 @@ export const FENCING_APP: AppConfig = {
       'fencing-trellis': { '100m': 14800, '1000m': 130000 },
       'fencing-rustic': { '100m': 12500, '1000m': 110000 },
       'fencing-patio': { '100m': 19700, '1000m': 173000 },
+      'fencing-patio-vertical': { '100m': 19000, '1000m': 167000 },
+      'fencing-patio-wall': { '100m': 21300, '1000m': 187000 },
+      'fencing-patio-louvre': { '100m': 23000, '1000m': 202000 },
+      'fencing-farm-board': { '100m': 11500, '1000m': 101000 },
+      'fencing-farm-wire': { '100m': 3900, '1000m': 34500 },
+      'fencing-farm-rail': { '100m': 5200, '1000m': 46000 },
+      'fencing-farm-cross': { '100m': 9200, '1000m': 81000 },
+      'fencing-farm-vinyl': { '100m': 7900, '1000m': 69500 },
+      'fencing-farm-split': { '100m': 4900, '1000m': 43000 },
+      'fencing-farm-four': { '100m': 6600, '1000m': 58000 },
     },
   },
 };
