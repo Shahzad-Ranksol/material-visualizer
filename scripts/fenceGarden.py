@@ -214,51 +214,72 @@ def poly_mask(polys, h, w):
 
 
 def make_colour(im, colour):
-    """The patio screen in another of the client's colours: each pixel of its boards, posts and caps
-    the colour at the brightness the cedar has there (grain, gaps and light kept); everything else,
-    the grasses before it included, the client's own pixels."""
+    """The patio screen in another of the client's colours. Each run's boards (gaps included) the
+    colour at the brightness the cedar has there relative to that run's lit boards (the left run is
+    a paler wood than the back one, not more light), the back run's lamp glow kept; the dry grass
+    before the back run laid back over it; posts and caps the colour with their own light, softened
+    (their copper and lit faces would otherwise read as a pale cap). Everything else the client's
+    own pixels."""
     h, w = im.shape[:2]
     c = hsv(im)
     H, S, V = c[..., 0] * 2, c[..., 1] / 255, c[..., 2] / 255
-    lum = im.mean(2)
-    # Cedar boards and the dark board edges between them, not the trees seen through the gaps nor
-    # the grey bench; on the back run the grasses before it (much darker than the boards) stay
-    boards = poly_mask(PATIO_BOARDS, h, w) & (H <= 45) & (S > 0.22) & (V > 0.06)
-    back = poly_mask(PATIO_BOARDS[1:], h, w)
-    local = cv2.GaussianBlur(np.where(boards, lum, 0).astype(np.float32), (0, 0), 8) / np.maximum(cv2.GaussianBlur(boards.astype(np.float32), (0, 0), 8), 1e-3)
-    boards &= ~(back & (lum < 0.55 * local))
-    caps = poly_mask(PATIO_CAPS, h, w)
-    posts = poly_mask(PATIO_POSTS, h, w) & ~((H > 60) & (H < 170) & (S > 0.25))
-    # The back run's posts stand behind tall dry grass: drawn afresh below, the grass over them
-    posts &= ~back
+    target = np.array(CLIENT_COLOUR[colour])
+    runs = [poly_mask([p], h, w) for p in PATIO_BOARDS]
+    back = runs[1]
+    # Boards and the dark gaps between them, not the trees through the gaps nor the grey bench
+    boards = poly_mask(PATIO_BOARDS, h, w) & (H <= 45) & (S > 0.22) & (V > 0.04)
     ratio = np.zeros((h, w), np.float32)
-    ratio[boards] = lum[boards] / CLIENT_CEDAR_LUM
-    board_light = np.median(ratio[boards])
-    # The posts and caps are painted dark and copper: their own variation, at the boards' light
-    for part in (posts, caps):
-        ratio[part] = lum[part] / np.median(lum[part]) * board_light
-    fence = boards | posts | caps
-    # The back run's light keeps its colour where it differs from the run's own average (the house
-    # lamp's warm glow at its right end), half strength; elsewhere the evening light
-    bb = boards & back
+    for run in runs:
+        b = boards & run
+        lit = np.median(V[b & (V > np.percentile(V[b], 40))])
+        ratio[b] = V[b] / lit
+    # The light's colour: the evening's, and on the back run where it differs from the run's own
+    # average (the house lamp's glow at its right end), half strength
+    bb = boards & back & (S > 0.5) & (V > 0.35)
     wsum = cv2.GaussianBlur(bb.astype(np.float32), (0, 0), 14)[..., None]
     local_rgb = cv2.GaussianBlur(np.where(bb[..., None], im, 0).astype(np.float32), (0, 0), 14) / np.maximum(wsum, 1e-3)
     rel = local_rgb / np.median(im[bb], 0)
     rel = rel / np.maximum(rel.mean(2, keepdims=True), 1e-3)
-    tint = np.where((back[..., None]) & (wsum > 0.05), EVENING * np.clip(rel, 0.8, 1.25) ** 0.5, EVENING)
-    new = np.clip(np.array(CLIENT_COLOUR[colour])[None, None, :] * tint * ratio[..., None], 0, 1)
-    a = soft(fence)
+    tint = np.where(back[..., None] & (wsum > 0.05), EVENING * np.clip(rel, 0.8, 1.25) ** 0.5, EVENING)
+
+    # Posts and caps: their own light around their median, softened, at the boards' light
+    # The caps: their copper and dark faces inside the traced shape, not the trees behind its edge;
+    # their faces keep most of their light against the lit bevel (the shaded face stays darker)
+    caps = poly_mask(PATIO_CAPS, h, w) & ((H <= 40) | (H >= 340)) & (S > 0.3) & (V > 0.04)
+    caps = cv2.morphologyEx(caps.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)).astype(bool) & poly_mask(PATIO_CAPS, h, w)
+    posts = poly_mask(PATIO_POSTS, h, w) & ~((H > 60) & (H < 170) & (S > 0.25)) & ~back
+    ratio[posts] = np.clip((V[posts] / np.median(V[posts])) ** 0.5, 0.55, 1.35)
+    ratio[caps] = np.clip((V[caps] / np.percentile(V[caps], 92)) ** 0.8, 0.25, 1.05)
+    fence = boards | posts | caps
+    new = np.clip(target[None, None, :] * tint * ratio[..., None], 0, 1)
+
+    # The dry grass before the back run: olive and greyer than the saturated boards and gaps, and
+    # darker than the boards; its share of each pixel stays the client's
+    board_v = cv2.GaussianBlur(np.where(bb, V, 0).astype(np.float32), (0, 0), 6) / np.maximum(cv2.GaussianBlur(bb.astype(np.float32), (0, 0), 6), 1e-3)
+    greyer = np.clip((0.66 - S) / 0.16, 0, 1)
+    darker = np.clip((0.9 * board_v - V) / (0.35 * np.maximum(board_v, 1e-3)), 0, 1)
+    yy = np.mgrid[0:h, 0:w][0]
+    grass = np.where(back & (yy > 460), np.clip(greyer * darker * 1.6, 0, 1), 0).astype(np.float32)
+    grass = cv2.GaussianBlur(grass, (0, 0), 0.6)[..., None]
+    a = soft(fence) * (1 - grass)
     out = np.clip(im * (1 - a) + new * a, 0, 1)
-    back_light = np.median(ratio[boards & back])
+
+    # The back run's posts stand behind tall dry grass: drawn afresh, the grass laid over them
+    lum = im.mean(2)
     for (x0, y0), _, (x1, y1), _ in PATIO_POSTS[-2:]:
         sub = lum[y0:y1, x0:x1]
-        # The bare post's level per column (its darkest pixels: its side shading kept) and the
-        # grass's: a pixel's grass share is how far it stands above the post towards the grass
         bare = np.percentile(sub, 12, axis=0)[None, :]
-        grass = np.percentile(sub, 97)
-        alpha = np.clip((sub - bare) / max(grass - float(bare.mean()), 1e-3) * 1.3, 0, 1)[..., None]
-        profile = np.clip(bare / np.median(bare), 0.7, 1.2)[..., None]
-        post = np.array(CLIENT_COLOUR[colour])[None, None, :] * tint[y0:y1, x0:x1] * back_light * profile
+        top = np.percentile(sub, 97)
+        alpha = np.clip((sub - bare) / max(top - float(bare.mean()), 1e-3) * 1.3, 0, 1)[..., None]
+        profile = np.clip((bare / np.median(bare)) ** 0.5, 0.75, 1.15)[..., None]
+        # As bright as the boards either side of it
+        near = boards & back
+        near[:, :max(x0 - 30, 0)] = False
+        near[:, x1 + 30:] = False
+        near[:y0] = False
+        near[y1:] = False
+        side = np.median(ratio[near & (ratio > np.percentile(ratio[near], 30))])
+        post = target[None, None, :] * tint[y0:y1, x0:x1] * side * 0.92 * profile
         out[y0:y1, x0:x1] = np.clip(im[y0:y1, x0:x1] * alpha + post * (1 - alpha), 0, 1)
     return out
 
