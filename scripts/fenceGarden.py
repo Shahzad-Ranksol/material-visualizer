@@ -41,12 +41,19 @@ REFS = os.path.join(ROOT, 'tests/fixtures/garden-refs')
 # Espresso). `shown` is the scene's photo: the picture the client marked as the main one.
 SCENES = {
     'fencing-garden': {'refs': REFS, 'items': ('posts', 'boards'), 'shown': ('fen-espresso', 'fen-cedar'), 'index': 'scenes/fencingGarden.json'},
-    'fencing-slat': {'refs': os.path.join(REFS, 'slat'), 'items': ('fence',), 'shown': ('fen-white',)},
+    'fencing-slat': {'refs': os.path.join(REFS, 'slat'), 'items': ('fence',), 'shown': ('fen-white',), 'back': 'slats'},
     'fencing-mesh': {'refs': os.path.join(REFS, 'mesh'), 'items': ('mesh-posts',), 'shown': ('fen-black',)},
-    'fencing-trellis': {'refs': os.path.join(REFS, 'trellis'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    'fencing-trellis': {'refs': os.path.join(REFS, 'trellis'), 'items': ('fence',), 'shown': ('fen-cedar',), 'back': 'recolour'},
     'fencing-rustic': {'refs': os.path.join(REFS, 'rustic'), 'items': ('fence',), 'shown': ('fen-cedar',)},
 }
 STYLES_INDEX = 'scenes/fencingStyles.json'
+
+# The back run of fence across the garden, by the house (photo px), which the client's pictures
+# left as it was: in every Vertical slat picture still the old horizontal cedar boards with black
+# posts, in the Square trellis's Black one the trellis still in cedar. Fixed here (fix_back) so
+# the whole fence is the chosen design in the chosen colour; the front run (the item's mask) and
+# the plants before the back run stay the client's pixels.
+BACK = {'x': (846, 1198), 'y': (234, 346), 'top': 244, 'posts': (858, 965, 1060)}
 
 
 def load(path):
@@ -91,6 +98,85 @@ def clean(mask, close=9, min_area=400):
     return keep[lab]
 
 
+def hsv(im):
+    return cv2.cvtColor((np.clip(im, 0, 1) * 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+
+
+def front_colour(im, front):
+    """The front run's own colour where it is as far off as the back run (its right end)."""
+    x0, y0 = 1100, 250
+    region = front[y0:340, x0:1198]
+    px = im[y0:340, x0:1198][region]
+    lum = px.mean(1)
+    return np.median(px[(lum > np.percentile(lum, 35)) & (lum < np.percentile(lum, 90))], 0)
+
+
+def back_shading(im, wood):
+    """The old back run's light, smoothed (sun to the right, shade under the trees), around 1."""
+    lum = im.mean(2)
+    w = cv2.GaussianBlur(wood.astype(np.float32), (0, 0), 6)
+    l = cv2.GaussianBlur(lum * wood, (0, 0), 6) / np.maximum(w, 1e-3)
+    return np.clip(l / np.median(lum[wood]), 0.75, 1.25)
+
+
+def soft(mask):
+    return cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 0.6)[..., None]
+
+
+def fix_back(kind, combo, im, front):
+    """The back run in the scene's design and this picture's colour (see BACK)."""
+    (x0, x1), (y0, y1) = BACK['x'], BACK['y']
+    h, w = im.shape[:2]
+    box = np.zeros((h, w), bool)
+    box[y0 - (kind == 'recolour') * 14:y1, x0:x1] = True  # the trellis's post tops stand higher
+    # The front run stays the client's pixels; for the trellis the back run is part of the item's
+    # mask (it differs between colours there), and the front run is black, not cedar, anyway
+    keep = box if kind == 'recolour' else box & ~front
+    c = hsv(im)
+    H, S, V = c[..., 0] * 2, c[..., 1] / 255, c[..., 2] / 255
+    yy, xx = np.mgrid[0:h, 0:w]
+    # Cedar wood: orange-brown, not the yellow-green leaves before it, not the maple above the run
+    wood = keep & (H >= 8) & (H <= 36) & (S > 0.28) & (V > 0.18) & (yy >= BACK['top'] - (kind == 'recolour') * 22)
+    if kind == 'recolour':
+        # The trellis's lit post tops and top edge: paler and yellower cedar
+        wood |= keep & (H >= 8) & (H <= 42) & (S > 0.2) & (V > 0.3) & (yy >= 222) & (yy < 300)
+    target = front_colour(im, front)
+    if kind == 'recolour':
+        if combo[0] == 'fen-cedar' or combo[0] == 'fen-espresso' or combo[0] == 'fen-white':
+            return im  # drawn in its colour already
+        lum = im.mean(2)
+        # The trellis's bars are a pixel or two wide: closed, never opened
+        m = cv2.morphologyEx(wood.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)).astype(bool) & keep
+        new = target[None, None, :] * (lum / np.median(lum[m]))[..., None]
+        a = soft(m)
+        return np.clip(im * (1 - a) + np.clip(new, 0, 1) * a, 0, 1)
+    # Vertical slats: the old boards and posts become a top rail, posts with caps, slats below
+    post_px = np.zeros((h, w), bool)
+    for px in BACK['posts']:
+        post_px |= keep & (np.abs(xx - px) <= 4) & (yy >= BACK['top'] - 7) & ((V < 0.32) & (S < 0.5) | (S < 0.15) & (V > 0.5) & (yy < BACK['top'] - 2))
+    m = clean(wood | post_px, close=3, min_area=200)
+    shade = back_shading(im, wood)
+    base = target[None, None, :] * shade[..., None]
+    structure = np.full((h, w), 1.0, np.float32)
+    slat_gap = ((xx - x0) % 4 == 3) & (yy > BACK['top'] + 5)
+    # The gaps between slats read as shadow lines: fainter on a light paint, as on its front run
+    structure[slat_gap] = 0.55 + 0.3 * float(target.mean())
+    rail = (yy >= BACK['top']) & (yy <= BACK['top'] + 4)
+    structure[rail] = 1.06
+    structure[yy == BACK['top'] + 5] = 0.7  # the rail's shadow on the slats
+    is_post = np.zeros((h, w), bool)
+    for px in BACK['posts']:
+        is_post |= np.abs(xx - px) <= 3
+    structure[is_post] = 0.92
+    structure[is_post & ((xx - np.array(BACK['posts'])[np.argmin(np.abs(xx[..., None] - np.array(BACK['posts'])), -1)]) == 3)] = 0.75
+    cap = is_post & (yy >= BACK['top'] - 7) & (yy <= BACK['top'] - 6)
+    structure[cap] = 1.25
+    new = np.clip(base * structure[..., None], 0, 1)
+    # Light paint loses less to the multiply: keep white white
+    a = soft(m)
+    return np.clip(im * (1 - a) + new * a, 0, 1)
+
+
 def masks(scene_id, pics):
     """Each item's mask: where the pictures differ in that item's colour only."""
     if scene_id == 'fencing-garden':
@@ -124,6 +210,11 @@ def build(scene_id):
         A = shift_onto(im, base)
         print(f'{scene_id} {"+".join(combo)}: shift {A[0, 2]:+.2f} {A[1, 2]:+.2f} px, scale {np.hypot(A[0, 0], A[1, 0]):.4f}')
         pics[combo] = cv2.warpAffine(im, A, (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
+    if 'back' in cfg:
+        (item,) = items_ids
+        front = masks(scene_id, pics)[item]
+        pics = {combo: fix_back(cfg['back'], combo, im, front) for combo, im in pics.items()}
+        base = pics[shown]
 
     save_jpg(base, os.path.join(out, 'photo.jpg'))
     # The card on the front page and the scene step: the fence across the middle of the picture

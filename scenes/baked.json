@@ -1707,11 +1707,11 @@
                 "corners": [
                   {
                     "xPct": 0,
-                    "yPct": 18.9793
+                    "yPct": 18.8995
                   },
                   {
                     "xPct": 95.933,
-                    "yPct": 18.9793
+                    "yPct": 18.8995
                   },
                   {
                     "xPct": 95.933,
@@ -1730,7 +1730,7 @@
         "occluder": null,
         "confidence": 1,
         "edited": false,
-        "bakedAt": "2026-12-21T08:01:38.364Z"
+        "bakedAt": "2026-12-21T08:15:17.846Z"
       }
     }
   },
@@ -1812,7 +1812,7 @@
         "occluder": null,
         "confidence": 1,
         "edited": false,
-        "bakedAt": "2026-12-21T08:01:43.844Z"
+        "bakedAt": "2026-12-21T08:15:21.048Z"
       }
     }
   },

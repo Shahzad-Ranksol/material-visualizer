@@ -61,8 +61,9 @@ export const SCENE_QA: Record<string, ItemQa> = {
   // frame, each without the other; not the planting above, the paving or the gravel in front
   'fencing-garden/boards': { include: [[200, 700], [500, 650], [720, 600], [950, 450], [1150, 350]], exclude: [[300, 250], [600, 1100], [1000, 800], [100, 1050], [700, 1200], [330, 700], [648, 600]] },
   'fencing-garden/posts': { include: [[330, 700], [648, 600], [780, 600], [330, 500]], exclude: [[300, 250], [600, 1100], [1000, 800], [200, 700], [500, 650]] },
-  // The back garden's other designs (npm run fences:garden): the fence, not the garden, path or house
-  'fencing-slat/fence': { include: [[300, 700], [600, 560], [900, 420], [1100, 340]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
+  // The back garden's other designs (npm run fences:garden): the fence, not the garden, path or house;
+  // the slats' back run by the house (fix_back) is part of it
+  'fencing-slat/fence': { include: [[1000, 262], [1100, 252], [300, 700], [600, 560], [900, 420], [1100, 340]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
   // The mesh fence's posts only: its black mesh panels are the same in every picture
   'fencing-mesh/mesh-posts': { include: [[320, 520], [600, 500], [810, 450], [957, 450]], exclude: [[450, 550], [700, 450], [330, 250], [600, 1100], [1000, 800]] },
   'fencing-trellis/fence': { include: [[250, 700], [700, 460], [1000, 330]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
