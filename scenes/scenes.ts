@@ -690,6 +690,8 @@ export const SCENES: Scene[] = [
   gardenFence('fencing-mesh', 'Mesh panel fence', 'Back garden fence: black mesh panels between square timber posts', { id: 'mesh-posts', label: 'Posts' }),
   gardenFence('fencing-trellis', 'Square trellis fence', 'Back garden fence: open square trellis panels between posts', { id: 'fence', label: 'Fence' }),
   gardenFence('fencing-rustic', 'Rustic pole fence', 'Back garden fence: round-topped timber poles at staggered heights', { id: 'fence', label: 'Fence' }),
+  // The client sent this one in Cedar only: its other colours are made from it (make_colour)
+  gardenFence('fencing-patio', 'Patio screen fence', 'Patio fence: spaced horizontal boards between dark capped posts', { id: 'fence', label: 'Fence' }),
   {
     id: 'media-wall',
     title: 'Media Wall',

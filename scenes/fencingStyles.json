@@ -54,5 +54,19 @@
       "fen-espresso": "/scenes/fencing-rustic/pictures/fen-espresso.jpg",
       "fen-white": "/scenes/fencing-rustic/pictures/fen-white.jpg"
     }
+  },
+  "fencing-patio": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-patio/photo.jpg",
+      "fen-espresso": "/scenes/fencing-patio/pictures/fen-espresso.jpg",
+      "fen-black": "/scenes/fencing-patio/pictures/fen-black.jpg",
+      "fen-white": "/scenes/fencing-patio/pictures/fen-white.jpg"
+    }
   }
 }

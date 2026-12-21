@@ -45,6 +45,9 @@ SCENES = {
     'fencing-mesh': {'refs': os.path.join(REFS, 'mesh'), 'items': ('mesh-posts',), 'shown': ('fen-black',)},
     'fencing-trellis': {'refs': os.path.join(REFS, 'trellis'), 'items': ('fence',), 'shown': ('fen-cedar',), 'back': 'recolour'},
     'fencing-rustic': {'refs': os.path.join(REFS, 'rustic'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    # The client's sixth design, a patio's horizontal screen, sent in Cedar only: its other colours
+    # are made here (make_colour)
+    'fencing-patio': {'refs': os.path.join(REFS, 'patio'), 'items': ('fence',), 'shown': ('fen-cedar',), 'make': ('fen-espresso', 'fen-black', 'fen-white')},
 }
 STYLES_INDEX = 'scenes/fencingStyles.json'
 
@@ -177,6 +180,89 @@ def fix_back(kind, combo, im, front):
     return np.clip(im * (1 - a) + new * a, 0, 1)
 
 
+# The patio screen (photo px): its two runs' boards (kept by colour inside), each post and its
+# copper cap (taken whole)
+PATIO_BOARDS = [
+    [(0, 279), (185, 329), (207, 339), (330, 376), (346, 381), (415, 400), (424, 402), (465, 409), (490, 413), (490, 626), (0, 842)],
+    [(488, 423), (1000, 423), (1000, 614), (488, 614)],
+]
+PATIO_POSTS = [
+    [(185, 305), (208, 305), (208, 766), (185, 766)], [(330, 360), (347, 360), (347, 692), (330, 692)],
+    [(415, 391), (425, 391), (425, 641), (415, 641)], [(465, 407), (471, 407), (471, 626), (465, 626)],
+    [(477, 412), (490, 412), (490, 618), (477, 618)], [(645, 418), (665, 418), (665, 614), (645, 614)],
+    [(820, 418), (839, 418), (839, 614), (820, 614)],
+]
+PATIO_CAPS = [
+    [(118, 289), (196, 290), (223, 300), (210, 312), (118, 312)], [(290, 347), (340, 348), (357, 353), (347, 366), (290, 365)],
+    [(384, 381), (425, 382), (431, 386), (425, 393), (384, 393)], [(441, 400), (468, 400), (471, 403), (468, 409), (441, 409)],
+    [(470, 409), (490, 409), (490, 415), (470, 415)], [(640, 409), (670, 409), (668, 420), (642, 420)],
+    [(814, 408), (846, 408), (844, 420), (816, 420)],
+]
+# Each colour as the client drew it on their other designs in daylight (median lit fence, Vertical
+# slat and Square trellis averaged), and Cedar's luminance there: a board as bright as the client's
+# cedar becomes exactly that colour, a darker or brighter one in proportion
+CLIENT_COLOUR = {'fen-espresso': (0.396, 0.286, 0.224), 'fen-black': (0.234, 0.226, 0.218), 'fen-white': (0.936, 0.908, 0.892)}
+CLIENT_CEDAR_LUM = 0.60
+EVENING = np.array([1.04, 1.0, 0.94])  # the patio's warm evening light
+
+
+def poly_mask(polys, h, w):
+    m = np.zeros((h, w), np.uint8)
+    for p in polys:
+        cv2.fillPoly(m, [np.int32(p)], 1)
+    return m.astype(bool)
+
+
+def make_colour(im, colour):
+    """The patio screen in another of the client's colours: each pixel of its boards, posts and caps
+    the colour at the brightness the cedar has there (grain, gaps and light kept); everything else,
+    the grasses before it included, the client's own pixels."""
+    h, w = im.shape[:2]
+    c = hsv(im)
+    H, S, V = c[..., 0] * 2, c[..., 1] / 255, c[..., 2] / 255
+    lum = im.mean(2)
+    # Cedar boards and the dark board edges between them, not the trees seen through the gaps nor
+    # the grey bench; on the back run the grasses before it (much darker than the boards) stay
+    boards = poly_mask(PATIO_BOARDS, h, w) & (H <= 45) & (S > 0.22) & (V > 0.06)
+    back = poly_mask(PATIO_BOARDS[1:], h, w)
+    local = cv2.GaussianBlur(np.where(boards, lum, 0).astype(np.float32), (0, 0), 8) / np.maximum(cv2.GaussianBlur(boards.astype(np.float32), (0, 0), 8), 1e-3)
+    boards &= ~(back & (lum < 0.55 * local))
+    caps = poly_mask(PATIO_CAPS, h, w)
+    posts = poly_mask(PATIO_POSTS, h, w) & ~((H > 60) & (H < 170) & (S > 0.25))
+    # The back run's posts stand behind tall dry grass: drawn afresh below, the grass over them
+    posts &= ~back
+    ratio = np.zeros((h, w), np.float32)
+    ratio[boards] = lum[boards] / CLIENT_CEDAR_LUM
+    board_light = np.median(ratio[boards])
+    # The posts and caps are painted dark and copper: their own variation, at the boards' light
+    for part in (posts, caps):
+        ratio[part] = lum[part] / np.median(lum[part]) * board_light
+    fence = boards | posts | caps
+    # The back run's light keeps its colour where it differs from the run's own average (the house
+    # lamp's warm glow at its right end), half strength; elsewhere the evening light
+    bb = boards & back
+    wsum = cv2.GaussianBlur(bb.astype(np.float32), (0, 0), 14)[..., None]
+    local_rgb = cv2.GaussianBlur(np.where(bb[..., None], im, 0).astype(np.float32), (0, 0), 14) / np.maximum(wsum, 1e-3)
+    rel = local_rgb / np.median(im[bb], 0)
+    rel = rel / np.maximum(rel.mean(2, keepdims=True), 1e-3)
+    tint = np.where((back[..., None]) & (wsum > 0.05), EVENING * np.clip(rel, 0.8, 1.25) ** 0.5, EVENING)
+    new = np.clip(np.array(CLIENT_COLOUR[colour])[None, None, :] * tint * ratio[..., None], 0, 1)
+    a = soft(fence)
+    out = np.clip(im * (1 - a) + new * a, 0, 1)
+    back_light = np.median(ratio[boards & back])
+    for (x0, y0), _, (x1, y1), _ in PATIO_POSTS[-2:]:
+        sub = lum[y0:y1, x0:x1]
+        # The bare post's level per column (its darkest pixels: its side shading kept) and the
+        # grass's: a pixel's grass share is how far it stands above the post towards the grass
+        bare = np.percentile(sub, 12, axis=0)[None, :]
+        grass = np.percentile(sub, 97)
+        alpha = np.clip((sub - bare) / max(grass - float(bare.mean()), 1e-3) * 1.3, 0, 1)[..., None]
+        profile = np.clip(bare / np.median(bare), 0.7, 1.2)[..., None]
+        post = np.array(CLIENT_COLOUR[colour])[None, None, :] * tint[y0:y1, x0:x1] * back_light * profile
+        out[y0:y1, x0:x1] = np.clip(im[y0:y1, x0:x1] * alpha + post * (1 - alpha), 0, 1)
+    return out
+
+
 def masks(scene_id, pics):
     """Each item's mask: where the pictures differ in that item's colour only."""
     if scene_id == 'fencing-garden':
@@ -203,9 +289,14 @@ def build(scene_id):
     src = {tuple(os.path.basename(f)[:-4].split('+')): load(f) for f in sorted(glob.glob(os.path.join(cfg['refs'], '*.jpg')))}
     base = src[shown]
     h, w = base.shape[:2]
+    for colour in cfg.get('make', ()):
+        src[(colour,)] = make_colour(base, colour)
     pics = {shown: base}
     for combo, im in src.items():
         if combo == shown:
+            continue
+        if combo[0] in cfg.get('make', ()):
+            pics[combo] = im  # made on the photo itself: already aligned
             continue
         A = shift_onto(im, base)
         print(f'{scene_id} {"+".join(combo)}: shift {A[0, 2]:+.2f} {A[1, 2]:+.2f} px, scale {np.hypot(A[0, 0], A[1, 0]):.4f}')

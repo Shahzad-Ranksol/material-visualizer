@@ -68,6 +68,8 @@ export const SCENE_QA: Record<string, ItemQa> = {
   'fencing-mesh/mesh-posts': { include: [[320, 520], [600, 500], [810, 450], [957, 450]], exclude: [[450, 550], [700, 450], [330, 250], [600, 1100], [1000, 800]] },
   'fencing-trellis/fence': { include: [[250, 700], [700, 460], [1000, 330]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
   'fencing-rustic/fence': { include: [[300, 700], [800, 420]], exclude: [[330, 250], [600, 1100], [1000, 800], [700, 1200]] },
+  // The patio screen: both runs, a post and a cap; not the trees, the house, the bench or the paving
+  'fencing-patio/fence': { include: [[100, 500], [250, 600], [600, 470], [900, 450], [196, 500], [130, 300]], exclude: [[300, 250], [700, 900], [1100, 500], [400, 760], [1000, 700]] },
   // Kitchen: warm cream paint in shadow is painted (it used to pass for brass and stay cream), the
   // brass knobs are not
   'kitchen/island': { include: [[600, 839], [900, 839], [1050, 815], [1052, 825], [1048, 835], [1055, 805], [1087, 650], [1087, 810], [383, 591], [250, 839], [1070, 839]], exclude: [[391, 590], [413, 590], [653, 590], [916, 590]] },

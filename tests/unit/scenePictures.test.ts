@@ -43,7 +43,7 @@ describe('scene pictures (the privacy fence)', () => {
 
 describe("scene pictures (the back garden's other designs)", () => {
   it('each is pictured in Cedar, Espresso, Black and White, every picture on disk', () => {
-    for (const id of ['fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic']) {
+    for (const id of ['fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic', 'fencing-patio']) {
       const scene = SCENES.find((s) => s.id === id)!;
       const [item] = scene.pictures!.items;
       expect(Object.keys(scene.pictures!.files).sort(), id).toEqual(['fen-black', 'fen-cedar', 'fen-espresso', 'fen-white']);

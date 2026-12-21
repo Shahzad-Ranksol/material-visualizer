@@ -1856,5 +1856,46 @@
         "bakedAt": "2026-12-21T08:01:46.611Z"
       }
     }
+  },
+  "fencing-patio": {
+    "width": 1254,
+    "height": 1254,
+    "analysisVersion": "client-pictures@1",
+    "items": {
+      "fence": {
+        "parts": [
+          {
+            "mask": "/scenes/fencing-patio/fence.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 22.4083
+                  },
+                  {
+                    "xPct": 79.6651,
+                    "yPct": 22.4083
+                  },
+                  {
+                    "xPct": 79.6651,
+                    "yPct": 65.5502
+                  },
+                  {
+                    "xPct": 0,
+                    "yPct": 65.5502
+                  }
+                ],
+                "heightMm": 1800
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-21T08:31:20.038Z"
+      }
+    }
   }
 }
