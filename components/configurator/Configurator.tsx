@@ -127,7 +127,7 @@ const Wizard: React.FC = () => {
               </span>
             )}
             {/* The design and its price, as on the client's reference site */}
-            {!compare && designName && perMetre !== null && step.kind !== 'scene' && (
+            {!compare && designName && perMetre !== null && step.id !== 'scene' && (
               <span data-testid="price-chip" className="pointer-events-none at-bl absolute max-w-[58%] rounded-xl bg-spruce/90 px-3 py-1.5 text-paper shadow-[0_6px_18px_-8px_rgba(30,43,41,0.6)] backdrop-blur-sm sm:px-3.5 sm:py-2">
                 <span className="block truncate font-serif text-[14px] leading-tight sm:text-[16px]">{designName}</span>
                 <span className="block truncate text-[11.5px] text-paper/80 sm:text-[12.5px]">from {formatPrice(APP, perMetre, true)} per metre</span>
@@ -161,17 +161,20 @@ const Wizard: React.FC = () => {
 
             <div className="mt-5 space-y-6">
               {step.kind === 'scene' && (
-                <div className={swipeRow(2)}>
-                  {APP_SCENES.map((s) => (
+                <div className={`${swipeRow(2)}${step.choices.length > 4 ? ' wide-3' : ''}`}>
+                  {step.choices.map((s) => (
                     <button
                       key={s.id}
                       type="button"
-                      aria-pressed={s.id === scene.id}
+                      aria-pressed={s.sceneIds.includes(scene.id)}
+                      data-testid="scene-choice"
+                      data-scene={s.id}
                       onClick={(e) => {
-                        pickScene(s.id);
+                        // A group's card while one of its scenes is shown keeps that one
+                        if (!s.sceneIds.includes(scene.id)) pickScene(s.sceneId);
                         revealCard(e.currentTarget);
                       }}
-                      className={`${SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition ${s.id === scene.id ? 'border-spruce' : 'border-line hover:border-spruce/40'}`}
+                      className={`${SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition ${s.sceneIds.includes(scene.id) ? 'border-spruce' : 'border-line hover:border-spruce/40'}`}
                     >
                       <img src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
                       <span className="mt-2 block px-1 pb-0.5 text-[14px] font-semibold">{s.title}</span>

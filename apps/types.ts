@@ -45,6 +45,17 @@ export interface Pricing {
   prices: Record<string, Record<string, number>>;
 }
 
+/**
+ * Scenes chosen together on the front page under one card (the group's title, its first scene's
+ * picture), then one of them in the group's own step right after the scene choice.
+ */
+export interface SceneGroup {
+  id: string;
+  title: string;
+  sceneIds: SceneCategory[];
+  step: { id: string; title: string; hint: string };
+}
+
 export interface AppConfig {
   id: AppId;
   // The wordmark: the brand ("Native Coast") over its product line ("Kitchen Appliances")
@@ -60,8 +71,9 @@ export interface AppConfig {
   hero: { title: string; blurb: string; badges: string[]; cta: string };
   sceneIds: SceneCategory[];
   // With several scenes: how the choice between them is asked, on the front page and as the first
-  // step (default the kitchens' "Choose your layout")
-  sceneChoice?: { title: string; hint: string };
+  // step (default the kitchens' "Choose your layout"). `groups` gather scenes under one card there
+  // (fencing's Privacy fence: six back-garden fences), each asked next in a step of its own
+  sceneChoice?: { title: string; hint: string; groups?: SceneGroup[] };
   steps: DesignStep[];
   // Where "Request a quote" is addressed (empty: the customer's mail app picks)
   quoteEmail?: string;

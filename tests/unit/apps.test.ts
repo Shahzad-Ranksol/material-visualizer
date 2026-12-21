@@ -3,7 +3,7 @@ import { APPS, appFor } from '../../apps/registry';
 import { SCENES } from '../../scenes/scenes';
 import { BAKED } from '../../scenes/baked';
 import { optionsFor, STYLE_GROUPS } from '../../scenes/styles';
-import { liveAssignments, lookLabel, skippedItems, stepItems, stepOfItem, wizardSteps } from '../../components/configurator/wizard';
+import { frontChoices, liveAssignments, lookLabel, skippedItems, stepItems, stepOfItem, wizardSteps } from '../../components/configurator/wizard';
 import { formatPrice, fromPerMetre, lengthById, pricedDesign, priceFor } from '../../components/configurator/pricing';
 
 const sceneOf = (id: string) => SCENES.find((s) => s.id === id)!;
@@ -57,7 +57,7 @@ describe('apps', () => {
   it("the privacy fence asks its posts, then its boards: only the combinations the client pictured", () => {
     const garden = sceneOf('fencing-garden');
     const ws = wizardSteps(APPS.fencing, garden, (i) => !!BAKED[garden.id]?.items[i], 2);
-    expect(ws.map((s) => s.id)).toEqual(['scene', 'posts', 'boards', 'length', 'summary']);
+    expect(ws.map((s) => s.id)).toEqual(['scene', 'fence-style', 'posts', 'boards', 'length', 'summary']);
     expect(ws[0].title).toBe('Choose your fence');
     const materials = (id: string) => {
       const s = ws.find((w) => w.id === id);
@@ -82,8 +82,8 @@ describe('apps', () => {
       const scene = sceneOf(id);
       expect(APPS.fencing.sceneIds).toContain(id);
       const ws = wizardSteps(APPS.fencing, scene, (i) => !!BAKED[scene.id]?.items[i], APPS.fencing.sceneIds.length);
-      expect(ws.map((s) => s.id), id).toEqual(['scene', step, 'length', 'summary']);
-      const s = ws[1];
+      expect(ws.map((s) => s.id), id).toEqual(['scene', 'fence-style', step, 'length', 'summary']);
+      const s = ws[2];
       expect(s.kind === 'design' ? (s.materials ?? []).map((m) => m.id).sort() : [], id).toEqual(ALL);
       expect(pricedDesign(APPS.fencing, {}, id)).toBe(id);
       for (const l of APPS.fencing.pricing!.lengths) expect(priceFor(APPS.fencing, id, l.id), `${id}/${l.id}`).toBeGreaterThan(0);
@@ -91,6 +91,21 @@ describe('apps', () => {
     // The privacy fence and the front garden don't get these steps
     expect(wizardSteps(APPS.fencing, sceneOf('fencing-garden'), () => true, 6).map((s) => s.id)).not.toContain('fence-colour');
     expect(wizardSteps(APPS.fencing, sceneOf('fencing'), () => true, 6).map((s) => s.id)).not.toContain('mesh-posts');
+  });
+
+  it('the front page offers the front garden and the privacy fence; the privacy fence its six designs next', () => {
+    const front = frontChoices(APPS.fencing);
+    expect(front.map((c) => c.title)).toEqual(['Front garden fence', 'Privacy fence']);
+    expect(front[1].sceneId).toBe('fencing-garden');
+    expect(front[1].sceneIds).toHaveLength(6);
+    const pick = wizardSteps(APPS.fencing, sceneOf('fencing-mesh'), () => true, APPS.fencing.sceneIds.length)[1];
+    expect(pick.id).toBe('fence-style');
+    expect(pick.title).toBe('Pick your fence');
+    expect(pick.kind === 'scene' && pick.choices.map((c) => c.title)).toEqual(['Privacy fence', 'Vertical fence', 'Mesh panel fence', 'Square fence', 'Rustic pole fence', 'Patio screen fence']);
+    // The front garden has no such step (its designs are its own "Pick your fence")
+    expect(wizardSteps(APPS.fencing, sceneOf('fencing'), () => true, APPS.fencing.sceneIds.length).map((s) => s.id)).not.toContain('fence-style');
+    // The kitchens: one card per layout, no groups
+    expect(frontChoices(APPS.kitchen).map((c) => c.sceneId)).toEqual(APPS.kitchen.sceneIds);
   });
 
   it('prices every fence design over every length', () => {
