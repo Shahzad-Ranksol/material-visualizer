@@ -20,7 +20,20 @@ export const FENCING_APP: AppConfig = {
     cta: 'Start designing',
   },
   sceneIds: ['fencing', 'fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic', 'fencing-patio'],
-  sceneChoice: { title: 'Choose your fence', hint: 'A picket-style fence for the front garden, or one of six designs for the back.' },
+  // The front page offers two: the front garden's picket, or a privacy fence for the back, whose
+  // six designs (each its own scene, pictured by the client) are picked in the next step
+  sceneChoice: {
+    title: 'Choose your fence',
+    hint: 'A picket-style fence for the front garden, or a privacy fence for the back.',
+    groups: [
+      {
+        id: 'privacy',
+        title: 'Privacy fence',
+        sceneIds: ['fencing-garden', 'fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic', 'fencing-patio'],
+        step: { id: 'fence-style', title: 'Pick your fence', hint: 'Six privacy fences for the back garden. Tap one to see it.' },
+      },
+    ],
+  },
   steps: [
     { id: 'design', title: 'Pick your fence', hint: 'Tap a design to see it along the whole boundary.', style: 'fence' },
     // The herringbone comes in one colourway: no colour to choose

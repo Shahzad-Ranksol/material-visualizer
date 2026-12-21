@@ -22,7 +22,7 @@ interface Props {
   onReset: () => void;
 }
 
-type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true };
+type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true; thumb?: string };
 
 // The length row: how much, and its price for the chosen design ("100 m · $4,500")
 const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number, styles: Record<string, string>, length: string | undefined, sceneId: string): Row => {
@@ -41,8 +41,10 @@ const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number,
 const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, length?: string): Row[] =>
   steps
     .map((s, index) => ({ s, index }))
-    .filter((r): r is { s: Extract<WizardStep, { kind: 'design' | 'length' }>; index: number } => r.s.kind === 'design' || r.s.kind === 'length')
+    // A group's scene step (the privacy fence's design) is a choice; the first scene step isn't
+    .filter((r): r is { s: Extract<WizardStep, { kind: 'design' | 'length' | 'scene' }>; index: number } => r.s.kind === 'design' || r.s.kind === 'length' || (r.s.kind === 'scene' && r.s.id !== 'scene'))
     .map(({ s, index }): Row => {
+      if (s.kind === 'scene') return { id: s.id, title: s.title.replace(/^(Pick|Choose) (your |a )?/i, ''), value: scene.title, thumb: scene.thumbnail, index };
       if (s.kind === 'length') return lengthRow(s, index, styles, length, scene.id);
       const style = stepStyle(s, styles);
       // A pictured item not chosen yet is in the photo's finish (the privacy fence's Espresso posts)
@@ -101,7 +103,9 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
               aria-label={`${r.title}: ${r.value}. Change`}
               className={`group flex w-full items-center gap-3.5 px-4 py-3 text-left transition hover:bg-mist/50 ${k ? 'border-t border-line' : ''}`}
             >
-              {r.material ? (
+              {r.thumb ? (
+                <img src={r.thumb} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
+              ) : r.material ? (
                 <img src={r.material.thumbnail} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
               ) : r.length ? (
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-mist ring-1 ring-black/5">

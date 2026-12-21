@@ -295,11 +295,21 @@ test.describe('fencing', () => {
     expect(requests.filter((u) => u.includes('/models/') || u.includes('generativelanguage.googleapis.com') || u.includes('api.openai.com'))).toEqual([]);
   });
 
-  test("the privacy fence: posts, then boards, each look the client's own picture; priced", async ({ page }) => {
+  test("the privacy fence: its six designs, then posts and boards, each look the client's own picture; priced", async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto(`${FENCING}/`);
+    // Two fences on the front page: the front garden's and the privacy fence
+    await expect(page.locator('[data-testid^=layout-]')).toHaveCount(2);
     await page.getByTestId('layout-fencing-garden').click();
     await page.getByTestId('start').click();
+    // Its designs, next: each another fence in the back garden, priced as its own
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pick your fence');
+    await expect(page.locator('[data-testid=scene-choice]')).toHaveCount(6);
+    await page.locator('[data-testid=scene-choice][data-scene=fencing-mesh]').click();
+    await expect(page.getByTestId('price-chip')).toContainText('Mesh panel fence');
+    await page.locator('[data-testid=scene-choice][data-scene=fencing-garden]').click();
+    await expect(page.getByTestId('price-chip')).toContainText('Privacy fence');
+    await page.getByTestId('next').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose your posts');
     await expect(page.getByTestId('price-chip')).toContainText('Privacy fence');
     await expect(page.getByTestId('price-chip')).toContainText('$158.00 per metre');

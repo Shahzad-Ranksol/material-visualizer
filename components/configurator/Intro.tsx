@@ -6,7 +6,7 @@ import { APP_SCENES } from '../../scenes/appScenes';
 import { BrandBar } from './BrandBar';
 import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
-import { sceneChoice } from './wizard';
+import { frontChoices, sceneChoice } from './wizard';
 
 /**
  * The front page, laid out exactly as the steps are (the same grid, the picture in the same frame,
@@ -18,6 +18,8 @@ import { sceneChoice } from './wizard';
 export const Intro: React.FC = () => {
   const [sceneId, setSceneId] = useState(APP_SCENES[0]?.id);
   const scene = APP_SCENES.find((s) => s.id === sceneId);
+  // One card per scene, or per group of them (fencing's Privacy fence)
+  const choices = frontChoices(APP);
   const several = APP_SCENES.length > 1;
   // A chosen layout opens on the step after "Choose your layout"
   const start = scene ? (several ? `/design?scene=${scene.id}&step=1` : '/design') : '/';
@@ -55,20 +57,20 @@ export const Intro: React.FC = () => {
                 </h1>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{APP.sceneChoice?.hint ?? 'Pick the layout closest to yours. We measure properly on the visit.'}</p>
                 <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{sceneChoice(APP).title}</h2>
-                <div className={swipeRow(APP_SCENES.length === 2 ? 2 : 3)} role="radiogroup" aria-label={sceneChoice(APP).title}>
-                  {APP_SCENES.map((s) => (
+                <div className={swipeRow(choices.length === 2 ? 2 : 3)} role="radiogroup" aria-label={sceneChoice(APP).title}>
+                  {choices.map((s) => (
                     <button
                       key={s.id}
                       type="button"
                       role="radio"
-                      aria-checked={s.id === scene.id}
-                      data-testid={`layout-${s.id}`}
+                      aria-checked={s.sceneIds.includes(scene.id)}
+                      data-testid={`layout-${s.sceneId}`}
                       onClick={(e) => {
-                        setSceneId(s.id);
+                        if (!s.sceneIds.includes(scene.id)) setSceneId(s.sceneId);
                         revealCard(e.currentTarget);
                       }}
                       className={`${SWIPE_ITEM} rounded-xl border bg-white p-1.5 text-left transition ${
-                        s.id === scene.id ? 'border-spruce shadow-[0_8px_20px_-14px_rgba(30,43,41,0.7)]' : 'border-line hover:border-spruce/40'
+                        s.sceneIds.includes(scene.id) ? 'border-spruce shadow-[0_8px_20px_-14px_rgba(30,43,41,0.7)]' : 'border-line hover:border-spruce/40'
                       }`}
                     >
                       <img src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />

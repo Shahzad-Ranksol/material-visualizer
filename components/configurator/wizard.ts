@@ -1,7 +1,8 @@
-import type { AppConfig, DesignStep } from '../../apps/types';
+import type { AppConfig, DesignStep, SceneGroup } from '../../apps/types';
 import { materialById, materialsFor } from '../../scenes/materials';
 import { optionsFor, ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
-import { Scene, StyleBake } from '../../scenes/types';
+import { SCENES } from '../../scenes/scenes';
+import { Scene, SceneCategory, StyleBake } from '../../scenes/types';
 import { styleBake } from '../../scenes/stylesBaked';
 import { lengthOptions } from './pricing';
 
@@ -19,7 +20,8 @@ export interface ReadyStep extends DesignStep {
 
 export type WizardStep =
   | ({ kind: 'design' } & ReadyStep)
-  | { kind: 'scene'; id: 'scene'; title: string; hint: string }
+  // Which scene: the app's scenes and groups ('scene'), or one of a group's scenes (its own id)
+  | { kind: 'scene'; id: string; title: string; hint: string; choices: SceneOption[] }
   // How much to order, priced for the chosen design (fencing)
   | { kind: 'length'; id: string; title: string; hint: string }
   | { kind: 'summary'; id: 'summary'; title: string; hint: string };
@@ -48,12 +50,49 @@ export const readyStyles = (sceneId: string, groupId: string) => {
     .filter((s): s is { option: (typeof s)['option']; bake: StyleBake } => !!s.bake && group.itemIds.every((id) => s.bake!.items[id]));
 };
 
+/** A card in a scene choice: one scene, or a group of them (opened on its first). */
+export interface SceneOption {
+  id: string;
+  title: string;
+  thumbnail: string;
+  // The scene it opens, and every scene it stands for (the card is chosen while any is shown)
+  sceneId: SceneCategory;
+  sceneIds: SceneCategory[];
+}
+
+const sceneOption = (id: SceneCategory): SceneOption | null => {
+  const s = SCENES.find((x) => x.id === id);
+  return s ? { id: s.id, title: s.title, thumbnail: s.thumbnail, sceneId: s.id, sceneIds: [s.id] } : null;
+};
+
+/** The group a scene is chosen in, if any. */
+export const groupOf = (app: AppConfig, sceneId: string): SceneGroup | undefined => app.sceneChoice?.groups?.find((g) => g.sceneIds.includes(sceneId as SceneCategory));
+
+/** The front page's cards and the first step's: each scene of the app, a group as one card where its first scene stands. */
+export const frontChoices = (app: AppConfig): SceneOption[] =>
+  app.sceneIds.flatMap((id): SceneOption[] => {
+    const group = groupOf(app, id);
+    if (!group) return [sceneOption(id)].filter((o): o is SceneOption => !!o);
+    if (group.sceneIds.find((g) => app.sceneIds.includes(g)) !== id) return [];
+    const scenes = group.sceneIds.filter((g) => app.sceneIds.includes(g)).map(sceneOption).filter((o): o is SceneOption => !!o);
+    return scenes.length ? [{ id: group.id, title: group.title, thumbnail: scenes[0].thumbnail, sceneId: scenes[0].sceneId, sceneIds: scenes.map((s) => s.sceneId) }] : [];
+  });
+
 /** How an app with several scenes asks which one (the kitchens: their layout). */
 export const sceneChoice = (app: AppConfig) => app.sceneChoice ?? { title: 'Choose your layout', hint: 'Pick the one closest to yours. We measure properly on the visit.' };
 
 export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: string) => boolean, sceneCount = 1, styles: Record<string, string> = {}): WizardStep[] => {
   const steps: WizardStep[] = [];
-  if (sceneCount > 1) steps.push({ kind: 'scene', id: 'scene', ...sceneChoice(app) });
+  if (sceneCount > 1) {
+    const { title, hint } = sceneChoice(app);
+    steps.push({ kind: 'scene', id: 'scene', title, hint, choices: frontChoices(app) });
+    // A scene of a group: which of the group's scenes, next
+    const group = groupOf(app, scene.id);
+    if (group) {
+      const choices = group.sceneIds.filter((id) => app.sceneIds.includes(id)).map(sceneOption).filter((o): o is SceneOption => !!o);
+      steps.push({ kind: 'scene', id: group.step.id, title: group.step.title, hint: group.step.hint, choices });
+    }
+  }
   for (const step of app.steps) {
     if (isSkipped(step, styles)) continue;
     if (step.length) {
