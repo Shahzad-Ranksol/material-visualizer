@@ -1,5 +1,10 @@
 """npm run fences:garden — the fencing app's second scene, the client's privacy fence.
 
+Also the client's four other designs for the same garden (Style 2–5: vertical slats, mesh panels
+between timber posts, a square trellis, rustic poles), each in Cedar, Espresso, Black and White,
+one item per scene, indexed in scenes/fencingStyles.json. `npm run fences:garden -- <scene> …`
+re-makes only those scenes.
+
 The client sent the same back garden ten times, each with its horizontal-board privacy fence in
 another combination of post colour (their folders "Brown Post", "Black Post", "White Post") and
 board colour (Cedar, Black, Espresso, White): every combination they have a picture of, kept in
@@ -20,18 +25,28 @@ import datetime
 import glob
 import json
 import os
+import sys
 
 import cv2
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SCENE_ID = 'fencing-garden'
-OUT = os.path.join(ROOT, 'public/scenes', SCENE_ID)
-
 REFS = os.path.join(ROOT, 'tests/fixtures/garden-refs')
-SHOWN = ('fen-espresso', 'fen-cedar')  # the scene's photo
-ITEMS = ('posts', 'boards')
+
+# The back garden's fences. The privacy fence: posts and boards, pictured in combinations
+# (<posts>+<boards>.jpg). The client's four other designs of the same garden (their "Style 2"–"Style
+# 5"), each one item pictured whole in each colour (<colour>.jpg in their own folder; their "Light
+# Brown" / "Brown" on the slats and the mesh's posts is Cedar, their "Brown" / "Dark Brown" otherwise
+# Espresso). `shown` is the scene's photo: the picture the client marked as the main one.
+SCENES = {
+    'fencing-garden': {'refs': REFS, 'items': ('posts', 'boards'), 'shown': ('fen-espresso', 'fen-cedar'), 'index': 'scenes/fencingGarden.json'},
+    'fencing-slat': {'refs': os.path.join(REFS, 'slat'), 'items': ('fence',), 'shown': ('fen-white',)},
+    'fencing-mesh': {'refs': os.path.join(REFS, 'mesh'), 'items': ('mesh-posts',), 'shown': ('fen-black',)},
+    'fencing-trellis': {'refs': os.path.join(REFS, 'trellis'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+    'fencing-rustic': {'refs': os.path.join(REFS, 'rustic'), 'items': ('fence',), 'shown': ('fen-cedar',)},
+}
+STYLES_INDEX = 'scenes/fencingStyles.json'
 
 
 def load(path):
@@ -76,60 +91,88 @@ def clean(mask, close=9, min_area=400):
     return keep[lab]
 
 
-def main():
-    os.makedirs(os.path.join(OUT, 'pictures'), exist_ok=True)
-    for f in glob.glob(os.path.join(OUT, 'pictures', '*.jpg')):
+def masks(scene_id, pics):
+    """Each item's mask: where the pictures differ in that item's colour only."""
+    if scene_id == 'fencing-garden':
+        # The boards: where pictures with the same posts differ; the posts: where pictures with the
+        # same boards differ, and not the boards
+        by = lambda i, v: [p for c, p in pics.items() if c[i] == v]
+        boards = clean(differ(by(0, 'fen-espresso'), 0.3, 2.5) | differ(by(0, 'fen-white'), 0.3, 2.5), close=7, min_area=2000)
+        near_boards = cv2.dilate(boards.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        posts = clean((differ(by(1, 'fen-cedar'), 0.4, 1.5) | differ(by(1, 'fen-black'), 0.4, 1.5)) & ~near_boards, close=5, min_area=150)
+        return {'posts': posts, 'boards': boards}
+    # One item in four colours: wherever the pictures differ (the mesh panels stay black in all
+    # four, so for the mesh fence that is its posts)
+    (item,) = SCENES[scene_id]['items']
+    return {item: clean(differ(list(pics.values()), 0.3, 2.0), close=5, min_area=300)}
+
+
+def build(scene_id):
+    cfg = SCENES[scene_id]
+    shown, items_ids = cfg['shown'], cfg['items']
+    out = os.path.join(ROOT, 'public/scenes', scene_id)
+    os.makedirs(os.path.join(out, 'pictures'), exist_ok=True)
+    for f in glob.glob(os.path.join(out, 'pictures', '*.jpg')):
         os.remove(f)
-    src = {tuple(os.path.basename(f)[:-4].split('+')): load(f) for f in sorted(glob.glob(os.path.join(REFS, '*.jpg')))}
-    base = src[SHOWN]
+    src = {tuple(os.path.basename(f)[:-4].split('+')): load(f) for f in sorted(glob.glob(os.path.join(cfg['refs'], '*.jpg')))}
+    base = src[shown]
     h, w = base.shape[:2]
-    pics = {SHOWN: base}
+    pics = {shown: base}
     for combo, im in src.items():
-        if combo == SHOWN:
+        if combo == shown:
             continue
         A = shift_onto(im, base)
-        print(f'{"+".join(combo)}: shift {A[0, 2]:+.2f} {A[1, 2]:+.2f} px, scale {np.hypot(A[0, 0], A[1, 0]):.4f}')
+        print(f'{scene_id} {"+".join(combo)}: shift {A[0, 2]:+.2f} {A[1, 2]:+.2f} px, scale {np.hypot(A[0, 0], A[1, 0]):.4f}')
         pics[combo] = cv2.warpAffine(im, A, (w, h), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
 
-    save_jpg(base, os.path.join(OUT, 'photo.jpg'))
+    save_jpg(base, os.path.join(out, 'photo.jpg'))
     # The card on the front page and the scene step: the fence across the middle of the picture
     thumb = Image.fromarray((base * 255).astype(np.uint8)).crop((0, int(h * 0.12), w, int(h * 0.12) + int(w * 0.75))).resize((640, 480), Image.LANCZOS)
-    thumb.save(os.path.join(OUT, 'thumb.jpg'), quality=86)
+    thumb.save(os.path.join(out, 'thumb.jpg'), quality=86)
     files = {}
     for combo, im in pics.items():
         key = '+'.join(combo)
-        if combo == SHOWN:
-            files[key] = f'/scenes/{SCENE_ID}/photo.jpg'
+        if combo == shown:
+            files[key] = f'/scenes/{scene_id}/photo.jpg'
             continue
-        save_jpg(im, os.path.join(OUT, 'pictures', f'{key}.jpg'))
-        files[key] = f'/scenes/{SCENE_ID}/pictures/{key}.jpg'
-
-    # The boards: where pictures with the same posts differ; the posts: where pictures with the same
-    # boards differ, and not the boards
-    by = lambda i, v: [p for c, p in pics.items() if c[i] == v]
-    boards = clean(differ(by(0, 'fen-espresso'), 0.3, 2.5) | differ(by(0, 'fen-white'), 0.3, 2.5), close=7, min_area=2000)
-    near_boards = cv2.dilate(boards.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
-    posts = clean((differ(by(1, 'fen-cedar'), 0.4, 1.5) | differ(by(1, 'fen-black'), 0.4, 1.5)) & ~near_boards, close=5, min_area=150)
+        save_jpg(im, os.path.join(out, 'pictures', f'{key}.jpg'))
+        files[key] = f'/scenes/{scene_id}/pictures/{key}.jpg'
 
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
     items = {}
-    for item, mask in (('posts', posts), ('boards', boards)):
-        Image.fromarray(mask.astype(np.uint8) * 255, 'L').save(os.path.join(OUT, f'{item}.part0.png'), optimize=True)
+    for item, mask in masks(scene_id, pics).items():
+        Image.fromarray(mask.astype(np.uint8) * 255, 'L').save(os.path.join(out, f'{item}.part0.png'), optimize=True)
         ys, xs = np.where(mask)
-        print(f'{item}: {mask.sum()} px, x {xs.min()}–{xs.max()}, y {ys.min()}–{ys.max()}')
+        print(f'{scene_id}/{item}: {mask.sum()} px, x {xs.min()}–{xs.max()}, y {ys.min()}–{ys.max()}')
         # The plane only places a texture, which this scene never renders: its bounding box
         corners = [(xs.min(), ys.min()), (xs.max(), ys.min()), (xs.max(), ys.max()), (xs.min(), ys.max())]
         plane = {'homographyFallback': {'corners': [{'xPct': round(x / w * 100, 4), 'yPct': round(y / h * 100, 4)} for x, y in corners], 'heightMm': 1800}}
-        items[item] = {'parts': [{'mask': f'/scenes/{SCENE_ID}/{item}.part0.png', 'plane': plane}], 'occluder': None, 'confidence': 1, 'edited': False, 'bakedAt': now}
+        items[item] = {'parts': [{'mask': f'/scenes/{scene_id}/{item}.part0.png', 'plane': plane}], 'occluder': None, 'confidence': 1, 'edited': False, 'bakedAt': now}
+    print(scene_id, 'wrote', len(files), 'pictures')
+    baked = {'width': w, 'height': h, 'analysisVersion': 'client-pictures@1', 'items': items}
+    return baked, {'items': list(items_ids), 'shown': dict(zip(items_ids, shown)), 'files': files}
 
+
+def main():
+    # `npm run fences:garden [-- scene …]`: every back-garden fence, or the ones named
+    ids = sys.argv[1:] or list(SCENES)
+    baked = {}
+    styles_path = os.path.join(ROOT, STYLES_INDEX)
+    styles = json.load(open(styles_path)) if os.path.exists(styles_path) else {}
+    for scene_id in ids:
+        baked[scene_id], index = build(scene_id)
+        if 'index' in SCENES[scene_id]:
+            with open(os.path.join(ROOT, SCENES[scene_id]['index']), 'w') as f:
+                f.write(json.dumps(index, indent=2) + '\n')
+        else:
+            styles[scene_id] = index
+    with open(styles_path, 'w') as f:
+        f.write(json.dumps({k: styles[k] for k in SCENES if k in styles}, indent=2) + '\n')
     # scenes/baked.json is merged by scripts/fenceGarden.mjs (JSON written by Node, as everywhere)
     cache = os.path.join(ROOT, 'node_modules/.cache')
     os.makedirs(cache, exist_ok=True)
     with open(os.path.join(cache, 'fence-garden.json'), 'w') as f:
-        json.dump({SCENE_ID: {'width': w, 'height': h, 'analysisVersion': 'client-pictures@1', 'items': items}}, f)
-    with open(os.path.join(ROOT, 'scenes/fencingGarden.json'), 'w') as f:
-        f.write(json.dumps({'items': list(ITEMS), 'shown': dict(zip(ITEMS, SHOWN)), 'files': files}, indent=2) + '\n')
-    print('wrote', len(files), 'pictures')
+        json.dump(baked, f)
 
 
 if __name__ == '__main__':

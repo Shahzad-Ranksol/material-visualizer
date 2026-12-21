@@ -40,3 +40,18 @@ describe('scene pictures (the privacy fence)', () => {
     expect(lookLayers(garden, { posts: 'fen-white', boards: 'fen-black' }, {})).toEqual([]);
   });
 });
+
+describe("scene pictures (the back garden's other designs)", () => {
+  it('each is pictured in Cedar, Espresso, Black and White, every picture on disk', () => {
+    for (const id of ['fencing-slat', 'fencing-mesh', 'fencing-trellis', 'fencing-rustic']) {
+      const scene = SCENES.find((s) => s.id === id)!;
+      const [item] = scene.pictures!.items;
+      expect(Object.keys(scene.pictures!.files).sort(), id).toEqual(['fen-black', 'fen-cedar', 'fen-espresso', 'fen-white']);
+      for (const url of Object.values(scene.pictures!.files)) expect(fs.existsSync(path.join(root, 'public', url.split('?')[0])), url).toBe(true);
+      expect(scenePicture(scene, {})).toBe(scene.photo);
+      expect(scenePicture(scene, { [item]: 'fen-black' })).toBe(scene.pictures!.files['fen-black']);
+      expect(isPictured(scene, item)).toBe(true);
+      expect(lookLayers(scene, { [item]: 'fen-white' }, {})).toEqual([]);
+    }
+  });
+});

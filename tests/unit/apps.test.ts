@@ -76,6 +76,23 @@ describe('apps', () => {
     for (const l of APPS.fencing.pricing!.lengths) expect(priceFor(APPS.fencing, 'fencing-garden', l.id)).toBeGreaterThan(0);
   });
 
+  it("the back garden's other designs ask one colour each, in the four the client pictured, each priced", () => {
+    const ALL = ['fen-black', 'fen-cedar', 'fen-espresso', 'fen-white'];
+    for (const [id, step] of [['fencing-slat', 'fence-colour'], ['fencing-mesh', 'mesh-posts'], ['fencing-trellis', 'fence-colour'], ['fencing-rustic', 'fence-colour']]) {
+      const scene = sceneOf(id);
+      expect(APPS.fencing.sceneIds).toContain(id);
+      const ws = wizardSteps(APPS.fencing, scene, (i) => !!BAKED[scene.id]?.items[i], APPS.fencing.sceneIds.length);
+      expect(ws.map((s) => s.id), id).toEqual(['scene', step, 'length', 'summary']);
+      const s = ws[1];
+      expect(s.kind === 'design' ? (s.materials ?? []).map((m) => m.id).sort() : [], id).toEqual(ALL);
+      expect(pricedDesign(APPS.fencing, {}, id)).toBe(id);
+      for (const l of APPS.fencing.pricing!.lengths) expect(priceFor(APPS.fencing, id, l.id), `${id}/${l.id}`).toBeGreaterThan(0);
+    }
+    // The privacy fence and the front garden don't get these steps
+    expect(wizardSteps(APPS.fencing, sceneOf('fencing-garden'), () => true, 6).map((s) => s.id)).not.toContain('fence-colour');
+    expect(wizardSteps(APPS.fencing, sceneOf('fencing'), () => true, 6).map((s) => s.id)).not.toContain('mesh-posts');
+  });
+
   it('prices every fence design over every length', () => {
     const pricing = APPS.fencing.pricing!;
     const fence = STYLE_GROUPS.find((g) => g.id === pricing.styleGroup)!;

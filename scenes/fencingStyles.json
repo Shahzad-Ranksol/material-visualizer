@@ -1,0 +1,58 @@
+{
+  "fencing-slat": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-white"
+    },
+    "files": {
+      "fen-white": "/scenes/fencing-slat/photo.jpg",
+      "fen-black": "/scenes/fencing-slat/pictures/fen-black.jpg",
+      "fen-cedar": "/scenes/fencing-slat/pictures/fen-cedar.jpg",
+      "fen-espresso": "/scenes/fencing-slat/pictures/fen-espresso.jpg"
+    }
+  },
+  "fencing-mesh": {
+    "items": [
+      "mesh-posts"
+    ],
+    "shown": {
+      "mesh-posts": "fen-black"
+    },
+    "files": {
+      "fen-black": "/scenes/fencing-mesh/photo.jpg",
+      "fen-cedar": "/scenes/fencing-mesh/pictures/fen-cedar.jpg",
+      "fen-espresso": "/scenes/fencing-mesh/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-mesh/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-trellis": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-trellis/photo.jpg",
+      "fen-black": "/scenes/fencing-trellis/pictures/fen-black.jpg",
+      "fen-espresso": "/scenes/fencing-trellis/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-trellis/pictures/fen-white.jpg"
+    }
+  },
+  "fencing-rustic": {
+    "items": [
+      "fence"
+    ],
+    "shown": {
+      "fence": "fen-cedar"
+    },
+    "files": {
+      "fen-cedar": "/scenes/fencing-rustic/photo.jpg",
+      "fen-black": "/scenes/fencing-rustic/pictures/fen-black.jpg",
+      "fen-espresso": "/scenes/fencing-rustic/pictures/fen-espresso.jpg",
+      "fen-white": "/scenes/fencing-rustic/pictures/fen-white.jpg"
+    }
+  }
+}
