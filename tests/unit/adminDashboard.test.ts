@@ -40,3 +40,45 @@ describe('admin dashboard', () => {
     expect(split([], 10, 'k')).toEqual([]);
   });
 });
+
+import { applyEvent, initialState, randomEvent, worldNodes, type Catalogue } from '../../components/admin/liveData';
+
+describe('live command center', () => {
+  const cat: Catalogue = {
+    app: 'fencing',
+    brand: 'Hollin',
+    designs: [{ id: 'a', title: 'Design A', perMetre: 100 }, { id: 'b', title: 'Design B' }],
+    colours: ['Cedar', 'Black'],
+    averageJob: 4200,
+  };
+
+  it('starts each period from the seeded days, today only partly gone', () => {
+    const noon = new Date(2026, 11, 22, 12, 0);
+    const day = initialState(cat, 'day', noon);
+    const month = initialState(cat, 'month', noon);
+    expect(day.visitors).toBeGreaterThan(0);
+    expect(month.visitors).toBeGreaterThan(day.visitors * 20);
+    expect(month.spark.visitors).toHaveLength(30);
+    expect(initialState(cat, 'week', noon)).toMatchObject({ visitors: initialState(cat, 'week', noon).visitors });
+  });
+
+  it('adds each live event to the totals', () => {
+    const s = initialState(cat, 'day', new Date(2026, 11, 22, 12, 0));
+    let quote = randomEvent(cat, Date.now(), () => 0.6);
+    expect(quote.kind).toBe('quote');
+    const after = applyEvent(cat, s, quote);
+    expect(after.quotes).toBe(s.quotes + 1);
+    expect(after.pipeline).toBe(s.pipeline + quote.amount!);
+    expect(after.feed[0]).toBe(quote);
+    quote = randomEvent(cat, Date.now(), () => 0.1);
+    expect(applyEvent(cat, after, quote).completed).toBe(after.completed + 1);
+  });
+
+  it('puts the showroom, the designs, five regions and five sources in the world', () => {
+    const w = worldNodes(cat, initialState(cat, 'day'), 'today');
+    expect(w.hub.type).toBe('hub');
+    expect(w.designs.map((d) => d.rank)).toEqual([1, 2]);
+    expect(w.regions).toHaveLength(5);
+    expect(w.sources).toHaveLength(5);
+  });
+});
