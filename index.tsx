@@ -5,6 +5,8 @@ import { Intro } from './components/configurator/Intro';
 import { Configurator } from './components/configurator/Configurator';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+// The command center's page loads on its own (three.js), never in the customer pages' bundle
+const CommandCenter = lazy(() => import('./components/admin/CommandCenter').then((m) => ({ default: m.CommandCenter })));
 // Dev-only pages load lazily: in a production build `import.meta.env.DEV` is false, so they —
 // and the analysis models they pull in — are left out of the bundle entirely
 const ValidationApprovePage = import.meta.env.DEV ? lazy(() => import('./components/dev/ValidationApprovePage').then((m) => ({ default: m.ValidationApprovePage }))) : () => null;
@@ -32,6 +34,7 @@ root.render(
         {/* Admin: a hard-coded sign-in, then the last 30 days (components/admin/) */}
         <Route path="/admin" element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        <Route path="/admin/live" element={<CommandCenter />} />
         <Route path="*" element={<Navigate to="/" replace />} />
         {/* Dev-server only: the validation set tools (validation/) */}
         {import.meta.env.DEV && <Route path="/dev/validation" element={<ValidationApprovePage />} />}

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, Download, Eye, FileText, LogOut, MousePointerClick, Palette, Share2, Smartphone, Timer, TrendingUp } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import { ArrowDownRight, ArrowUpRight, Download, Eye, FileText, MousePointerClick, Palette, Share2, Smartphone, Timer, TrendingUp } from 'lucide-react';
 import { APP } from '../../apps';
 import { APP_SCENES } from '../../scenes/appScenes';
 import { STUDIO_MATERIALS } from '../../scenes/materials';
-import { isSignedIn, signOut } from './adminAuth';
+import { isSignedIn } from './adminAuth';
+import { AdminHeader } from './AdminHeader';
 import { change, dashboardFor, split, type DayFigures } from './dashboardData';
 
 const num = new Intl.NumberFormat('en-US');
@@ -20,7 +21,6 @@ const SAGE = '#7d9a8c';
 
 /** The admin dashboard (/admin/dashboard): the visualizer's last 30 days, worked out on each visit. */
 export const AdminDashboard: React.FC = () => {
-  const navigate = useNavigate();
   // The window is the 30 days ending the day you open it
   const data = useMemo(() => dashboardFor(APP.id, new Date()), []);
   const designs = useMemo(
@@ -46,25 +46,7 @@ export const AdminDashboard: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-paper" data-testid="admin-dashboard">
-      <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4 px-4 py-4 sm:px-8">
-          <div className="flex items-center gap-4">
-            <div className="flex flex-col leading-none">
-              <span className="font-serif text-[22px] font-semibold text-spruce">{APP.brand}</span>
-              <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-spruce-soft">{APP.product}</span>
-            </div>
-            <span className="hidden h-8 w-px bg-line sm:block" />
-            <span className="hidden text-[13px] font-medium text-spruce-soft sm:block">Visualizer dashboard</span>
-          </div>
-          <button
-            onClick={() => { signOut(); navigate('/admin', { replace: true }); }}
-            className="flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[13px] font-medium text-spruce transition hover:border-spruce"
-            data-testid="admin-signout"
-          >
-            <LogOut size={15} /> Sign out
-          </button>
-        </div>
-      </header>
+      <AdminHeader />
 
       <main className="mx-auto max-w-[1400px] px-4 pb-16 pt-8 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
