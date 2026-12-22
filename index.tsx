@@ -34,7 +34,8 @@ root.render(
         {/* Admin: a hard-coded sign-in, then the last 30 days (components/admin/) */}
         <Route path="/admin" element={<AdminLogin />} />
         <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/live" element={<CommandCenter />} />
+        <Route path="/admin/command-center" element={<CommandCenter />} />
+        <Route path="/admin/live" element={<Navigate to="/admin/command-center" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
         {/* Dev-server only: the validation set tools (validation/) */}
         {import.meta.env.DEV && <Route path="/dev/validation" element={<ValidationApprovePage />} />}

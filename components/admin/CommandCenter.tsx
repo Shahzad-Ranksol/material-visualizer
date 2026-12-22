@@ -1,101 +1,110 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Download, FileText, Palette, Share2, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { APP } from '../../apps';
 import { APP_SCENES } from '../../scenes/appScenes';
 import { STUDIO_MATERIALS } from '../../scenes/materials';
 import { isSignedIn } from './adminAuth';
 import { AdminHeader } from './AdminHeader';
 import { dashboardFor } from './dashboardData';
-import { PERIODS, applyEvent, initialState, randomEvent, worldNodes, type Catalogue, type FeedEvent, type LiveState, type Period, type WorldNode } from './liveData';
+import { FALLBACK_COLOURS, FALLBACK_DESIGNS, PERIODS, applyEvent, initialState, randomEvent, worldNodes, type Catalogue, type FeedEvent, type LiveState, type Period, type WorldNode } from './liveData';
+import { pictureUrl } from './pictures';
 import type { World } from './commandWorld';
 
 const num = new Intl.NumberFormat('en-US');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const compactMoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+const cmoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
 
-const glass = 'rounded-2xl border border-white/10 bg-[#1e2b29]/75 shadow-lg backdrop-blur-md xl:pointer-events-auto';
+const glass = 'pointer-events-auto rounded-[18px] border border-white/10 bg-[#1e2b29]/75 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md';
+const THINGS = { fencing: 'fences', kitchen: 'kitchens', bathroom: 'bathrooms' } as const;
 
-/** The app's designs, colours and prices, which the made-up live events are drawn from. */
-function catalogue(): Catalogue {
-  const collections = new Set(APP_SCENES.map((s) => s.collection ?? s.id));
+/** The app's designs, colours and prices, which the made-up events are drawn from. */
+export function catalogue(): Catalogue {
+  const collections = new Set<string>(APP_SCENES.map((s) => s.collection ?? s.id));
+  if (!collections.size) collections.add(APP.id);
   const colours: string[] = [];
   for (const m of STUDIO_MATERIALS) {
-    if (collections.has(m.collection as never) && m.id !== 'kit-pure-white' && !colours.includes(m.name)) colours.push(m.name);
+    if (collections.has(m.collection as string) && m.id !== 'kit-pure-white' && !colours.includes(m.name)) colours.push(m.name);
   }
   const prices = APP.pricing?.prices ?? {};
+  const designs = APP_SCENES.length
+    ? APP_SCENES.map((s) => {
+        const cents = prices[s.id]?.['100m'];
+        return { id: s.id, title: s.title, photo: s.thumbnail, perMetre: cents ? cents / 100 : undefined };
+      })
+    : FALLBACK_DESIGNS[APP.id].map((title) => ({ id: title.toLowerCase().replace(/\W+/g, '-'), title }));
   return {
     app: APP.id,
     brand: APP.brand,
-    designs: APP_SCENES.map((s) => {
-      const cents = prices[s.id]?.['100m'];
-      return { id: s.id, title: s.title, photo: s.thumbnail, perMetre: cents ? cents / 100 : undefined };
-    }),
-    colours: colours.slice(0, 8),
+    things: THINGS[APP.id],
+    hubName: `${APP.brand} ${APP.id === 'fencing' ? 'yard' : 'showroom'}`,
+    designs,
+    colours: (colours.length ? colours : FALLBACK_COLOURS[APP.id]).slice(0, 8),
     averageJob: dashboardFor(APP.id).averageJob,
+    byMetre: APP.id === 'fencing',
   };
 }
 
 const ago = (at: number, now: number) => {
-  const s = Math.max(0, Math.round((now - at) / 1000));
-  if (s < 10) return 'just now';
-  if (s < 60) return `${s}s ago`;
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  const s = Math.round((now - at) / 1000);
+  return s < 50 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`;
 };
 
-const delta = (now: number, before: number) => (before ? ((now - before) / before) * 100 : null);
-
-const spark = (values: number[]) => {
+const sparkPoints = (values: number[]) => {
   if (values.length < 2) return null;
   const max = Math.max(...values, 1);
-  const step = 100 / (values.length - 1);
-  return values.map((v, i) => `${(i * step).toFixed(2)},${(26 - (v / max) * 24).toFixed(2)}`).join(' ');
+  return values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(2)},${(26 - (v / max) * 24).toFixed(2)}`).join(' ');
 };
 
-const EVENT_STYLE: Record<FeedEvent['kind'], { icon: React.ReactNode; verb: string; tone: string }> = {
-  design: { icon: <Palette size={13} />, verb: 'Design finished', tone: 'bg-[#8fb3a1]/20 text-[#bfe0cf]' },
-  quote: { icon: <FileText size={13} />, verb: 'Quote requested', tone: 'bg-[#c39553]/25 text-[#f0d6a8]' },
-  download: { icon: <Download size={13} />, verb: 'Image downloaded', tone: 'bg-white/10 text-white/80' },
-  share: { icon: <Share2 size={13} />, verb: 'Design shared', tone: 'bg-white/10 text-white/80' },
+const TAGS: Record<FeedEvent['kind'], [string, string]> = {
+  quote: ['Quote', 'bg-[#d9b271]/20 text-[#d9b271]'],
+  design: ['Design', 'bg-white/10 text-[#e8e1d8]'],
+  survey: ['Survey', 'bg-[#5fb37a]/20 text-[#5fb37a]'],
+  snap: ['Snapshot', 'bg-[#c8763f]/20 text-[#e8a070]'],
 };
 
-/** The live command center (/admin/live): a 3D world of the visualizer at work, with simulated data. */
+/** The live command center (/admin/command-center): a 3D world of the business at work, made-up data. */
 export const CommandCenter: React.FC = () => {
   const cat = useMemo(catalogue, []);
-  const [period, setPeriod] = useState<Period>('day');
-  const [state, setState] = useState<LiveState>(() => initialState(cat, 'day'));
+  const [period, setPeriod] = useState<Period>('today');
+  const [state, setState] = useState<LiveState>(() => initialState(cat));
   const [now, setNow] = useState(Date.now());
+  const [fresh, setFresh] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [webgl, setWebgl] = useState(true);
   const sceneRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<World | null>(null);
-  const periodLabel = PERIODS.find((p) => p.key === period)!.label.toLowerCase();
-  const world = useMemo(() => worldNodes(cat, state, periodLabel), [cat, state, periodLabel]);
+  const world = useMemo(() => worldNodes(cat, state, period), [cat, state, period]);
   const signedIn = isSignedIn();
 
-  // A new made-up event every few seconds, and the clock for "2 min ago"
+  // A made-up event every few seconds; a quote flies in from its source, a survey from its crew
   useEffect(() => {
     let timer: number;
     const next = () => {
       timer = window.setTimeout(() => {
-        setState((s) => applyEvent(cat, s, randomEvent(cat, Date.now())));
+        if (!document.hidden) {
+          const e = randomEvent(cat, Date.now());
+          setState((s) => applyEvent(s, e));
+          setFresh(e.key);
+          if (e.kind === 'quote') worldRef.current?.packet(e.sourceId);
+          if (e.kind === 'survey') worldRef.current?.packet(e.crewId, '#5fb37a');
+        }
         next();
-      }, 2500 + Math.random() * 3500);
+      }, 3500 + Math.random() * 3500);
     };
     next();
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
     return () => { window.clearTimeout(timer); window.clearInterval(clock); };
   }, [cat]);
 
-  // The 3D world: three.js loads only here
+  // The 3D world: three.js loads only on this page
   useEffect(() => {
     if (!signedIn || !sceneRef.current) return;
     let cancelled = false;
     import('./commandWorld').then(({ mountWorld }) => {
       if (cancelled || !sceneRef.current) return;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const w = mountWorld(sceneRef.current, worldNodes(cat, state, periodLabel), { reducedMotion, onSelect: setSelectedId });
+      const w = mountWorld(sceneRef.current, worldNodes(cat, state, period), { reducedMotion, yard: APP.id === 'fencing', onSelect: setSelectedId });
       if (!w) setWebgl(false);
       worldRef.current = w;
     });
@@ -107,7 +116,11 @@ export const CommandCenter: React.FC = () => {
   useEffect(() => { worldRef.current?.update(world); }, [world]);
 
   const close = () => { setSelectedId(null); worldRef.current?.reset(); };
-  const jump = (id: string) => { setSelectedId(id); worldRef.current?.focus(id); };
+  const jump = (id: string) => {
+    setSelectedId(id);
+    worldRef.current?.focus(id);
+    sceneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
@@ -117,160 +130,146 @@ export const CommandCenter: React.FC = () => {
 
   if (!signedIn) return <Navigate to="/admin" replace />;
 
-  const changePeriod = (p: Period) => {
-    setPeriod(p);
-    setState(initialState(cat, p));
-  };
-
-  const all: WorldNode[] = [world.hub, ...world.designs, ...world.regions, ...world.sources];
-  const selected = selectedId ? all.find((n) => n.id === selectedId) : undefined;
-  const prev = state.previous;
+  const c = state.periods[period];
+  const t = c.t;
+  const pf = c.prevFactor;
+  const sub = PERIODS.find((p) => p.key === period)!.sub;
   const kpis = [
-    { key: 'online', label: 'Online now', value: num.format(state.onlineNow), delta: null, spark: null, note: 'customers designing right now' },
-    { key: 'visitors', label: 'Visitors', value: num.format(state.visitors), delta: delta(state.visitors, prev.visitors), spark: spark(state.spark.visitors), note: null },
-    { key: 'designs', label: 'Designs finished', value: num.format(state.completed), delta: delta(state.completed, prev.completed), spark: spark(state.spark.completed), note: null },
-    { key: 'quotes', label: 'Quote requests', value: num.format(state.quotes), delta: delta(state.quotes, prev.quotes), spark: spark(state.spark.quotes), note: null },
-    { key: 'pipeline', label: 'Est. pipeline', value: compactMoney.format(state.pipeline), delta: delta(state.pipeline, prev.pipeline), spark: spark(state.spark.pipeline), note: null },
-    { key: 'rate', label: 'Visitor → quote', value: `${((state.quotes / Math.max(1, state.visitors)) * 100).toFixed(1)}%`, delta: null, spark: null, note: `${num.format(state.downloads)} downloads · ${num.format(state.shares)} shares` },
+    { label: 'On the visualizer now', value: num.format(state.onSite), delta: null, spark: null, note: `people designing ${APP.id === 'fencing' ? 'a fence' : `a ${APP.id}`} right now` },
+    { label: `${cat.things.charAt(0).toUpperCase()}${cat.things.slice(1)} designed`, value: num.format(t.completed), delta: 1 / pf - 1 + 0.02, spark: c.spark.designs, note: null },
+    { label: 'Quote requests', value: num.format(t.quotes), delta: 1 / pf - 1, spark: c.spark.quotes, note: null },
+    { label: 'Est. pipeline', value: cmoney.format(t.quotes * cat.averageJob), delta: 1 / pf - 1, spark: c.spark.quotes, note: `at ${money.format(cat.averageJob)} a job` },
   ];
-  const colourRows = Object.entries(state.byColour).sort((a, b) => b[1] - a[1]);
-  const colourMax = Math.max(1, ...colourRows.map((r) => r[1]));
-  const inProgress = Math.max(0, state.started - state.completed);
-  const left = Math.max(0, state.visitors - state.started);
-  const funnel = [
-    { key: 'finished', label: 'Finished', count: state.completed, fill: '#8fb3a1' },
-    { key: 'progress', label: 'Mid-way', count: inProgress, fill: '#c39553' },
-    { key: 'browsed', label: 'Just looked', count: left, fill: '#5e6a67' },
-  ];
-  const funnelTotal = funnel.reduce((s, f) => s + f.count, 0) || 1;
+  const quoteRows = cat.designs.map((d) => ({ label: d.title, count: c.designQuotes[d.id] ?? 0 })).sort((a, b) => b.count - a.count).slice(0, 8);
+  const quoteMax = Math.max(1, ...quoteRows.map((r) => r.count));
+  const booked = t.surveys;
+  const measured = Math.round(booked * 0.62);
+  const quoted = Math.round(booked * 0.41);
+  const surveys: [string, number, string][] = [['Booked', booked - measured, '#e6b450'], ['Measured', measured - quoted, '#c8763f'], ['Quoted', quoted, '#5fb37a']];
+  const all: WorldNode[] = [world.hub, ...world.designs, ...world.crews, ...world.sources];
+  const selected = selectedId ? all.find((n) => n.id === selectedId) : undefined;
+  const selectedPic = selected ? pictureUrl(selected, 128) : undefined;
 
   return (
     <div className="min-h-screen bg-paper" data-testid="command-center">
       <AdminHeader />
-      <main className="mx-auto max-w-[1400px] px-4 pb-12 pt-6 sm:px-8">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-brass">Command center</p>
-            <h1 className="mt-1.5 font-serif text-[30px] leading-tight text-spruce sm:text-[34px]">The visualizer, live</h1>
-          </div>
-          <span className="rounded-full border border-[#c39553]/40 bg-[#c39553]/10 px-3.5 py-2 text-[12px] font-medium text-[#7a5a2c]" data-testid="demo-badge">
-            Demo · simulated data, for illustration only
-          </span>
+      <main className="mx-auto max-w-[1500px] px-3.5 pb-12 pt-6 sm:px-8">
+        <div className="mb-[18px]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-brass">Live command center</p>
+          <h1 className="mt-1.5 font-serif text-[28px] leading-tight text-spruce sm:text-[34px]">Your {APP.id} business, live</h1>
         </div>
 
-        <div className="relative isolate overflow-hidden rounded-3xl bg-spruce text-white shadow-xl xl:h-[46rem]">
-          {/* The world: fills the card on desktop with the panels floating over it */}
+        <section className="relative isolate overflow-hidden rounded-[22px] bg-spruce text-white shadow-[0_20px_50px_rgba(27,26,23,.25)] xl:h-[46rem] xl:rounded-[26px]" aria-label="3D command center">
           <div className="relative h-[22rem] sm:h-[28rem] xl:absolute xl:inset-0 xl:h-auto">
             <div ref={sceneRef} className="absolute inset-0 cursor-grab active:cursor-grabbing" aria-hidden data-testid="world" />
             {!webgl && (
-              <div className="absolute inset-0 grid place-items-center p-6 text-center">
-                <p className="max-w-xs text-sm text-white/60">The 3D view needs WebGL, which this browser has turned off. All the numbers are still below.</p>
+              <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">
+                The 3D view needs WebGL, which this browser has turned off. All the numbers are still here.
               </div>
             )}
-            <div className="absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2">
-              <div className="flex rounded-full border border-white/10 bg-[#1e2b29]/75 p-1 text-xs backdrop-blur-md sm:text-sm">
+            <div className="absolute left-1/2 top-3.5 z-10 flex -translate-x-1/2 items-center gap-2">
+              <div className="flex rounded-full border border-white/10 bg-[#1e2b29]/70 p-1 text-[13px] backdrop-blur-md" role="group" aria-label="Period">
                 {PERIODS.map((p) => (
                   <button
                     key={p.key}
                     type="button"
-                    onClick={() => changePeriod(p.key)}
+                    onClick={() => setPeriod(p.key)}
                     aria-pressed={period === p.key}
-                    className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium transition sm:px-3 ${period === p.key ? 'bg-[#c39553] text-white' : 'text-white/60 hover:text-white'}`}
+                    className={`whitespace-nowrap rounded-full px-3 py-1 font-semibold transition ${period === p.key ? 'bg-[#c8763f] text-white' : 'text-white/60 hover:text-white'}`}
                   >
                     {p.label}
                   </button>
                 ))}
               </div>
-              <span className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-[#1e2b29]/75 px-2.5 py-1.5 text-xs text-white/70 backdrop-blur-md">
+              <span className="flex items-center gap-[7px] whitespace-nowrap rounded-full border border-white/10 bg-[#1e2b29]/70 px-[11px] py-1.5 text-[12px] text-white/60 backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#5fae84] opacity-75 motion-safe:animate-ping" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5fae84]" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#5fb37a] opacity-75 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5fb37a]" />
                 </span>
-                Live<span className="hidden sm:inline"> · {new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                Live<span className="hidden tabular-nums sm:inline"> · {new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
               </span>
             </div>
-            <p className="pointer-events-none absolute bottom-3 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap text-xs text-white/50 sm:block">
-              Drag to look around · click the showroom, a design, a van or a column
+            <p className="pointer-events-none absolute bottom-3.5 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap text-[12px] text-white/50 sm:block">
+              Drag to look around · click the {APP.id === 'fencing' ? 'yard' : 'showroom'}, a design, a crew or a lead source
             </p>
           </div>
 
           {/* Floating panels */}
-          <div className="relative grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:pointer-events-none xl:absolute xl:inset-0 xl:grid-cols-[17rem_minmax(0,1fr)_18rem] xl:grid-rows-1">
-            <div className="grid content-start gap-3 xl:col-start-1 xl:overflow-y-auto">
-              <div className="grid grid-cols-2 gap-3">
+          <div className="relative grid gap-3.5 p-3 sm:grid-cols-2 xl:pointer-events-none xl:absolute xl:inset-0 xl:grid-cols-[17.5rem_minmax(0,1fr)_19rem] xl:p-4">
+            <div className="grid min-h-0 content-start gap-3 [scrollbar-width:none] xl:overflow-y-auto">
+              <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-1">
                 {kpis.map((k) => (
-                  <div key={k.key} className={`${glass} p-3`} data-testid={`kpi-${k.key}`}>
-                    <p className="text-[11px] text-white/60">{k.label}</p>
-                    <p className="whitespace-nowrap text-[17px] font-semibold tabular-nums">{k.value}</p>
-                    {k.delta !== null && (
-                      <p className={`text-[11px] font-medium ${k.delta >= 0 ? 'text-[#8fd1ad]' : 'text-[#e79a7d]'}`}>
-                        {k.delta >= 0 ? '▲ +' : '▼ '}{Math.abs(k.delta).toFixed(1)}%
-                      </p>
-                    )}
-                    {k.spark && (
-                      <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-1 h-6 w-full" aria-hidden>
-                        <polyline points={k.spark} fill="none" stroke="#c39553" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+                  <div key={k.label} className={`${glass} px-3.5 py-3`} data-testid="kpi">
+                    <p className="text-[12px] text-white/60">{k.label}</p>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <b className="whitespace-nowrap text-[19px] font-bold tabular-nums">{k.value}</b>
+                      {k.delta !== null && (
+                        <span className={`text-[12px] font-semibold ${k.delta >= 0 ? 'text-[#5fb37a]' : 'text-[#e07b5a]'}`}>
+                          {k.delta >= 0 ? '▲ +' : '▼ '}{(k.delta * 100).toFixed(1)}%
+                        </span>
+                      )}
+                    </div>
+                    {k.spark && sparkPoints(k.spark) && (
+                      <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-1 block h-[26px] w-full" aria-hidden>
+                        <polyline points={sparkPoints(k.spark)!} fill="none" stroke="#c8763f" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
                       </svg>
                     )}
-                    {k.note && <p className="mt-1 text-[10.5px] leading-snug text-white/50">{k.note}</p>}
+                    {k.note && <small className="mt-0.5 block text-[11px] text-white/60">{k.note}</small>}
                   </div>
                 ))}
               </div>
               <div className={`${glass} p-4`}>
-                <p className="mb-3 text-sm font-semibold">Colours chosen</p>
-                {colourRows.map(([label, count]) => (
-                  <div key={label} className="mb-2.5 last:mb-0">
-                    <div className="mb-1 flex justify-between gap-2 text-xs">
-                      <span className="truncate">{label}</span>
-                      <span className="whitespace-nowrap tabular-nums text-white/60">{num.format(count)}</span>
+                <h3 className="mb-3 flex items-baseline justify-between gap-2 text-[14px] font-bold">
+                  Quotes by design <span className="text-[12px] font-medium text-white/60">{num.format(t.quotes)} {sub}</span>
+                </h3>
+                {quoteRows.map((r) => (
+                  <div key={r.label} className="mb-2.5 last:mb-0">
+                    <div className="mb-1 flex justify-between gap-2 text-[12px]">
+                      <span className="truncate">{r.label}</span>
+                      <span className="tabular-nums text-white/60">{num.format(r.count)}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-white/10">
-                      <div className="h-full rounded-full bg-[#c39553] transition-all duration-700" style={{ width: `${Math.max((count / colourMax) * 100, 1)}%` }} />
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                      <i className="block h-full rounded-full bg-[#c8763f] transition-[width] duration-700" style={{ width: `${(r.count / quoteMax) * 100}%` }} />
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="grid content-start gap-3 xl:col-start-3 xl:overflow-y-auto">
+            <div className="grid min-h-0 content-start gap-3 [scrollbar-width:none] xl:col-start-3 xl:overflow-y-auto">
               <div className={`${glass} p-4`}>
-                <p className="mb-3 flex items-center justify-between text-sm font-semibold">
-                  Live activity
-                  <span className="text-xs font-normal text-white/50">as it happens</span>
-                </p>
-                <ul className="space-y-2 text-xs" data-testid="live-feed">
-                  {state.feed.slice(0, 6).map((e) => {
-                    const style = EVENT_STYLE[e.kind];
-                    return (
-                      <li key={e.key} className="flex animate-[pop-in_400ms_ease-out] items-start gap-2.5 border-b border-white/5 pb-2 last:border-0 last:pb-0">
-                        <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${style.tone}`}>{style.icon}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{e.title}</span>
-                          <span className="block truncate text-white/55">{style.verb}{e.detail ? ` · ${e.detail}` : ''}</span>
-                          <span className="text-white/40">{e.region} · {ago(e.at, now)}</span>
-                        </span>
-                        {e.amount !== undefined && <span className="whitespace-nowrap font-medium tabular-nums text-[#f0d6a8]">{money.format(e.amount)}</span>}
-                      </li>
-                    );
-                  })}
+                <h3 className="mb-3 flex items-baseline justify-between gap-2 text-[14px] font-bold">
+                  Live activity <span className="text-[12px] font-medium text-white/60">as it happens</span>
+                </h3>
+                <ul className="grid gap-[9px] text-[12px] tabular-nums" data-testid="live-feed">
+                  {state.feed.slice(0, 7).map((e) => (
+                    <li key={e.key} className={`flex items-start justify-between gap-2.5 border-b border-white/[.06] pb-[9px] last:border-0 last:pb-0 ${e.key === fresh ? 'animate-[pop-in_600ms_ease-out]' : ''}`}>
+                      <span className="min-w-0">
+                        <b className="block truncate font-semibold">
+                          <span className={`mr-1 inline-block rounded-full px-[7px] py-px text-[10.5px] font-bold ${TAGS[e.kind][1]}`}>{TAGS[e.kind][0]}</span>
+                          {e.design}{e.colour ? ` · ${e.colour}` : ''}
+                        </b>
+                        <span className="text-white/60">{e.metres ? `${e.metres} m · ` : ''}{e.where} · {ago(e.at, now)}</span>
+                      </span>
+                      <span className="whitespace-nowrap font-semibold">{e.kind === 'quote' || e.kind === 'survey' ? money.format(e.amount) : ''}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
-
               <div className={`${glass} p-4`}>
-                <p className="mb-3 flex items-center justify-between text-sm font-semibold">
-                  Visitor journeys
-                  <span className="text-xs font-normal text-white/50">{num.format(state.visitors)} visits</span>
-                </p>
-                <div className="flex h-2.5 w-full overflow-hidden rounded-full">
-                  {funnel.map((f) => (
-                    <span key={f.key} className="transition-all duration-700" style={{ width: `${(f.count / funnelTotal) * 100}%`, background: f.fill }} />
+                <h3 className="mb-3 flex items-baseline justify-between gap-2 text-[14px] font-bold">
+                  Site surveys <span className="text-[12px] font-medium text-white/60">{num.format(booked)} {sub}</span>
+                </h3>
+                <div className="flex h-2.5 overflow-hidden rounded-full">
+                  {surveys.map(([l, n, col]) => (
+                    <i key={l} className="block h-full transition-[width] duration-700" style={{ width: `${(n / Math.max(booked, 1)) * 100}%`, background: col }} />
                   ))}
                 </div>
-                <ul className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                  {funnel.map((f) => (
-                    <li key={f.key}>
-                      <span className="flex items-center gap-1.5 text-white/60"><span className="h-2 w-2 rounded-full" style={{ background: f.fill }} />{f.label}</span>
-                      <span className="text-base font-semibold tabular-nums">{num.format(f.count)}</span>
+                <ul className="mt-3 grid grid-cols-3 gap-2 text-[12px] tabular-nums">
+                  {surveys.map(([l, n, col]) => (
+                    <li key={l}>
+                      <span className="flex items-center gap-1.5 text-white/60"><i className="inline-block h-2 w-2 rounded-full" style={{ background: col }} />{l}</span>
+                      <b className="mt-0.5 block text-[16px]">{num.format(n)}</b>
                     </li>
                   ))}
                 </ul>
@@ -283,45 +282,57 @@ export const CommandCenter: React.FC = () => {
             <div
               role="dialog"
               aria-label="Live stats"
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] animate-[pop-in_200ms_ease-out] overflow-y-auto rounded-t-3xl border border-white/10 bg-[#1e2b29]/95 p-5 pb-10 text-white shadow-2xl backdrop-blur-xl xl:absolute xl:inset-y-4 xl:left-auto xl:right-4 xl:z-20 xl:max-h-none xl:w-80 xl:rounded-2xl xl:pb-5"
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] animate-[pop-in_200ms_ease-out] overflow-y-auto rounded-t-[22px] border border-white/10 bg-[#1e2b29]/95 p-5 text-white shadow-[0_20px_50px_rgba(0,0,0,.4)] backdrop-blur-xl xl:absolute xl:inset-y-4 xl:left-auto xl:right-4 xl:z-20 xl:max-h-none xl:w-80 xl:rounded-[20px]"
               data-testid="live-stats"
             >
               <div className="mb-4 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-wide text-[#c39553]">Live stats</p>
-                  <p className="truncate font-serif text-xl font-semibold">{selected.label}</p>
-                  <p className="text-sm text-white/60">{selected.sub}</p>
+                {selectedPic && <img src={selectedPic} alt="" className="h-[52px] w-[52px] shrink-0 rounded-full" />}
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c8763f]">Live stats</p>
+                  <p className="mt-1 font-serif text-[22px] font-semibold leading-tight">{selected.label}</p>
+                  <p className="mt-0.5 text-[13px] text-white/60">{selected.sub}</p>
                 </div>
-                <button type="button" onClick={close} className="rounded-full bg-white/10 p-1.5 hover:bg-white/20" aria-label="Close">
-                  <X size={16} />
+                <button type="button" onClick={close} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Close">
+                  <X size={15} />
                 </button>
               </div>
               {selected.photo && <img src={selected.photo} alt={selected.label} className="mb-4 aspect-[4/3] w-full rounded-xl object-cover" />}
-              <dl className="grid grid-cols-2 gap-2">
+              <dl className="grid grid-cols-2 gap-2 tabular-nums">
                 {selected.stats.map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-white/5 p-3">
-                    <dt className="text-xs text-white/60">{k}</dt>
-                    <dd className="text-sm font-semibold tabular-nums">{v}</dd>
+                  <div key={k} className="rounded-xl bg-white/5 px-3 py-2.5">
+                    <dt className="text-[11.5px] text-white/60">{k}</dt>
+                    <dd className="mt-0.5 text-[14px] font-bold">{v}</dd>
                   </div>
                 ))}
               </dl>
+              <p className="mt-3.5 text-[12.5px] leading-relaxed text-white/60">{selected.note}</p>
             </div>
           )}
-        </div>
+        </section>
 
         {/* Everything in the world, reachable without a mouse */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
           <span className="text-spruce-soft">Jump to:</span>
-          {all.map((n) => (
-            <button
-              key={n.id}
-              type="button"
-              onClick={() => jump(n.id)}
-              className={`rounded-full border px-3 py-1 text-spruce transition hover:border-brass ${selectedId === n.id ? 'border-brass bg-white' : 'border-line bg-white/60'}`}
-            >
-              {{ hub: '🏠', design: '🖼️', region: '🚐', source: '📊' }[n.type]} {n.label}
-            </button>
-          ))}
+          {all.map((n) => {
+            const pic = pictureUrl(n);
+            return (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => jump(n.id)}
+                className={`flex items-center rounded-full border bg-white px-3 py-[5px] text-spruce transition hover:border-[#c8763f] ${selectedId === n.id ? 'border-[#c8763f]' : 'border-line'}`}
+              >
+                {pic ? (
+                  <img src={pic} alt="" className="mr-1.5 h-[18px] w-[18px] rounded-full" />
+                ) : n.photo ? (
+                  <img src={n.photo} alt="" className="mr-1.5 h-[18px] w-[18px] rounded-full object-cover" />
+                ) : (
+                  <span className="mr-1.5">{n.type === 'hub' ? '🏡' : '🪵'}</span>
+                )}
+                {n.label}
+              </button>
+            );
+          })}
         </div>
       </main>
     </div>
