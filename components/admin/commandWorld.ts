@@ -1,33 +1,30 @@
 // The live command center's 3D world (ported from SnapServe's): loaded only by the command
 // center page, through a dynamic import, so three.js never reaches the customer apps' bundle.
 //
-//   hub      -- the showroom (the visualizer), centre stage
+//   hub      -- the business (a fencing yard, or a showroom), centre stage
 //   designs  -- the most designed scenes, framed pictures orbiting it, size = designs finished
-//   regions  -- one van per install region, driving the route ring, speed = quote requests
-//   sources  -- one glass column per traffic source, height = visitors
+//   crews    -- a crew member (hard hat, hi-vis) walking the ring road, speed = site surveys
+//   sources  -- a lead source's logo badge floating on a glowing stand, height = quotes
 //
-// Clicking anything focuses the camera on it and calls `onSelect`, which opens the Live Stats drawer.
+// A quote sends a glowing packet from its source into the hub. Clicking anything focuses the camera
+// on it and calls `onSelect`, which opens the Live Stats drawer.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import type { WorldNode } from './liveData';
-
-export interface WorldData {
-  hub: WorldNode;
-  designs: WorldNode[];
-  regions: WorldNode[];
-  sources: WorldNode[];
-}
+import type { WorldData, WorldNode } from './liveData';
+import { pictureFor } from './pictures';
 
 export interface World {
   update: (data: WorldData) => void;
   focus: (id: string) => void;
   reset: () => void;
   dispose: () => void;
+  // A glowing packet flying from a node into the hub (a quote from its source, a survey from its crew)
+  packet: (fromId: string, color?: string) => void;
 }
 
-const RING = { hub: 3.2, design: 6.5, route: 10.5, source: 14.5 };
+const RING = { hub: 3.2, design: 6.6, route: 10.5, source: 12.9 };
 const HOME_POSITION = new THREE.Vector3(0, 14, 24);
 const HOME_TARGET = new THREE.Vector3(0, 1.2, 0);
 
@@ -56,9 +53,12 @@ interface Node {
   angle?: number;
   lane?: number;
   speed?: number;
-  column?: THREE.Group;
-  height?: number;
-  targetHeight?: number;
+  avatar?: THREE.Sprite;
+  stalk?: THREE.Mesh;
+  badge?: THREE.Sprite;
+  lift?: number;
+  targetLift?: number;
+  flash?: number;
 }
 
 function glowTexture() {
@@ -87,16 +87,17 @@ function labelElement(node: WorldNode) {
 
 function setLabel(el: HTMLElement, node: WorldNode) {
   el.firstChild!.textContent = node.label;
-  el.lastChild!.textContent = node.type === 'design' ? `#${node.rank}` : (node.stats[0]?.[1] ?? '');
+  el.lastChild!.textContent = node.type === 'design' ? `#${node.rank}` : node.type === 'hub' ? `${node.stats[0]?.[1] ?? ''} online` : (node.stats[0]?.[1] ?? '');
 }
 
-export function mountWorld(container: HTMLElement, initial: WorldData, { reducedMotion = false, onSelect }: { reducedMotion?: boolean; onSelect: (id: string | null) => void }): World | null {
+export function mountWorld(container: HTMLElement, initial: WorldData, { reducedMotion = false, yard = false, onSelect }: { reducedMotion?: boolean; yard?: boolean; onSelect: (id: string | null) => void }): World | null {
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch {
     return null;
   }
+  if (!renderer.getContext()) return null;
   const glowMap = glowTexture();
   const loader = new THREE.TextureLoader();
 
@@ -235,7 +236,39 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
     return node;
   }
 
+  function buildYard(data: WorldNode) {
+    // A timber workshop with a fence run in front
+    const group = new THREE.Group();
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.7, 0.35, 48), standard(C.spruce.clone().multiplyScalar(1.8)));
+    pad.position.y = 0.18;
+    const shed = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.7, 2), standard('#A0623A'));
+    shed.position.y = 1.2;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.16, 2.35), standard('#26272A'));
+    roof.position.y = 2.13;
+    const lit = standard(C.brassLight, { emissive: C.brassLight, emissiveIntensity: 1.1 });
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.05), lit);
+    door.position.set(-0.4, 0.9, 1.01);
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.05), lit);
+    win.position.set(0.7, 1.35, 1.01);
+    group.add(pad, shed, roof, door, win);
+    for (let i = 0; i < 11; i++) {
+      const pk = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.62, 0.05), standard(C.paper));
+      pk.position.set(-1.6 + i * 0.32, 0.66, 1.75);
+      group.add(pk);
+    }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.07, 0.05), standard(C.paper));
+    rail.position.set(0, 0.8, 1.72);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 20), new THREE.MeshBasicMaterial({ color: C.brass }));
+    beacon.position.y = 2.75;
+    const glow = glowSprite(C.brass, 3.2);
+    glow.position.y = 2.75;
+    group.add(rail, beacon, glow);
+    scene.add(group);
+    return register(data, group, glow, { labelHeight: 3.6 });
+  }
+
   function buildHub(data: WorldNode) {
+    if (yard) return buildYard(data);
     const group = new THREE.Group();
     const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.35, 48), standard(C.spruce.clone().multiplyScalar(1.8)));
     base.position.y = 0.18;
@@ -283,6 +316,30 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
     const picture = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.32), pictureMaterial);
     picture.position.z = 0.045;
     frame.add(border, picture);
+    if (!data.photo) {
+      // No picture yet (an app whose scenes aren't in): the design's name on a tinted card
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const g = canvas.getContext('2d')!;
+      g.fillStyle = `#${tint.getHexString()}`;
+      g.fillRect(0, 0, 256, 256);
+      g.fillStyle = 'rgba(255,255,255,.92)';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '600 30px Georgia, serif';
+      const words = data.label.split(' ');
+      const lines: string[] = [];
+      for (const w of words) {
+        const last = lines[lines.length - 1];
+        if (last && g.measureText(`${last} ${w}`).width < 210) lines[lines.length - 1] = `${last} ${w}`;
+        else lines.push(w);
+      }
+      lines.forEach((l, i) => g.fillText(l, 128, 128 + (i - (lines.length - 1) / 2) * 36));
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      pictureMaterial.map = texture;
+      pictureMaterial.color.set(0xffffff);
+    }
     if (data.photo) {
       loader.load(data.photo, (texture) => {
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -307,63 +364,66 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
     return register(data, pivot, glow, { frame, targetScale: 0.65 + 0.75 * Math.sqrt((data.weight || 0) / max), phase: Math.random() * Math.PI * 2, labelHeight: 1.3 });
   }
 
-  function buildVan(data: WorldNode, index: number, count: number, max: number) {
+  const spriteTexture = (canvas: HTMLCanvasElement) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  };
+
+  function buildCrew(data: WorldNode, index: number, count: number, max: number) {
+    // A crew member walking the ring road
     const group = new THREE.Group();
-    const body = new THREE.Group();
-    const color = PALETTE[index % PALETTE.length];
-    const cargo = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 0.72), standard(color, { emissive: color, emissiveIntensity: 0.15 }));
-    cargo.position.set(-0.2, 0.62, 0);
-    // Boards on the roof rack: it's an install van
-    const boards = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.5), standard('#b07a4a'));
-    boards.position.set(-0.1, 1.03, 0);
-    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.68), standard(C.paper));
-    cab.position.set(0.66, 0.54, 0);
-    const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.56), standard(0x2b3a4a, { emissive: 0x6fb3ff, emissiveIntensity: 0.35 }));
-    windshield.position.set(0.92, 0.64, 0);
-    body.add(cargo, boards, cab, windshield);
-    const wheelGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.1, 16);
-    const wheelMaterial = standard(0x101514);
-    ([[-0.5, 0.36], [-0.5, -0.36], [0.6, 0.36], [0.6, -0.36]] as const).forEach(([x, z]) => {
-      const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(x, 0.16, z);
-      body.add(wheel);
-    });
-    const headlight = glowSprite(C.brassLight, 0.9);
-    headlight.position.set(1.0, 0.45, 0);
-    body.add(headlight);
-    group.add(body);
+    const color = [C.brass, C.sage, C.clay, C.brassLight][index % 4];
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.03;
+    const rim = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.8, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+    rim.rotation.x = -Math.PI / 2;
+    rim.position.y = 0.04;
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 8), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7 }));
+    stalk.position.y = 0.3;
     const glow = glowSprite(color, 2.4);
-    glow.position.y = 0.3;
-    group.add(glow);
+    glow.position.y = 1.25;
+    const avatar = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTexture(pictureFor(data, 256)!), transparent: true }));
+    avatar.scale.setScalar(1.45);
+    avatar.position.y = 1.25;
+    avatar.renderOrder = 2;
+    group.add(pad, rim, stalk, glow, avatar);
     scene.add(group);
     return register(data, group, glow, {
+      avatar,
       angle: (index / Math.max(count, 1)) * Math.PI * 2,
       lane: index % 2 ? 0.45 : -0.45,
       speed: 0.06 + 0.3 * ((data.weight || 0) / max),
-      labelHeight: 1.6,
+      phase: Math.random() * Math.PI * 2,
+      labelHeight: 2.3,
     });
   }
 
+  const SOURCE_COLOR: Record<string, THREE.Color> = { facebook: new THREE.Color('#1877F2'), google: new THREE.Color('#4285F4'), instagram: new THREE.Color('#D62976'), referral: C.brass, direct: C.paper };
+
   function buildSource(data: WorldNode, index: number, count: number, max: number) {
+    // A lead source's badge floating on a glowing stand
     const group = new THREE.Group();
     const angle = (index / Math.max(count, 1)) * Math.PI * 2 + Math.PI / Math.max(count, 1);
     group.position.set(Math.cos(angle) * RING.source, 0, Math.sin(angle) * RING.source);
-    const color = [C.sage, C.brass, C.clay][index % 3];
-    const height = 0.6 + 3.2 * ((data.weight || 0) / max);
-    const geometry = new THREE.BoxGeometry(1, 1, 1);
-    const box = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.32, emissive: color, emissiveIntensity: 0.4, depthWrite: false }));
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95 }));
-    const column = new THREE.Group();
-    column.add(box, edges);
-    column.scale.set(1, height, 1);
-    column.position.y = height / 2 + 0.5;
-    group.add(column);
+    const color = SOURCE_COLOR[data.id] ?? C.sage;
+    const share = (data.weight || 0) / max;
+    const lift = 1.2 + 2.2 * share;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 0.14, 40), standard(C.spruce.clone().multiplyScalar(1.8)));
+    base.position.y = 0.07;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.025, 8, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 }));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.15;
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 10), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
     const glow = glowSprite(color, 3);
-    glow.position.y = 0.4;
-    group.add(glow);
+    const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: spriteTexture(pictureFor(data, 256)!), transparent: true }));
+    badge.scale.setScalar(1.15);
+    badge.renderOrder = 2;
+    group.add(base, rim, stalk, glow, badge);
     scene.add(group);
-    return register(data, group, glow, { column, height, targetHeight: height, phase: Math.random() * Math.PI * 2, labelHeight: height + 1.3 });
+    return register(data, group, glow, { stalk, badge, lift, targetLift: lift, targetScale: 0.85 + 0.35 * Math.sqrt(share), phase: Math.random() * Math.PI * 2, labelHeight: lift + 1.6 });
   }
 
   function disposeObject(object: THREE.Object3D) {
@@ -402,8 +462,11 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
       setLabel(node.label.element, item);
       const share = (item.weight || 0) / max;
       if (type === 'design') node.targetScale = 0.65 + 0.75 * Math.sqrt(share);
-      if (type === 'region') node.speed = 0.06 + 0.3 * share;
-      if (type === 'source') node.targetHeight = 0.6 + 3.2 * share;
+      if (type === 'crew') node.speed = 0.06 + 0.3 * share;
+      if (type === 'source') {
+        node.targetLift = 1.2 + 2.2 * share;
+        node.targetScale = 0.85 + 0.35 * Math.sqrt(share);
+      }
     });
   }
 
@@ -416,9 +479,23 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
       buildHub(data.hub);
     }
     syncType('design', data.designs, buildDesign);
-    syncType('region', data.regions, buildVan);
+    syncType('crew', data.crews, buildCrew);
     syncType('source', data.sources, buildSource);
     if (selectedId && !nodes.has(selectedId)) reset();
+  }
+
+  // ---- packets: a glowing light flying into the hub ----
+  const packets: { sprite: THREE.Sprite; from: THREE.Vector3; t: number }[] = [];
+  const hubTop = new THREE.Vector3(0, yard ? 2.75 : 3.45, 0);
+  function packet(fromId: string, color = '#d9c39c') {
+    const node = nodes.get(fromId);
+    if (!node) return;
+    const sprite = glowSprite(new THREE.Color(color), 1.4);
+    (sprite.material as THREE.SpriteMaterial).opacity = 1;
+    const from = node.group.getWorldPosition(new THREE.Vector3()).setY(1.4);
+    sprite.position.copy(from);
+    scene.add(sprite);
+    packets.push({ sprite, from, t: 0 });
   }
 
   // ---- hover, selection, camera focus ----
@@ -455,7 +532,12 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
     renderer.domElement.style.cursor = node ? 'pointer' : '';
   }
 
-  const worldPosition = (node: Node, target = new THREE.Vector3()) => node.group.getWorldPosition(target);
+  // Where the camera looks: the badge or the avatar, not the foot of its stand
+  const worldPosition = (node: Node, target = new THREE.Vector3()) => {
+    node.group.getWorldPosition(target);
+    target.y += node.type === 'source' ? (node.lift! + 0.6) * node.scale : node.type === 'crew' ? 1.2 * node.scale : 0;
+    return target;
+  };
 
   function startTween(toTarget: THREE.Vector3, toPosition: THREE.Vector3) {
     tween = { start: performance.now(), duration: reducedMotion ? 0 : 1100, fromTarget: controls.target.clone(), fromPosition: camera.position.clone(), toTarget, toPosition };
@@ -559,7 +641,10 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
       const wanted = node.targetScale * (active ? 1.18 : 1);
       node.scale += (wanted - node.scale) * Math.min(1, dt * 8);
       const glowMat = node.glow.material as THREE.SpriteMaterial;
-      if (node.type === 'hub') glowMat.opacity = 0.45 + 0.25 * Math.sin(time * 2.4 * motion) + (active ? 0.3 : 0);
+      if (node.type === 'hub') {
+        glowMat.opacity = 0.45 + 0.25 * Math.sin(time * 2.4 * motion) + (active ? 0.3 : 0) + (node.flash ?? 0);
+        if (node.flash) node.flash = Math.max(0, node.flash - dt * 0.8);
+      }
       else glowMat.opacity = node.glow.userData.baseOpacity * (active ? 1.6 : 1);
 
       if (node.type === 'design') {
@@ -567,23 +652,42 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
         node.group.position.y = 1.6 + Math.sin(time * 1.3 + node.phase!) * 0.18 * motion;
         // Pictures face the camera, so the design always reads
         node.frame!.lookAt(camera.position);
-      } else if (node.type === 'region') {
+      } else if (node.type === 'crew') {
         node.angle! += dt * node.speed! * motion;
         const r = RING.route + node.lane!;
         node.group.position.set(Math.cos(node.angle!) * r, 0, Math.sin(node.angle!) * r);
-        node.group.rotation.y = -(node.angle! + Math.PI / 2);
+        // a walking bob
+        node.avatar!.position.y = 1.25 + Math.abs(Math.sin(time * 5 + node.phase!)) * 0.1 * motion;
+        node.glow.position.y = node.avatar!.position.y;
         node.group.scale.setScalar(node.scale);
       } else if (node.type === 'source') {
-        node.height! += (node.targetHeight! - node.height!) * Math.min(1, dt * 3);
-        node.column!.scale.set(1, node.height!, 1);
-        node.column!.position.y = node.height! / 2 + 0.5 + Math.sin(time + node.phase!) * 0.12 * motion;
-        node.column!.rotation.y += dt * 0.3 * motion;
-        node.label.position.y = node.height! + 1.3;
+        node.lift! += (node.targetLift! - node.lift!) * Math.min(1, dt * 3);
+        const y = node.lift! + 0.6 + Math.sin(time * 1.2 + node.phase!) * 0.12 * motion;
+        node.stalk!.scale.y = node.lift!;
+        node.stalk!.position.y = node.lift! / 2 + 0.1;
+        node.badge!.position.y = y;
+        node.glow.position.y = y;
+        node.label.position.y = node.lift! + 1.6;
         node.group.scale.setScalar(node.scale);
       } else {
         node.group.scale.setScalar(node.scale);
       }
     });
+
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const k = packets[i];
+      k.t += dt / 1.4;
+      const e = ease(Math.min(k.t, 1));
+      k.sprite.position.lerpVectors(k.from, hubTop, e);
+      k.sprite.position.y += Math.sin(e * Math.PI) * 3;
+      if (k.t >= 1) {
+        scene.remove(k.sprite);
+        k.sprite.material.dispose();
+        packets.splice(i, 1);
+        const hub = nodes.get('hub');
+        if (hub) hub.flash = 0.8;
+      }
+    }
 
     if (tween) {
       const t = tween.duration === 0 ? 1 : Math.min(1, (performance.now() - tween.start) / tween.duration);
@@ -631,5 +735,6 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
     focus: (id) => focus(id),
     reset: () => reset(),
     dispose,
+    packet: (fromId, color) => { if (!disposed) packet(fromId, color); },
   };
 }

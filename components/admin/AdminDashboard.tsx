@@ -7,6 +7,7 @@ import { STUDIO_MATERIALS } from '../../scenes/materials';
 import { isSignedIn } from './adminAuth';
 import { AdminHeader } from './AdminHeader';
 import { change, dashboardFor, split, type DayFigures } from './dashboardData';
+import { FALLBACK_DESIGNS } from './liveData';
 
 const num = new Intl.NumberFormat('en-US');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -24,15 +25,16 @@ export const AdminDashboard: React.FC = () => {
   // The window is the 30 days ending the day you open it
   const data = useMemo(() => dashboardFor(APP.id, new Date()), []);
   const designs = useMemo(
-    () => split(APP_SCENES.map((s) => s.title), data.totals.completed, `${APP.id}:designs:${data.to.toDateString()}`)
+    () => split(APP_SCENES.length ? APP_SCENES.map((s) => s.title) : FALLBACK_DESIGNS[APP.id], data.totals.completed, `${APP.id}:designs:${data.to.toDateString()}`)
       .map((d) => ({ ...d, thumb: APP_SCENES.find((s) => s.title === d.label)?.thumbnail })),
     [data],
   );
   const finishes = useMemo(() => {
-    const collections = new Set(APP_SCENES.map((s) => s.collection ?? s.id));
+    const collections = new Set<string>(APP_SCENES.map((s) => s.collection ?? s.id));
+    if (!collections.size) collections.add(APP.id);
     const seen = new Map<string, string>();
     for (const m of STUDIO_MATERIALS) {
-      if (collections.has(m.collection as never) && m.id !== 'kit-pure-white' && !seen.has(m.name)) seen.set(m.name, m.thumbnail);
+      if (collections.has(m.collection as string) && m.id !== 'kit-pure-white' && !seen.has(m.name)) seen.set(m.name, m.thumbnail);
     }
     const names = [...seen.keys()].slice(0, 8);
     return split(names, data.totals.completed, `${APP.id}:finishes:${data.to.toDateString()}`).map((f) => ({ ...f, thumb: seen.get(f.label) }));
@@ -57,9 +59,6 @@ export const AdminDashboard: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="whitespace-nowrap rounded-full border border-line bg-white px-4 py-2 text-[12.5px] text-spruce sm:text-[13px]" data-testid="admin-range">
               <span className="hidden sm:inline">Last 30 days · </span>{longDate(data.from)} – {longDate(data.to)}
-            </span>
-            <span className="whitespace-nowrap rounded-full bg-mist px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-spruce-soft" title="No analytics are recorded yet: these are sample figures">
-              Sample data
             </span>
           </div>
         </div>
