@@ -15,7 +15,8 @@ import { useComposedScene } from '../studio/useComposedScene';
 import { useLookRender } from '../studio/useLookRender';
 import { useSceneMasks } from '../studio/useSceneMasks';
 import { BrandBar } from './BrandBar';
-import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
+import { revealCard, SWIPE_ITEM } from './swipeRow';
+import { FitGrid } from './fitGrid';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { FinishChoices } from './FinishChoices';
 import { StyleChoices } from './StyleChoices';
@@ -101,7 +102,7 @@ const Wizard: React.FC = () => {
   const earlierItems = steps.slice(0, index).flatMap((s) => (s.kind === 'design' ? (s.finishItems ?? []) : []));
 
   return (
-    <div className="app-scale min-h-screen bg-paper font-grotesk text-spruce">
+    <div className="app-scale min-h-[calc(100vh/var(--app-zoom,1))] bg-paper font-grotesk text-spruce">
       <BrandBar note={`Step ${index + 1} of ${steps.length}`} progress={{ at: index, of: steps.length }} />
 
       <main
@@ -153,15 +154,16 @@ const Wizard: React.FC = () => {
         {/* Wide screens (xl): the step card is exactly as tall as the picture beside it (the grid row is
             the picture's height; the card is laid over that cell) and its choices scroll inside it.
             Between lg and xl the picture is too short for that, so the card keeps its own height */}
-        <div className="xl:relative">
-        <div ref={panel} className="step-card scroll-mt-[60vh] lg:sticky lg:top-24 lg:flex lg:max-h-[calc(100vh/var(--app-zoom,1)_-_7rem)] lg:flex-col lg:rounded-2xl lg:border lg:border-line lg:bg-white/60 xl:absolute xl:inset-0 xl:max-h-none">
-          <div key={step.id} className="motion-safe:animate-[pop-in_220ms_ease-out] lg:flex-1 lg:overflow-y-auto lg:p-6">
+        {/* A picture shown whole (fencing) is tall enough from lg, so there its card is laid over the cell from lg */}
+        <div className={sceneWhole(scene.id) ? 'lg:relative lg:min-h-[calc(100vh/var(--app-zoom,1)_-_var(--frame-top))]' : 'xl:relative'}>
+        <div ref={panel} className={`step-card scroll-mt-[60vh] lg:flex lg:flex-col lg:rounded-2xl lg:border lg:border-line lg:bg-white/60 ${sceneWhole(scene.id) ? 'lg:absolute lg:inset-0' : 'lg:sticky lg:top-24 lg:max-h-[calc(100vh/var(--app-zoom,1)_-_7rem)] xl:absolute xl:inset-0 xl:max-h-none'}`}>
+          <div key={step.id} data-fit-area className="motion-safe:animate-[pop-in_220ms_ease-out] lg:flex-1 lg:overflow-y-auto lg:p-6">
             <h1 className="font-serif text-[28px] leading-[1.1] text-spruce sm:text-[32px]">{step.title}</h1>
             <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{step.hint}</p>
 
             <div className="mt-5 space-y-6">
               {step.kind === 'scene' && (
-                <div className={`${swipeRow(2)}${step.choices.length > 4 ? ' wide-3' : ''}`}>
+                <FitGrid count={step.choices.length}>
                   {step.choices.map((s) => (
                     <button
                       key={s.id}
@@ -176,11 +178,11 @@ const Wizard: React.FC = () => {
                       }}
                       className={`${SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition ${s.sceneIds.includes(scene.id) ? 'border-spruce' : 'border-line hover:border-spruce/40'}`}
                     >
-                      <img src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
-                      <span className="mt-2 block px-1 pb-0.5 text-[14px] font-semibold">{s.title}</span>
+                      <img data-fit-thumb src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                      <span className="mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug sm:mt-2 sm:text-[14px]">{s.title}</span>
                     </button>
                   ))}
-                </div>
+                </FitGrid>
               )}
 
               {step.kind === 'design' && step.styleGroup && baked && (

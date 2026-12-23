@@ -19,7 +19,7 @@ export const sceneWhole = (sceneId: string | undefined): boolean => !!SCENES.fin
  */
 export const pageGrid = (sceneId: string | undefined): { className: string; style?: React.CSSProperties } =>
   sceneWhole(sceneId)
-    ? { className: 'page-grid whole', style: { '--scene-aspect': sceneAspect(sceneId) } as React.CSSProperties }
+    ? { className: 'page-grid whole lg:!pb-4 lg:!pt-1', style: { '--scene-aspect': sceneAspect(sceneId) } as React.CSSProperties }
     : { className: 'page-grid lg:grid-cols-[minmax(0,1fr)_420px]' };
 
 /**
