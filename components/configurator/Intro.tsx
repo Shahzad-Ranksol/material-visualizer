@@ -74,7 +74,7 @@ export const Intro: React.FC = () => {
                         s.sceneIds.includes(scene.id) ? 'border-spruce shadow-[0_8px_20px_-14px_rgba(30,43,41,0.7)]' : 'border-line hover:border-spruce/40'
                       }`}
                     >
-                      <img data-fit-thumb src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                      <img data-fit-thumb src={s.thumbnail} alt="" className={`${sceneWhole(s.sceneId) ? 'aspect-square' : 'aspect-[4/3]'} w-full rounded-lg object-cover`} />
                       <span className="mt-1.5 block truncate px-0.5 pb-0.5 text-[13px] font-semibold leading-snug lg:whitespace-normal lg:text-[12.5px]">{s.title}</span>
                     </button>
                   ))}
