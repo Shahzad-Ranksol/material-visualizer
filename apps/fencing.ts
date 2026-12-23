@@ -67,9 +67,10 @@ export const FENCING_APP: AppConfig = {
     { id: 'boards', title: 'Choose your boards', hint: 'Horizontal boards between the posts.', finish: { itemIds: ['boards'], label: 'Boards', noun: 'boards' } },
     // The back garden's other designs: the whole fence in one colour; the mesh fence's posts (its
     // mesh panels are black in every picture)
-    { id: 'fence-colour', title: 'Choose a colour', hint: 'One colour for the whole fence.', finish: { itemIds: ['fence'], label: 'Colour' } },
+    // The farm fences: no colour step (the client's request), each as they drew it
+    { id: 'fence-colour', title: 'Choose a colour', hint: 'One colour for the whole fence.', finish: { itemIds: ['fence'], label: 'Colour' }, skipScenes: FARM },
     { id: 'mesh-posts', title: 'Choose your posts', hint: 'Timber posts between black mesh panels.', finish: { itemIds: ['mesh-posts'], label: 'Posts', noun: 'posts' } },
-    { id: 'wire-posts', title: 'Choose your posts', hint: 'Round timber posts; the woven wire stays galvanised.', finish: { itemIds: ['wire-posts'], label: 'Posts', noun: 'posts' } },
+    { id: 'wire-posts', title: 'Choose your posts', hint: 'Round timber posts; the woven wire stays galvanised.', finish: { itemIds: ['wire-posts'], label: 'Posts', noun: 'posts' }, skipScenes: FARM },
     { id: 'length', title: 'How much fence?', hint: 'Prices include posts, fixings and fitting.', length: true },
   ],
   transition: 'wipe',

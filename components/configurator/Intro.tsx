@@ -8,6 +8,9 @@ import { revealCard, SWIPE_ITEM } from './swipeRow';
 import { FitGrid } from './fitGrid';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { frontChoices, sceneChoice } from './wizard';
+import { SceneCanvas } from '../studio/SceneCanvas';
+
+const NONE: never[] = [];
 
 /**
  * The front page, laid out exactly as the steps are (the same grid, the picture in the same frame,
@@ -36,7 +39,12 @@ export const Intro: React.FC = () => {
         <div className="self-start">
           {scene ? (
             <PictureFrame aspect={sceneAspect(scene.id)} whole={sceneWhole(scene.id)}>
-              <img key={scene.id} src={scene.photo} alt={`${scene.title}: ${scene.tagline}`} className="block h-full w-full object-cover motion-safe:animate-[pop-in_260ms_ease-out]" />
+              {/* Fencing sweeps the next fence in from the left, as on every step */}
+              {APP.transition === 'wipe' ? (
+                <SceneCanvas scene={scene} renderUrl={null} masks={NONE} selected={NONE} rendering={false} compare={false} transition="wipe" />
+              ) : (
+                <img key={scene.id} src={scene.photo} alt={`${scene.title}: ${scene.tagline}`} className="block h-full w-full object-cover motion-safe:animate-[pop-in_260ms_ease-out]" />
+              )}
               <span className="at-tl absolute max-w-[85%] truncate rounded-full bg-paper/95 px-2.5 py-1 text-[12px] font-medium sm:px-3.5 sm:py-1.5 sm:text-[12.5px] text-spruce shadow-[0_4px_14px_-6px_rgba(30,43,41,0.4)]">
                 {scene.tagline}
               </span>

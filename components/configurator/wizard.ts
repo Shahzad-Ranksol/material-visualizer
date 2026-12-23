@@ -94,7 +94,7 @@ export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: stri
     }
   }
   for (const step of app.steps) {
-    if (isSkipped(step, styles)) continue;
+    if (isSkipped(step, styles) || step.skipScenes?.includes(scene.id)) continue;
     if (step.length) {
       if (lengthOptions(app).length) steps.push({ kind: 'length', id: step.id, title: step.title, hint: step.hint });
       continue;

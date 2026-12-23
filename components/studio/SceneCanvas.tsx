@@ -78,12 +78,36 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
   }, [renderUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => setSplit(50), [scene.id, compare]);
-  // Another scene: never fade from the previous scene's picture
+  // Another scene: never fade from the previous scene's picture. With the wipe (fencing: each
+  // privacy, patio and farm design is its own scene) the previous picture stays on top and is swept
+  // off from the left once the new photo has loaded, as a new design of the front garden sweeps in
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const leavingRef = useRef<HTMLImageElement>(null);
+  // What was on screen at the last commit (read by the scene change below before it is updated)
+  const onScreen = useRef({ id: scene.id, picture: shown ?? scene.photo });
   useEffect(() => {
+    if (wipe && onScreen.current.id !== scene.id && !reducedMotion()) setLeaving(onScreen.current.picture);
     setShown(null);
     setIncoming(renderUrl);
     setHover(null);
   }, [scene.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    onScreen.current = { id: scene.id, picture: shown ?? scene.photo };
+  });
+  const leaveTimer = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+  }, []);
+  // The new scene's photo is in: sweep the previous picture off
+  const onPhotoLoad = () => {
+    const el = leavingRef.current;
+    if (!el || el.dataset.leaving) return;
+    el.dataset.leaving = '1';
+    void getComputedStyle(el).getPropertyValue('--wipe');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.style.setProperty('--wipe', '106%')));
+    if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => setLeaving(null), WIPE_MS + 40);
+  };
 
   useEffect(() => {
     const canvas = overlayRef.current;
@@ -163,7 +187,17 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
         onSelect(hitTest(masks, p.x, p.y), e.shiftKey || e.metaKey || e.ctrlKey);
       }}
     >
-      <img src={scene.photo} alt={`${scene.title} scene`} className="block w-full h-auto" draggable={false} />
+      <img
+        key={scene.photo}
+        src={scene.photo}
+        alt={`${scene.title} scene`}
+        className="block w-full h-auto"
+        draggable={false}
+        ref={(el) => {
+          if (el?.complete && el.naturalWidth && leaving) requestAnimationFrame(onPhotoLoad);
+        }}
+        onLoad={onPhotoLoad}
+      />
       {shown && (
         <img
           src={shown}
@@ -191,6 +225,18 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
             if (el?.complete && el.naturalWidth) onIncomingLoad(el, incoming);
           }}
           onLoad={(e) => onIncomingLoad(e.currentTarget, incoming)}
+        />
+      )}
+      {leaving && (
+        <img
+          key={leaving}
+          ref={leavingRef}
+          src={leaving}
+          alt=""
+          data-testid="leaving-image"
+          className="look-unwipe absolute inset-0 h-full w-full object-cover"
+          style={{ '--wipe': '0%', transition: `--wipe ${WIPE_MS}ms cubic-bezier(0.45, 0, 0.25, 1)` } as React.CSSProperties}
+          draggable={false}
         />
       )}
       <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
