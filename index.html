@@ -68,11 +68,6 @@
     -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 6%), transparent var(--wipe));
     mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 6%), transparent var(--wipe));
   }
-  /* …and the previous scene's picture, swept off the same way to show the new scene's under it */
-  .look-unwipe {
-    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--wipe) - 6%), #000 var(--wipe));
-    mask-image: linear-gradient(90deg, transparent calc(var(--wipe) - 6%), #000 var(--wipe));
-  }
   /* Big screens (a showroom's 100-inch 4K panel): the customer pages scale up in steps, so the layout
      keeps about 1500–1750 px of room and type, photo and controls grow with the screen instead of
      sitting small in the middle of it */
