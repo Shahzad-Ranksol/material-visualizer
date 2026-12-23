@@ -4,7 +4,8 @@ import { ArrowRight } from 'lucide-react';
 import { APP } from '../../apps';
 import { APP_SCENES } from '../../scenes/appScenes';
 import { BrandBar } from './BrandBar';
-import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
+import { revealCard, SWIPE_ITEM } from './swipeRow';
+import { FitGrid } from './fitGrid';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { frontChoices, sceneChoice } from './wizard';
 
@@ -25,7 +26,7 @@ export const Intro: React.FC = () => {
   const start = scene ? (several ? `/design?scene=${scene.id}&step=1` : '/design') : '/';
 
   return (
-    <div className="app-scale min-h-screen bg-paper font-grotesk text-spruce">
+    <div className="app-scale min-h-[calc(100vh/var(--app-zoom,1))] bg-paper font-grotesk text-spruce">
       <BrandBar reserveProgress />
       {/* The steps' grid exactly: the picture in the same frame on the left, a card as tall as it on the right */}
       <main
@@ -45,19 +46,19 @@ export const Intro: React.FC = () => {
           )}
         </div>
 
-        <div className="xl:relative">
+        <div className={sceneWhole(scene?.id) ? 'lg:relative lg:min-h-[calc(100vh/var(--app-zoom,1)_-_var(--frame-top))]' : 'xl:relative'}>
           {several && scene ? (
             <section
-              className="lg:flex lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-white/70 xl:absolute xl:inset-0"
+              className={`lg:flex lg:flex-col lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-white/70 ${sceneWhole(scene.id) ? 'lg:absolute lg:inset-0' : 'xl:absolute xl:inset-0'}`}
               aria-labelledby="hero-title"
             >
-              <div className="pt-1 lg:flex-1 lg:overflow-y-auto lg:p-6">
+              <div data-fit-area className="pt-1 lg:flex-1 lg:overflow-y-auto lg:p-6">
                 <h1 id="hero-title" className="font-serif text-[28px] leading-[1.1] text-spruce sm:text-[32px] lg:whitespace-nowrap lg:text-[28px]">
                   {APP.hero.title}
                 </h1>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{APP.sceneChoice?.hint ?? 'Pick the layout closest to yours. We measure properly on the visit.'}</p>
                 <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{sceneChoice(APP).title}</h2>
-                <div className={swipeRow(choices.length % 3 === 0 ? 3 : 2)} role="radiogroup" aria-label={sceneChoice(APP).title}>
+                <FitGrid count={choices.length} min={choices.length % 3 === 0 ? 3 : undefined} role="radiogroup" aria-label={sceneChoice(APP).title}>
                   {choices.map((s) => (
                     <button
                       key={s.id}
@@ -73,11 +74,11 @@ export const Intro: React.FC = () => {
                         s.sceneIds.includes(scene.id) ? 'border-spruce shadow-[0_8px_20px_-14px_rgba(30,43,41,0.7)]' : 'border-line hover:border-spruce/40'
                       }`}
                     >
-                      <img src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                      <img data-fit-thumb src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
                       <span className="mt-1.5 block truncate px-0.5 pb-0.5 text-[13px] font-semibold leading-snug lg:whitespace-normal lg:text-[12.5px]">{s.title}</span>
                     </button>
                   ))}
-                </div>
+                </FitGrid>
               </div>
               {/* Phones: fixed at the bottom, as Back / Next are on the steps */}
               <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur sm:px-8 lg:static lg:bg-paper/60 lg:px-6 lg:pb-5 lg:pt-4 lg:backdrop-blur-none">

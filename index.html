@@ -108,10 +108,7 @@
     aspect-ratio: var(--scene-aspect); max-height: none; margin-inline: auto;
     width: min(100%, min(50svh, 100svh - 400px) * var(--scene-aspect));
   }
-  /* A step's card is a container: in a wide card (beside a whole picture) the design cards go three
-     to a row (only on wide screens, where the row is a grid) */
   .step-card { container-type: inline-size; }
-  @container (min-width: 560px) { .step-card .wide-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (min-width: 640px) { .picture-box { --inset: 0.75rem; } }
   @media (min-width: 1024px) {
     .picture-frame {
@@ -124,7 +121,9 @@
     }
     /* A whole picture's column is exactly the picture's width (keeping the card at least 420 px), and
        the card takes everything else: no paper beside the picture */
+    /* …and sits closer under the header and to the screen's foot (the main's padding, pageGrid), so it is larger */
     .page-grid.whole {
+      --frame-top: 112px;
       grid-template-columns:
         min((100vh / var(--app-zoom, 1) - var(--frame-top, 146px)) * var(--scene-aspect), 100% - 420px - 2.5rem)
         minmax(420px, 1fr);

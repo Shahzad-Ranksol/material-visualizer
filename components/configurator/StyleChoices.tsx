@@ -1,4 +1,5 @@
-import { revealCard, SWIPE_ITEM, swipeRow } from './swipeRow';
+import { revealCard, SWIPE_ITEM } from './swipeRow';
+import { FitGrid } from './fitGrid';
 import React from 'react';
 import { ORIGINAL, StyleGroup } from '../../scenes/styles';
 import { Scene, StyleBake } from '../../scenes/types';
@@ -63,6 +64,7 @@ export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, act
         }`}
       >
         <span
+          data-fit-thumb
           className="relative block overflow-hidden rounded-lg bg-no-repeat"
           style={{ aspectRatio: `${Math.min(2, Math.max(1.1, frame.w / frame.h))}`, ...previewBackground(scene.photo, width, height, frame, bake) }}
         >
@@ -72,14 +74,14 @@ export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, act
             </span>
           )}
         </span>
-        <span className="mt-2 block px-1 pb-0.5 text-[14px] font-semibold leading-snug text-spruce">{label}</span>
+        <span className="mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug text-spruce sm:mt-2 sm:text-[14px]">{label}</span>
       </button>
     );
   };
   return (
-    <div className={`${swipeRow(2)} wide-3`}>
+    <FitGrid count={ready.length + 1}>
       {card(ORIGINAL, group.baseLabel ?? 'As shown', null)}
       {ready.map(({ option, bake }) => card(option.id, option.label, bake))}
-    </div>
+    </FitGrid>
   );
 };
