@@ -30,7 +30,9 @@ describe('apps', () => {
       // Every item can be reached from some step (a click on it jumps there), but those left as shown
       for (const scene of scenes) {
         const ws = wizardSteps(app, scene, () => true);
-        for (const item of scene.items) if (!app.fixedItems?.includes(item.id)) expect(stepOfItem(ws, item.id), `${app.id}/${scene.id}/${item.id}`).toBeGreaterThanOrEqual(0);
+        // (an item whose steps are all left out on this scene, the farm fences', stays as drawn)
+        const leftOut = (id: string) => app.steps.filter((st) => st.finish?.itemIds.includes(id)).every((st) => st.skipScenes?.includes(scene.id));
+        for (const item of scene.items) if (!app.fixedItems?.includes(item.id) && !leftOut(item.id)) expect(stepOfItem(ws, item.id), `${app.id}/${scene.id}/${item.id}`).toBeGreaterThanOrEqual(0);
       }
     }
   });
@@ -78,7 +80,7 @@ describe('apps', () => {
 
   it("the back garden's other designs ask one colour each, in the four the client pictured, each priced", () => {
     const ALL = ['fen-black', 'fen-cedar', 'fen-espresso', 'fen-white'];
-    for (const [id, step] of [['fencing-slat', 'fence-colour'], ['fencing-mesh', 'mesh-posts'], ['fencing-trellis', 'fence-colour'], ['fencing-rustic', 'fence-colour'], ...['fencing-patio', 'fencing-patio-vertical', 'fencing-patio-wall', 'fencing-patio-louvre', 'fencing-farm-board', 'fencing-farm-rail', 'fencing-farm-cross', 'fencing-farm-vinyl', 'fencing-farm-split', 'fencing-farm-four'].map((i) => [i, 'fence-colour']), ['fencing-farm-wire', 'wire-posts']]) {
+    for (const [id, step] of [['fencing-slat', 'fence-colour'], ['fencing-mesh', 'mesh-posts'], ['fencing-trellis', 'fence-colour'], ['fencing-rustic', 'fence-colour'], ...['fencing-patio', 'fencing-patio-vertical', 'fencing-patio-wall', 'fencing-patio-louvre'].map((i) => [i, 'fence-colour'])]) {
       const scene = sceneOf(id);
       expect(APPS.fencing.sceneIds).toContain(id);
       const ws = wizardSteps(APPS.fencing, scene, (i) => !!BAKED[scene.id]?.items[i], APPS.fencing.sceneIds.length);
@@ -86,6 +88,12 @@ describe('apps', () => {
       const s = ws[2];
       expect(s.kind === 'design' ? (s.materials ?? []).map((m) => m.id).sort() : [], id).toEqual(ALL);
       expect(pricedDesign(APPS.fencing, {}, id)).toBe(id);
+      for (const l of APPS.fencing.pricing!.lengths) expect(priceFor(APPS.fencing, id, l.id), `${id}/${l.id}`).toBeGreaterThan(0);
+    }
+    // The farm fences: no colour step (the client's request), straight from the design to the length
+    for (const id of ['fencing-farm-board', 'fencing-farm-wire', 'fencing-farm-rail', 'fencing-farm-cross', 'fencing-farm-vinyl', 'fencing-farm-split', 'fencing-farm-four']) {
+      const scene = sceneOf(id);
+      expect(wizardSteps(APPS.fencing, scene, (i) => !!BAKED[scene.id]?.items[i], APPS.fencing.sceneIds.length).map((s) => s.id), id).toEqual(['scene', 'fence-style', 'length', 'summary']);
       for (const l of APPS.fencing.pricing!.lengths) expect(priceFor(APPS.fencing, id, l.id), `${id}/${l.id}`).toBeGreaterThan(0);
     }
     // The privacy fence and the front garden don't get these steps

@@ -21,6 +21,8 @@ export interface DesignStep {
   finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string };
   // Left out while a style group has one of these designs (no colour step for a wired fence)
   skipIf?: { style: string; options: string[] };
+  // Left out on these scenes (the farm fences: no colour to choose, each shown as the client drew it)
+  skipScenes?: string[];
   // The length step: the app's price list's lengths, each with its price for the chosen design
   length?: true;
 }

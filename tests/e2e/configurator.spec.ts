@@ -350,7 +350,7 @@ test.describe('fencing', () => {
     await expect(page.getByTestId('look-image')).toHaveAttribute('src', /fen-black\+fen-black/, { timeout: 60_000 });
   });
 
-  test('the farm fence: its seven designs, then the colour, each look a picture', async ({ page }) => {
+  test('the farm fence: its seven designs, then straight to the length, no colour', async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto(`${FENCING}/`);
     await page.getByTestId('layout-fencing-farm-board').click();
@@ -360,9 +360,6 @@ test.describe('fencing', () => {
     await page.locator('[data-testid=scene-choice][data-scene=fencing-farm-cross]').click();
     await expect(page.getByTestId('price-chip')).toContainText('Crossbuck fence');
     await page.getByTestId('next').click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a colour');
-    await expect(page.locator('[data-testid=finish-chip]')).toHaveCount(4);
-    await page.locator('[data-testid=finish-chip]').first().click();
-    await expect(page.getByTestId('look-image')).toHaveAttribute('src', /fencing-farm-cross\/pictures\//, { timeout: 60_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How much fence?');
   });
 });
