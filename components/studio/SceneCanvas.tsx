@@ -3,6 +3,34 @@ import { maskOutline } from '../../services/areaMaskOps';
 import { hitTest } from '../../scenes/recipeMask';
 import { Scene } from '../../scenes/types';
 import { ItemMask } from './useSceneMasks';
+import { changedRegion, REGION_WIDTH } from './changedRegion';
+
+/** The changed region between two loaded pictures, as a small canvas whose alpha is the region, or null if they can't be read. */
+const regionCanvas = (a: HTMLImageElement, b: HTMLImageElement): HTMLCanvasElement | null => {
+  try {
+    const w = REGION_WIDTH;
+    const h = Math.max(1, Math.round((w * b.naturalHeight) / b.naturalWidth));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(a, 0, 0, w, h);
+    const pa = ctx.getImageData(0, 0, w, h).data;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(b, 0, 0, w, h);
+    const pb = ctx.getImageData(0, 0, w, h).data;
+    const region = changedRegion(pa, pb, w, h);
+    const img = ctx.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) img.data[i * 4 + 3] = Math.round(region[i] * 255);
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  } catch {
+    return null;
+  }
+};
+
+// The sweep's easing (ease-in-out, close to the look's cubic-bezier(0.45, 0, 0.25, 1))
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 interface Props {
   scene: Scene;
@@ -79,10 +107,15 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
 
   useEffect(() => setSplit(50), [scene.id, compare]);
   // Another scene: never fade from the previous scene's picture. With the wipe (fencing: each
-  // privacy, patio and farm design is its own scene) the previous picture stays on top and is swept
-  // off from the left once the new photo has loaded, as a new design of the front garden sweeps in
+  // privacy, patio and farm design is its own scene) the previous picture stays on top once the new
+  // photo has loaded and only what changed, the fence, is swept off from the left (`changedRegion`),
+  // as a new design of the front garden sweeps in; the rest, which the client's pictures redrew a
+  // little, cross-fades under it
   const [leaving, setLeaving] = useState<string | null>(null);
-  const leavingRef = useRef<HTMLImageElement>(null);
+  const photoRef = useRef<HTMLImageElement | null>(null);
+  const sourceRef = useRef<HTMLImageElement>(null);
+  const restRef = useRef<HTMLCanvasElement>(null);
+  const sweepRef = useRef<HTMLCanvasElement>(null);
   // What was on screen at the last commit (read by the scene change below before it is updated)
   const onScreen = useRef({ id: scene.id, picture: shown ?? scene.photo });
   useEffect(() => {
@@ -94,19 +127,62 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
   useEffect(() => {
     onScreen.current = { id: scene.id, picture: shown ?? scene.photo };
   });
-  const leaveTimer = useRef<number | null>(null);
+  const leaveFrame = useRef<number | null>(null);
   useEffect(() => () => {
-    if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
+    if (leaveFrame.current !== null) cancelAnimationFrame(leaveFrame.current);
   }, []);
-  // The new scene's photo is in: sweep the previous picture off
-  const onPhotoLoad = () => {
-    const el = leavingRef.current;
-    if (!el || el.dataset.leaving) return;
-    el.dataset.leaving = '1';
-    void getComputedStyle(el).getPropertyValue('--wipe');
-    requestAnimationFrame(() => requestAnimationFrame(() => el.style.setProperty('--wipe', '106%')));
-    if (leaveTimer.current !== null) window.clearTimeout(leaveTimer.current);
-    leaveTimer.current = window.setTimeout(() => setLeaving(null), WIPE_MS + 40);
+  // Both pictures in: the previous one's changed region swept off from the left, its rest faded,
+  // drawn on canvases (a CSS mask image hides its element until decoded in Safari: a flash)
+  const startLeaving = () => {
+    const source = sourceRef.current;
+    const rest = restRef.current;
+    const sweep = sweepRef.current;
+    const photo = photoRef.current;
+    if (!source || !rest || !sweep || !photo || source.dataset.leaving) return;
+    if (!source.complete || !source.naturalWidth || !photo.complete || !photo.naturalWidth) return;
+    source.dataset.leaving = '1';
+    const W = source.naturalWidth;
+    const H = source.naturalHeight;
+    const region = regionCanvas(source, photo);
+    rest.width = sweep.width = W;
+    rest.height = sweep.height = H;
+    // The rest: the old picture outside the region (none without one: the whole picture sweeps)
+    if (region) {
+      const r = rest.getContext('2d')!;
+      r.drawImage(source, 0, 0, W, H);
+      r.globalCompositeOperation = 'destination-out';
+      r.drawImage(region, 0, 0, W, H);
+    }
+    const ctx = sweep.getContext('2d')!;
+    const draw = (wipeAt: number) => {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(source, 0, 0, W, H);
+      ctx.globalCompositeOperation = 'destination-in';
+      if (region) ctx.drawImage(region, 0, 0, W, H);
+      const x = wipeAt * W;
+      const g = ctx.createLinearGradient(x - 0.06 * W, 0, x, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    };
+    draw(0);
+    source.style.visibility = 'hidden';
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - t0) / WIPE_MS);
+      const e = easeInOut(t);
+      draw(e * 1.06);
+      rest.style.opacity = String(1 - e);
+      sweep.dataset.progress = t.toFixed(2);
+      if (t < 1) leaveFrame.current = requestAnimationFrame(frame);
+      else {
+        leaveFrame.current = null;
+        setLeaving(null);
+      }
+    };
+    leaveFrame.current = requestAnimationFrame(frame);
   };
 
   useEffect(() => {
@@ -194,9 +270,10 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
         className="block w-full h-auto"
         draggable={false}
         ref={(el) => {
-          if (el?.complete && el.naturalWidth && leaving) requestAnimationFrame(onPhotoLoad);
+          photoRef.current = el;
+          if (el?.complete && el.naturalWidth && leaving) requestAnimationFrame(startLeaving);
         }}
-        onLoad={onPhotoLoad}
+        onLoad={startLeaving}
       />
       {shown && (
         <img
@@ -228,16 +305,19 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
         />
       )}
       {leaving && (
-        <img
-          key={leaving}
-          ref={leavingRef}
-          src={leaving}
-          alt=""
-          data-testid="leaving-image"
-          className="look-unwipe absolute inset-0 h-full w-full object-cover"
-          style={{ '--wipe': '0%', transition: `--wipe ${WIPE_MS}ms cubic-bezier(0.45, 0, 0.25, 1)` } as React.CSSProperties}
-          draggable={false}
-        />
+        <React.Fragment key={leaving}>
+          <canvas ref={restRef} className="absolute inset-0 h-full w-full object-cover" />
+          <canvas ref={sweepRef} data-testid="leaving-sweep" className="absolute inset-0 h-full w-full object-cover" />
+          <img
+            ref={sourceRef}
+            src={leaving}
+            alt=""
+            data-testid="leaving-image"
+            className="absolute inset-0 h-full w-full object-cover"
+            draggable={false}
+            onLoad={startLeaving}
+          />
+        </React.Fragment>
       )}
       <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
 
