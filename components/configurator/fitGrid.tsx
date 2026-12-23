@@ -97,3 +97,68 @@ export const FitGrid: React.FC<{ count: number; min?: number; small?: boolean; c
     </div>
   );
 };
+
+/**
+ * Wide screens: the fence cards two to a row as tiles, each its square picture with its name beside
+ * it, filling the row. The picture's side lets `count` tiles fit `height`: at most `max` and a third
+ * of the tile, at least `min` (below that the tiles scroll in their panel rather than shrink to
+ * stamps: the farm's seven on a short laptop). `chrome`: a tile's height besides its picture. One unit.
+ */
+export const pairThumb = (
+  { count, width, height, gap, chrome, min = 72, max = 150 }: { count: number; width: number; height: number; gap: number; chrome: number; min?: number; max?: number },
+): number => {
+  const rows = Math.ceil(count / 2);
+  const byHeight = (height - gap * (rows - 1)) / rows - chrome;
+  const tile = (width - gap) / 2;
+  return Math.floor(Math.max(min, Math.min(max, tile * 0.45, byHeight)));
+};
+
+// Two to a row on every screen: phones and tablets cards the row's full width, wide screens tiles
+// (`PAIR_ITEM`) whose picture (`--pair-thumb`, from `usePairThumb`) is as large as fits under the title
+const pairGrid = 'grid grid-cols-2 gap-2 sm:gap-3 lg:gap-2.5';
+
+const usePairThumb = (count: number) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [thumb, setThumb] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    const area = grid?.closest<HTMLElement>('[data-fit-area]');
+    if (!grid || !area) return;
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const measure = () => {
+      if (!wide.matches) return setThumb(null);
+      const first = grid.firstElementChild as HTMLElement | null;
+      const pic = first?.querySelector<HTMLElement>('[data-fit-thumb]');
+      if (!first || !pic) return;
+      const gap = parseFloat(getComputedStyle(grid).rowGap) || 0;
+      const z = area.getBoundingClientRect().height / (area.offsetHeight || 1) || 1;
+      const top = (grid.getBoundingClientRect().top - area.getBoundingClientRect().top) / z + area.scrollTop;
+      const height = area.clientHeight - top - parseFloat(getComputedStyle(area).paddingBottom || '0');
+      // A tile's own padding and border, read from its style (its height may be its name's)
+      const cs = getComputedStyle(first);
+      const chrome = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, k) => sum + (parseFloat(cs[k as 'paddingTop']) || 0), 0);
+      const next = pairThumb({ count, width: grid.clientWidth, height, gap, chrome });
+      setThumb((t) => (t === next ? t : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(area);
+    ro.observe(grid);
+    wide.addEventListener('change', measure);
+    return () => {
+      ro.disconnect();
+      wide.removeEventListener('change', measure);
+    };
+  }, [count]);
+  return { ref, style: thumb ? ({ '--pair-thumb': `${thumb}px` } as CSSProperties) : undefined };
+};
+
+/** Fence cards two to a row on every screen, sized to fit. Each card marks its picture `data-fit-thumb`. */
+export const PairGrid: React.FC<{ count: number; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>> = ({ count, className = '', children, ...rest }) => {
+  const { ref, style } = usePairThumb(count);
+  return (
+    <div ref={ref} style={style} className={`${pairGrid} ${className}`} {...rest}>
+      {children}
+    </div>
+  );
+};
