@@ -15,4 +15,8 @@ describe('fitColumns', () => {
     expect(fitColumns({ ...base, count: 2, height: 10 })).toBe(2);
     expect(fitColumns({ ...base, count: 12, height: 10, width: 400 })).toBe(3);
   });
+  it('with a card width, keeps cards small: more columns, empty ones included', () => {
+    // 560 wide, cards at most 112: 5 columns even for 4 cards
+    expect(fitColumns({ ...base, count: 4, height: 600, card: 112 })).toBe(5);
+  });
 });

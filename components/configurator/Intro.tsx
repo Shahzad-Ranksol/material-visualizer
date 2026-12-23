@@ -58,7 +58,7 @@ export const Intro: React.FC = () => {
                 </h1>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{APP.sceneChoice?.hint ?? 'Pick the layout closest to yours. We measure properly on the visit.'}</p>
                 <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{sceneChoice(APP).title}</h2>
-                <FitGrid count={choices.length} min={choices.length % 3 === 0 ? 3 : undefined} role="radiogroup" aria-label={sceneChoice(APP).title}>
+                <FitGrid count={choices.length} small={sceneWhole(scene.id)} min={choices.length % 3 === 0 ? 3 : undefined} role="radiogroup" aria-label={sceneChoice(APP).title}>
                   {choices.map((s) => (
                     <button
                       key={s.id}

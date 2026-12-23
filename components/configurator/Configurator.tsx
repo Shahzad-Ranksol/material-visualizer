@@ -163,7 +163,7 @@ const Wizard: React.FC = () => {
 
             <div className="mt-5 space-y-6">
               {step.kind === 'scene' && (
-                <FitGrid count={step.choices.length}>
+                <FitGrid count={step.choices.length} small={sceneWhole(scene.id)}>
                   {step.choices.map((s) => (
                     <button
                       key={s.id}

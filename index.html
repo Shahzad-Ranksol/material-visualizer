@@ -108,6 +108,10 @@
     aspect-ratio: var(--scene-aspect); max-height: none; margin-inline: auto;
     width: min(100%, min(50svh, 100svh - 400px) * var(--scene-aspect));
   }
+  /* …and its picture simply fills it (the frame has its shape): no centring by container units, which
+     Safari doesn't scale with the page's zoom (.app-scale), so on a big screen it drew the picture a
+     fifth larger than its frame and cut its top and bottom */
+  .picture-frame.whole .picture-box { left: 0; top: 0; transform: none; width: 100%; height: 100%; --crop-x: 0px; --crop-y: 0px; }
   .step-card { container-type: inline-size; }
   @media (min-width: 640px) { .picture-box { --inset: 0.75rem; } }
   @media (min-width: 1024px) {
