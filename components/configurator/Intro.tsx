@@ -4,8 +4,8 @@ import { ArrowRight } from 'lucide-react';
 import { APP } from '../../apps';
 import { APP_SCENES } from '../../scenes/appScenes';
 import { BrandBar } from './BrandBar';
-import { revealCard, SWIPE_ITEM } from './swipeRow';
-import { FitGrid } from './fitGrid';
+import { PAIR_ITEM, PAIR_LABEL, PAIR_THUMB, revealCard, SWIPE_ITEM } from './swipeRow';
+import { FitGrid, PairGrid } from './fitGrid';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { frontChoices, sceneChoice } from './wizard';
 import { SceneCanvas } from '../studio/SceneCanvas';
@@ -66,7 +66,8 @@ export const Intro: React.FC = () => {
                 </h1>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-spruce-soft">{APP.sceneChoice?.hint ?? 'Pick the layout closest to yours. We measure properly on the visit.'}</p>
                 <h2 className="mb-2.5 mt-5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{sceneChoice(APP).title}</h2>
-                <FitGrid count={choices.length} small={sceneWhole(scene.id)} min={choices.length % 3 === 0 ? 3 : undefined} role="radiogroup" aria-label={sceneChoice(APP).title}>
+                {/* Fencing: two to a row on every screen (the client's request) */}
+                <Cards pair={sceneWhole(scene.id)} count={choices.length} role="radiogroup" aria-label={sceneChoice(APP).title}>
                   {choices.map((s) => (
                     <button
                       key={s.id}
@@ -78,15 +79,15 @@ export const Intro: React.FC = () => {
                         if (!s.sceneIds.includes(scene.id)) setSceneId(s.sceneId);
                         revealCard(e.currentTarget);
                       }}
-                      className={`${SWIPE_ITEM} rounded-xl border bg-white p-1.5 text-left transition ${
+                      className={`${sceneWhole(scene.id) ? PAIR_ITEM : SWIPE_ITEM} rounded-xl border bg-white p-1.5 text-left transition ${
                         s.sceneIds.includes(scene.id) ? 'border-spruce shadow-[0_8px_20px_-14px_rgba(30,43,41,0.7)]' : 'border-line hover:border-spruce/40'
                       }`}
                     >
-                      <img data-fit-thumb src={s.thumbnail} alt="" className={`${sceneWhole(s.sceneId) ? 'aspect-square' : 'aspect-[4/3]'} w-full rounded-lg object-cover`} />
-                      <span className="mt-1.5 block truncate px-0.5 pb-0.5 text-[13px] font-semibold leading-snug lg:whitespace-normal lg:text-[12.5px]">{s.title}</span>
+                      <img data-fit-thumb src={s.thumbnail} alt="" className={`${sceneWhole(s.sceneId) ? 'aspect-square' : 'aspect-[4/3]'} w-full rounded-lg object-cover ${sceneWhole(scene.id) ? PAIR_THUMB : ''}`} />
+                      <span className={`mt-1.5 block px-0.5 pb-0.5 text-[13px] font-semibold leading-snug lg:whitespace-normal ${sceneWhole(scene.id) ? `lg:text-[14px] ${PAIR_LABEL}` : 'truncate lg:text-[12.5px]'}`}>{s.title}</span>
                     </button>
                   ))}
-                </FitGrid>
+                </Cards>
               </div>
               {/* Phones: fixed at the bottom, as Back / Next are on the steps */}
               <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur sm:px-8 lg:static lg:bg-paper/60 lg:px-6 lg:pb-5 lg:pt-4 lg:backdrop-blur-none">
@@ -129,3 +130,14 @@ const StartButton: React.FC<{ to: string; label: string }> = ({ to, label }) => 
     {label} <ArrowRight className="h-4 w-4" />
   </Link>
 );
+
+const Cards: React.FC<{ pair: boolean; count: number; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>> = ({ pair, count, children, ...rest }) =>
+  pair ? (
+    <PairGrid count={count} {...rest}>
+      {children}
+    </PairGrid>
+  ) : (
+    <FitGrid count={count} min={count % 3 === 0 ? 3 : undefined} {...rest}>
+      {children}
+    </FitGrid>
+  );

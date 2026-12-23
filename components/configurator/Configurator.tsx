@@ -15,8 +15,8 @@ import { useComposedScene } from '../studio/useComposedScene';
 import { useLookRender } from '../studio/useLookRender';
 import { useSceneMasks } from '../studio/useSceneMasks';
 import { BrandBar } from './BrandBar';
-import { revealCard, SWIPE_ITEM } from './swipeRow';
-import { FitGrid } from './fitGrid';
+import { PAIR_ITEM, PAIR_LABEL, PAIR_THUMB, revealCard, SWIPE_ITEM } from './swipeRow';
+import { FitGrid, PairGrid } from './fitGrid';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { FinishChoices } from './FinishChoices';
 import { StyleChoices } from './StyleChoices';
@@ -163,7 +163,7 @@ const Wizard: React.FC = () => {
 
             <div className="mt-5 space-y-6">
               {step.kind === 'scene' && (
-                <FitGrid count={step.choices.length} small={sceneWhole(scene.id)}>
+                <SceneCards whole={sceneWhole(scene.id)} count={step.choices.length}>
                   {step.choices.map((s) => (
                     <button
                       key={s.id}
@@ -176,13 +176,13 @@ const Wizard: React.FC = () => {
                         if (!s.sceneIds.includes(scene.id)) pickScene(s.sceneId);
                         revealCard(e.currentTarget);
                       }}
-                      className={`${SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition ${s.sceneIds.includes(scene.id) ? 'border-spruce' : 'border-line hover:border-spruce/40'}`}
+                      className={`${sceneWhole(scene.id) ? PAIR_ITEM : SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition ${s.sceneIds.includes(scene.id) ? 'border-spruce' : 'border-line hover:border-spruce/40'}`}
                     >
-                      <img data-fit-thumb src={s.thumbnail} alt="" className={`${sceneWhole(s.sceneId) ? 'aspect-square' : 'aspect-[4/3]'} w-full rounded-lg object-cover`} />
-                      <span className="mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug sm:mt-2 sm:text-[14px]">{s.title}</span>
+                      <img data-fit-thumb src={s.thumbnail} alt="" className={`${sceneWhole(s.sceneId) ? 'aspect-square' : 'aspect-[4/3]'} w-full rounded-lg object-cover ${sceneWhole(scene.id) ? PAIR_THUMB : ''}`} />
+                      <span className={`mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug sm:mt-2 sm:text-[14px] ${sceneWhole(scene.id) ? PAIR_LABEL : ''}`}>{s.title}</span>
                     </button>
                   ))}
-                </FitGrid>
+                </SceneCards>
               )}
 
               {step.kind === 'design' && step.styleGroup && baked && (
@@ -304,3 +304,7 @@ const Wizard: React.FC = () => {
     </div>
   );
 };
+
+// The fencing's scene cards two to a row on every screen (the client's request); else the fitted grid
+const SceneCards: React.FC<{ whole: boolean; count: number; children: React.ReactNode }> = ({ whole, count, children }) =>
+  whole ? <PairGrid count={count}>{children}</PairGrid> : <FitGrid count={count}>{children}</FitGrid>;

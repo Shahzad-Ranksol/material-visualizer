@@ -9,3 +9,10 @@ export const SWIPE_ITEM = 'flex w-[34%] shrink-0 snap-start flex-col sm:w-[24%] 
 
 /** A picked card scrolls fully into view in its row. */
 export const revealCard = (el: HTMLElement) => el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+
+// A card in a `PairGrid` (fitGrid.tsx): two to a row on every screen; on wide screens a tile, its
+// picture (`PAIR_THUMB`) on the left and its name (`PAIR_LABEL`) beside it
+export const PAIR_ITEM = 'flex min-w-0 flex-col lg:flex-row lg:items-center lg:gap-3';
+export const PAIR_THUMB = 'lg:!w-[var(--pair-thumb,120px)] lg:shrink-0';
+// Its name: two lines' room under the picture, so every card is one height; beside it on wide screens
+export const PAIR_LABEL = 'min-h-[2.75em] leading-[1.375] lg:!mt-0 lg:min-h-0 lg:!text-[15px]';

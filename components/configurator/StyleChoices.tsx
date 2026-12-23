@@ -1,5 +1,5 @@
-import { revealCard, SWIPE_ITEM } from './swipeRow';
-import { FitGrid } from './fitGrid';
+import { PAIR_ITEM, PAIR_LABEL, PAIR_THUMB, revealCard, SWIPE_ITEM } from './swipeRow';
+import { FitGrid, PairGrid } from './fitGrid';
 import React from 'react';
 import { ORIGINAL, StyleGroup } from '../../scenes/styles';
 import { Scene, StyleBake } from '../../scenes/types';
@@ -60,13 +60,13 @@ export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, act
           onPick(id);
           revealCard(e.currentTarget);
         }}
-        className={`group ${SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-spruce ${
+        className={`group ${scene.whole ? PAIR_ITEM : SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-spruce ${
           active ? 'border-spruce shadow-[0_10px_24px_-14px_rgba(30,43,41,0.6)]' : 'border-line hover:border-spruce/40'
         }`}
       >
         <span
           data-fit-thumb
-          className="relative block overflow-hidden rounded-lg bg-no-repeat"
+          className={`relative block overflow-hidden rounded-lg bg-no-repeat ${scene.whole ? PAIR_THUMB : ''}`}
           style={{ aspectRatio: scene.whole ? `${width / height}` : `${Math.min(2, Math.max(1.1, frame.w / frame.h))}`, ...previewBackground(scene.photo, width, height, frame, bake) }}
         >
           {active && (
@@ -75,14 +75,22 @@ export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, act
             </span>
           )}
         </span>
-        <span className="mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug text-spruce sm:mt-2 sm:text-[14px]">{label}</span>
+        <span className={`mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug text-spruce sm:mt-2 sm:text-[14px] ${scene.whole ? PAIR_LABEL : ''}`}>{label}</span>
       </button>
     );
   };
   return (
-    <FitGrid count={ready.length + 1} small={scene.whole}>
-      {card(ORIGINAL, group.baseLabel ?? 'As shown', null)}
-      {ready.map(({ option, bake }) => card(option.id, option.label, bake))}
-    </FitGrid>
+    // Fencing: two to a row on every screen (the client's request)
+    scene.whole ? (
+      <PairGrid count={ready.length + 1}>
+        {card(ORIGINAL, group.baseLabel ?? 'As shown', null)}
+        {ready.map(({ option, bake }) => card(option.id, option.label, bake))}
+      </PairGrid>
+    ) : (
+      <FitGrid count={ready.length + 1}>
+        {card(ORIGINAL, group.baseLabel ?? 'As shown', null)}
+        {ready.map(({ option, bake }) => card(option.id, option.label, bake))}
+      </FitGrid>
+    )
   );
 };
