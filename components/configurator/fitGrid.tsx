@@ -62,7 +62,7 @@ export const useFitColumns = (count: number, min?: number) => {
         aspect: thumb.offsetWidth / (thumb.offsetHeight || 1),
         min: min ?? (width >= 500 ? 3 : 2),
         max: 6,
-        minCard: 100,
+        minCard: 80,
       });
       setCols((c) => (c === next ? c : next));
     };

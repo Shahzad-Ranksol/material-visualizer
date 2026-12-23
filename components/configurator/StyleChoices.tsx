@@ -45,7 +45,8 @@ export const previewBackground = (photo: string, width: number, height: number, 
 export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, activeId, onPick }) => {
   const ready = readyStyles(scene.id, group.id);
   if (!ready.length) return null;
-  const frame = ready[0].bake.rect;
+  // A scene shown whole (fencing): the whole picture, square, nothing cut; else the designs' area
+  const frame = scene.whole ? { x: 0, y: 0, w: width, h: height } : ready[0].bake.rect;
   const card = (id: string, label: string, bake: StyleBake | null) => {
     const active = id === activeId;
     return (
@@ -66,7 +67,7 @@ export const StyleChoices: React.FC<Props> = ({ scene, group, width, height, act
         <span
           data-fit-thumb
           className="relative block overflow-hidden rounded-lg bg-no-repeat"
-          style={{ aspectRatio: `${Math.min(2, Math.max(1.1, frame.w / frame.h))}`, ...previewBackground(scene.photo, width, height, frame, bake) }}
+          style={{ aspectRatio: scene.whole ? `${width / height}` : `${Math.min(2, Math.max(1.1, frame.w / frame.h))}`, ...previewBackground(scene.photo, width, height, frame, bake) }}
         >
           {active && (
             <span className="absolute right-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-spruce text-paper">

@@ -178,7 +178,7 @@ const Wizard: React.FC = () => {
                       }}
                       className={`${SWIPE_ITEM} rounded-xl border bg-white p-2 text-left transition ${s.sceneIds.includes(scene.id) ? 'border-spruce' : 'border-line hover:border-spruce/40'}`}
                     >
-                      <img data-fit-thumb src={s.thumbnail} alt="" className="aspect-[4/3] w-full rounded-lg object-cover" />
+                      <img data-fit-thumb src={s.thumbnail} alt="" className={`${sceneWhole(s.sceneId) ? 'aspect-square' : 'aspect-[4/3]'} w-full rounded-lg object-cover`} />
                       <span className="mt-1.5 block px-1 pb-0.5 text-[13px] font-semibold leading-snug sm:mt-2 sm:text-[14px]">{s.title}</span>
                     </button>
                   ))}

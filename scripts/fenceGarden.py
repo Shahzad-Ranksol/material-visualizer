@@ -532,8 +532,8 @@ def build(scene_id):
         base = pics[shown]
 
     save_jpg(base, os.path.join(out, 'photo.jpg'))
-    # The card on the front page and the scene step: the fence across the middle of the picture
-    thumb = Image.fromarray((base * 255).astype(np.uint8)).crop((0, int(h * 0.12), w, int(h * 0.12) + int(w * 0.75))).resize((640, 480), Image.LANCZOS)
+    # The card on the front page and the scene step: the whole picture, square as it is (no crop)
+    thumb = Image.fromarray((base * 255).astype(np.uint8)).resize((480, 480), Image.LANCZOS)
     thumb.save(os.path.join(out, 'thumb.jpg'), quality=86)
     files = {}
     for combo, im in pics.items():
