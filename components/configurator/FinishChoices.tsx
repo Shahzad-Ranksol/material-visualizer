@@ -56,8 +56,9 @@ const Chosen: React.FC<Props> = ({ materials, activeId }) => {
   );
 };
 
+// On wide screens at most 112 px a swatch (`SMALL_CARD`), the size of the step's cards: a wide card made them huge
 const Swatches: React.FC<Props> = ({ materials, activeId, onPick }) => (
-  <div className="grid grid-cols-5 gap-2 sm:gap-3 lg:gap-x-2.5 lg:gap-y-3">
+  <div className="grid grid-cols-5 gap-2 sm:gap-3 lg:grid-cols-[repeat(5,minmax(0,112px))] lg:gap-x-2.5 lg:gap-y-3">
     {materials.map((m) => {
       const active = m.id === activeId;
       return (

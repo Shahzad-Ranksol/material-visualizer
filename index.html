@@ -71,12 +71,14 @@
   /* Big screens (a showroom's 100-inch 4K panel): the customer pages scale up in steps, so the layout
      keeps about 1500–1750 px of room and type, photo and controls grow with the screen instead of
      sitting small in the middle of it */
+  /* Each step also needs the height (a 1920 × 1080 desktop's browser window is about 920 px tall:
+     zoomed, its picture and cards were drawn a fifth larger into too little height) */
   /* (--app-zoom lets a height in vh, which zoom scales too, be divided back to the screen's) */
   .app-scale { --app-zoom: 1; zoom: var(--app-zoom); }
-  @media (min-width: 1800px) { .app-scale { --app-zoom: 1.2; } }
-  @media (min-width: 2200px) { .app-scale { --app-zoom: 1.45; } }
-  @media (min-width: 2800px) { .app-scale { --app-zoom: 1.85; } }
-  @media (min-width: 3400px) { .app-scale { --app-zoom: 2.2; } }
+  @media (min-width: 1800px) and (min-height: 1000px) { .app-scale { --app-zoom: 1.2; } }
+  @media (min-width: 2200px) and (min-height: 1200px) { .app-scale { --app-zoom: 1.45; } }
+  @media (min-width: 2800px) and (min-height: 1500px) { .app-scale { --app-zoom: 1.85; } }
+  @media (min-width: 3400px) and (min-height: 1800px) { .app-scale { --app-zoom: 2.2; } }
   /* The picture's frame (components/configurator/PictureFrame.tsx), on the front page and every step.
      The picture always covers its frame, cut evenly off the sides (or top and bottom); --crop-x /
      --crop-y say how much, so the chips on the picture (.at-*) stay inside the frame. A scene with
