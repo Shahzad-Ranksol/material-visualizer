@@ -30,6 +30,11 @@
               plaster: '#e3e6e2',
               spruce: { DEFAULT: '#1e2b29', soft: '#5e6a67' },
               brass: { DEFAULT: '#a9824a', light: '#d9c39c' },
+              // The admin pages: the app's admin palette (components/admin/adminTheme.ts)
+              admin: Object.fromEntries(
+                ['page', 'card', 'mist', 'line', 'ink', 'soft', 'accent', 'action', 'action-hover', 'action-ink', 'panel', 'panel-ink', 'panel-accent', 'up', 'up-bg', 'down', 'down-bg', 'stage', 'stage-ink', 'glass', 'hot', 'hot-fill', 'hot-soft', 'gold', 'live', 'fall']
+                  .map((name) => [name, `rgb(var(--admin-${name}) / <alpha-value>)`]),
+              ),
               atelier: {
                 950: '#0b0c10',
                 900: '#12141c',

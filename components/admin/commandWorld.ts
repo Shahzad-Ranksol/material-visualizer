@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { ADMIN } from './adminTheme';
 import type { WorldData, WorldNode } from './liveData';
 import { pictureFor } from './pictures';
 
@@ -29,12 +30,12 @@ const HOME_POSITION = new THREE.Vector3(0, 14, 24);
 const HOME_TARGET = new THREE.Vector3(0, 1.2, 0);
 
 const C = {
-  brass: new THREE.Color('#c39553'),
-  brassLight: new THREE.Color('#e4cda4'),
-  sage: new THREE.Color('#8fb3a1'),
-  spruce: new THREE.Color('#1e2b29'),
-  paper: new THREE.Color('#f6f3ec'),
-  clay: new THREE.Color('#c96f4a'),
+  brass: new THREE.Color(ADMIN.world.brass),
+  brassLight: new THREE.Color(ADMIN.world.brassLight),
+  sage: new THREE.Color(ADMIN.world.sage),
+  spruce: new THREE.Color(ADMIN.world.spruce),
+  paper: new THREE.Color(ADMIN.world.paper),
+  clay: new THREE.Color(ADMIN.world.clay),
 };
 const PALETTE = [C.brass, C.sage, C.clay];
 
@@ -78,9 +79,9 @@ const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 
 
 function labelElement(node: WorldNode) {
   const el = document.createElement('div');
-  el.className = 'pointer-events-none whitespace-nowrap rounded-full border border-white/15 bg-[#1e2b29]/85 px-2.5 py-1 text-[12px] font-medium text-white shadow-lg backdrop-blur-md transition-opacity duration-200';
+  el.className = 'pointer-events-none whitespace-nowrap rounded-full border border-admin-stage-ink/15 bg-admin-glass/85 px-2.5 py-1 text-[12px] font-medium text-admin-stage-ink shadow-lg backdrop-blur-md transition-opacity duration-200';
   el.append(document.createElement('span'), document.createElement('span'));
-  (el.lastChild as HTMLElement).className = 'ml-1.5 text-white/60';
+  (el.lastChild as HTMLElement).className = 'ml-1.5 text-admin-stage-ink/60';
   setLabel(el, node);
   return el;
 }
@@ -128,7 +129,7 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
   controls.autoRotate = !reducedMotion;
   controls.autoRotateSpeed = 0.35;
 
-  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x0f1715, 1.4));
+  scene.add(new THREE.HemisphereLight(0xfff6ea, ADMIN.world.groundLight, 1.4));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(8, 16, 10);
   scene.add(sun);
@@ -487,7 +488,7 @@ export function mountWorld(container: HTMLElement, initial: WorldData, { reduced
   // ---- packets: a glowing light flying into the hub ----
   const packets: { sprite: THREE.Sprite; from: THREE.Vector3; t: number }[] = [];
   const hubTop = new THREE.Vector3(0, yard ? 2.75 : 3.45, 0);
-  function packet(fromId: string, color = '#d9c39c') {
+  function packet(fromId: string, color = ADMIN.world.packet) {
     const node = nodes.get(fromId);
     if (!node) return;
     const sprite = glowSprite(new THREE.Color(color), 1.4);

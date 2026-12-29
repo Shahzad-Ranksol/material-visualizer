@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Intro } from './components/configurator/Intro';
 import { Configurator } from './components/configurator/Configurator';
+import { AdminShell } from './components/admin/AdminShell';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 // The command center's page loads on its own (three.js), never in the customer pages' bundle
@@ -32,9 +33,11 @@ root.render(
         <Route path="/design" element={<Configurator />} />
         <Route path="/studio" element={<StudioRedirect />} />
         {/* Admin: a hard-coded sign-in, then the last 30 days (components/admin/) */}
-        <Route path="/admin" element={<AdminLogin />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/command-center" element={<CommandCenter />} />
+        <Route element={<AdminShell />}>
+          <Route path="/admin" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/command-center" element={<CommandCenter />} />
+        </Route>
         <Route path="/admin/live" element={<Navigate to="/admin/command-center" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
         {/* Dev-server only: the validation set tools (validation/) */}
