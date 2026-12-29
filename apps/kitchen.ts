@@ -10,7 +10,7 @@ export const KITCHEN_APP: AppConfig = {
   noun: 'kitchen',
   // The admin in the colours of Native Coast's own site
   adminTheme: 'native-coast',
-  nav: [{ label: 'Layout Designer', current: true, href: 'https://ntc-visualiser.vercel.app/' }],
+  nav: [{ label: 'Layout Designer', current: true, href: 'https://ntc-visualiser.pages.dev/' }],
   hero: {
     title: 'Design your dream kitchen',
     blurb: 'Choose your layout, door style, colour and worktop and see them on a real kitchen as you go. Then download your design or ask for a quote.',
