@@ -1,0 +1,5 @@
+# Cloudflare Pages: the cache rules vercel.json sets on Vercel
+/materials/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/finishes/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
