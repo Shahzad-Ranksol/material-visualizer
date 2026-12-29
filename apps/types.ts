@@ -84,4 +84,6 @@ export interface AppConfig {
   // How a new look arrives on the picture: an even cross-fade (default), or swept in from the
   // left (fencing, as in the client's reference video)
   transition?: 'fade' | 'wipe';
+  // The admin's palette (components/admin/adminTheme.ts); default the customer pages' colours
+  adminTheme?: 'studio' | 'native-coast';
 }

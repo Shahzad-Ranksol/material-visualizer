@@ -2,6 +2,8 @@
 // lead source and an illustrated crew member (hard hat, hi-vis vest) per crew. The 3D world uses
 // them as sprites; the Live Stats drawer and the Jump-to row as images.
 
+import { ADMIN } from './adminTheme';
+
 export type SourceId = 'google' | 'facebook' | 'instagram' | 'referral' | 'direct';
 
 type Ctx = CanvasRenderingContext2D;
@@ -58,8 +60,8 @@ export function drawLogo(g: Ctx, s: number, id: SourceId) {
     g.fillStyle = '#fff';
     g.fill();
   } else if (id === 'direct') {
-    disc('#1e2b29');
-    g.strokeStyle = '#f6f3ec';
+    disc(ADMIN.pictures.direct);
+    g.strokeStyle = ADMIN.pictures.directInk;
     g.lineWidth = s * 0.04;
     const R = s * 0.27;
     g.beginPath();
@@ -77,7 +79,7 @@ export function drawLogo(g: Ctx, s: number, id: SourceId) {
     }
   } else {
     // referrals: two people
-    disc('#a9824a');
+    disc(ADMIN.pictures.referral);
     g.fillStyle = '#fff';
     for (const [x, k] of [[-0.12, 0.85], [0.12, 1]] as const) {
       g.globalAlpha = k;
@@ -96,7 +98,7 @@ export function drawAvatar(g: Ctx, s: number, i: number) {
   const r = s / 2;
   const skin = ['#F1C7A5', '#8D5A3B', '#E0AC84', '#C68863'][i % 4];
   const hat = ['#F2B705', '#FFFFFF', '#F26B1D', '#F2B705'][i % 4];
-  const bg = ['#c39553', '#8fb3a1', '#c96f4a', '#d9c39c'][i % 4];
+  const bg = ADMIN.pictures.crews[i % 4];
   const hair = ['#4A3020', '#1C1410', '#7A4A24', '#2A1C12'][i % 4];
   g.save();
   g.beginPath();

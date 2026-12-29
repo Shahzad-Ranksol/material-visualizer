@@ -6,6 +6,7 @@ import { APP_SCENES } from '../../scenes/appScenes';
 import { STUDIO_MATERIALS } from '../../scenes/materials';
 import { isSignedIn } from './adminAuth';
 import { AdminHeader } from './AdminHeader';
+import { ADMIN } from './adminTheme';
 import { dashboardFor } from './dashboardData';
 import { FALLBACK_COLOURS, FALLBACK_DESIGNS, PERIODS, applyEvent, initialState, randomEvent, worldNodes, type Catalogue, type FeedEvent, type LiveState, type Period, type WorldNode } from './liveData';
 import { pictureUrl } from './pictures';
@@ -15,7 +16,7 @@ const num = new Intl.NumberFormat('en-US');
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const cmoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
 
-const glass = 'pointer-events-auto rounded-[18px] border border-white/10 bg-[#1e2b29]/75 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md';
+const glass = 'pointer-events-auto rounded-[18px] border border-admin-stage-ink/10 bg-admin-glass/75 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md';
 const THINGS = { fencing: 'fences', kitchen: 'kitchens', bathroom: 'bathrooms' } as const;
 
 /** The app's designs, colours and prices, which the made-up events are drawn from. */
@@ -57,10 +58,10 @@ const sparkPoints = (values: number[]) => {
 };
 
 const TAGS: Record<FeedEvent['kind'], [string, string]> = {
-  quote: ['Quote', 'bg-[#d9b271]/20 text-[#d9b271]'],
-  design: ['Design', 'bg-white/10 text-[#e8e1d8]'],
-  survey: ['Survey', 'bg-[#5fb37a]/20 text-[#5fb37a]'],
-  snap: ['Snapshot', 'bg-[#c8763f]/20 text-[#e8a070]'],
+  quote: ['Quote', 'bg-admin-gold/20 text-admin-gold'],
+  design: ['Design', 'bg-admin-stage-ink/10 text-admin-stage-ink/90'],
+  survey: ['Survey', 'bg-admin-live/20 text-admin-live'],
+  snap: ['Snapshot', 'bg-admin-hot/20 text-admin-hot-soft'],
 };
 
 /** The live command center (/admin/command-center): a 3D world of the business at work, made-up data. */
@@ -87,7 +88,7 @@ export const CommandCenter: React.FC = () => {
           setState((s) => applyEvent(s, e));
           setFresh(e.key);
           if (e.kind === 'quote') worldRef.current?.packet(e.sourceId);
-          if (e.kind === 'survey') worldRef.current?.packet(e.crewId, '#5fb37a');
+          if (e.kind === 'survey') worldRef.current?.packet(e.crewId, ADMIN.chart.quoted);
         }
         next();
       }, 3500 + Math.random() * 3500);
@@ -145,51 +146,51 @@ export const CommandCenter: React.FC = () => {
   const booked = t.surveys;
   const measured = Math.round(booked * 0.62);
   const quoted = Math.round(booked * 0.41);
-  const surveys: [string, number, string][] = [['Booked', booked - measured, '#e6b450'], ['Measured', measured - quoted, '#c8763f'], ['Quoted', quoted, '#5fb37a']];
+  const surveys: [string, number, string][] = [['Booked', booked - measured, ADMIN.chart.booked], ['Measured', measured - quoted, ADMIN.chart.measured], ['Quoted', quoted, ADMIN.chart.quoted]];
   const all: WorldNode[] = [world.hub, ...world.designs, ...world.crews, ...world.sources];
   const selected = selectedId ? all.find((n) => n.id === selectedId) : undefined;
   const selectedPic = selected ? pictureUrl(selected, 128) : undefined;
 
   return (
-    <div className="min-h-screen bg-paper" data-testid="command-center">
+    <div className="min-h-screen bg-admin-page" data-testid="command-center">
       <AdminHeader />
       <main className="mx-auto max-w-[1500px] px-3.5 pb-12 pt-6 sm:px-8">
         <div className="mb-[18px]">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-brass">Live command center</p>
-          <h1 className="mt-1.5 font-serif text-[28px] leading-tight text-spruce sm:text-[34px]">Your {APP.id} business, live</h1>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-admin-accent">Live command center</p>
+          <h1 className="mt-1.5 font-serif text-[28px] leading-tight text-admin-ink sm:text-[34px]">Your {APP.id} business, live</h1>
         </div>
 
-        <section className="relative isolate overflow-hidden rounded-[22px] bg-spruce text-white shadow-[0_20px_50px_rgba(27,26,23,.25)] xl:h-[46rem] xl:rounded-[26px]" aria-label="3D command center">
+        <section className="relative isolate overflow-hidden rounded-[22px] bg-admin-stage text-admin-stage-ink shadow-[0_20px_50px_rgba(27,26,23,.25)] xl:h-[46rem] xl:rounded-[26px]" aria-label="3D command center">
           <div className="relative h-[22rem] sm:h-[28rem] xl:absolute xl:inset-0 xl:h-auto">
             <div ref={sceneRef} className="absolute inset-0 cursor-grab active:cursor-grabbing" aria-hidden data-testid="world" />
             {!webgl && (
-              <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/60">
+              <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-admin-stage-ink/60">
                 The 3D view needs WebGL, which this browser has turned off. All the numbers are still here.
               </div>
             )}
             <div className="absolute left-1/2 top-3.5 z-10 flex -translate-x-1/2 items-center gap-2">
-              <div className="flex rounded-full border border-white/10 bg-[#1e2b29]/70 p-1 text-[13px] backdrop-blur-md" role="group" aria-label="Period">
+              <div className="flex rounded-full border border-admin-stage-ink/10 bg-admin-glass/70 p-1 text-[13px] backdrop-blur-md" role="group" aria-label="Period">
                 {PERIODS.map((p) => (
                   <button
                     key={p.key}
                     type="button"
                     onClick={() => setPeriod(p.key)}
                     aria-pressed={period === p.key}
-                    className={`whitespace-nowrap rounded-full px-3 py-1 font-semibold transition ${period === p.key ? 'bg-[#c8763f] text-white' : 'text-white/60 hover:text-white'}`}
+                    className={`whitespace-nowrap rounded-full px-3 py-1 font-semibold transition ${period === p.key ? 'bg-admin-hot-fill text-white' : 'text-admin-stage-ink/60 hover:text-admin-stage-ink'}`}
                   >
                     {p.label}
                   </button>
                 ))}
               </div>
-              <span className="flex items-center gap-[7px] whitespace-nowrap rounded-full border border-white/10 bg-[#1e2b29]/70 px-[11px] py-1.5 text-[12px] text-white/60 backdrop-blur-md">
+              <span className="flex items-center gap-[7px] whitespace-nowrap rounded-full border border-admin-stage-ink/10 bg-admin-glass/70 px-[11px] py-1.5 text-[12px] text-admin-stage-ink/60 backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#5fb37a] opacity-75 motion-safe:animate-ping" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5fb37a]" />
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-admin-live opacity-75 motion-safe:animate-ping" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-admin-live" />
                 </span>
                 Live<span className="hidden tabular-nums sm:inline"> · {new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
               </span>
             </div>
-            <p className="pointer-events-none absolute bottom-3.5 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap text-[12px] text-white/50 sm:block">
+            <p className="pointer-events-none absolute bottom-3.5 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap text-[12px] text-admin-stage-ink/50 sm:block">
               Drag to look around · click the {APP.id === 'fencing' ? 'yard' : 'showroom'}, a design, a crew or a lead source
             </p>
           </div>
@@ -200,36 +201,36 @@ export const CommandCenter: React.FC = () => {
               <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-1">
                 {kpis.map((k) => (
                   <div key={k.label} className={`${glass} px-3.5 py-3`} data-testid="kpi">
-                    <p className="text-[12px] text-white/60">{k.label}</p>
+                    <p className="text-[12px] text-admin-stage-ink/60">{k.label}</p>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <b className="whitespace-nowrap text-[19px] font-bold tabular-nums">{k.value}</b>
                       {k.delta !== null && (
-                        <span className={`text-[12px] font-semibold ${k.delta >= 0 ? 'text-[#5fb37a]' : 'text-[#e07b5a]'}`}>
+                        <span className={`text-[12px] font-semibold ${k.delta >= 0 ? 'text-admin-live' : 'text-admin-fall'}`}>
                           {k.delta >= 0 ? '▲ +' : '▼ '}{(k.delta * 100).toFixed(1)}%
                         </span>
                       )}
                     </div>
                     {k.spark && sparkPoints(k.spark) && (
                       <svg viewBox="0 0 100 28" preserveAspectRatio="none" className="mt-1 block h-[26px] w-full" aria-hidden>
-                        <polyline points={sparkPoints(k.spark)!} fill="none" stroke="#c8763f" strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+                        <polyline points={sparkPoints(k.spark)!} fill="none" stroke={ADMIN.css.hot} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
                       </svg>
                     )}
-                    {k.note && <small className="mt-0.5 block text-[11px] text-white/60">{k.note}</small>}
+                    {k.note && <small className="mt-0.5 block text-[11px] text-admin-stage-ink/60">{k.note}</small>}
                   </div>
                 ))}
               </div>
               <div className={`${glass} p-4`}>
                 <h3 className="mb-3 flex items-baseline justify-between gap-2 text-[14px] font-bold">
-                  Quotes by design <span className="text-[12px] font-medium text-white/60">{num.format(t.quotes)} {sub}</span>
+                  Quotes by design <span className="text-[12px] font-medium text-admin-stage-ink/60">{num.format(t.quotes)} {sub}</span>
                 </h3>
                 {quoteRows.map((r) => (
                   <div key={r.label} className="mb-2.5 last:mb-0">
                     <div className="mb-1 flex justify-between gap-2 text-[12px]">
                       <span className="truncate">{r.label}</span>
-                      <span className="tabular-nums text-white/60">{num.format(r.count)}</span>
+                      <span className="tabular-nums text-admin-stage-ink/60">{num.format(r.count)}</span>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <i className="block h-full rounded-full bg-[#c8763f] transition-[width] duration-700" style={{ width: `${(r.count / quoteMax) * 100}%` }} />
+                    <div className="h-1.5 overflow-hidden rounded-full bg-admin-stage-ink/10">
+                      <i className="block h-full rounded-full bg-admin-hot transition-[width] duration-700" style={{ width: `${(r.count / quoteMax) * 100}%` }} />
                     </div>
                   </div>
                 ))}
@@ -239,17 +240,17 @@ export const CommandCenter: React.FC = () => {
             <div className="grid min-h-0 content-start gap-3 [scrollbar-width:none] xl:col-start-3 xl:overflow-y-auto">
               <div className={`${glass} p-4`}>
                 <h3 className="mb-3 flex items-baseline justify-between gap-2 text-[14px] font-bold">
-                  Live activity <span className="text-[12px] font-medium text-white/60">as it happens</span>
+                  Live activity <span className="text-[12px] font-medium text-admin-stage-ink/60">as it happens</span>
                 </h3>
                 <ul className="grid gap-[9px] text-[12px] tabular-nums" data-testid="live-feed">
                   {state.feed.slice(0, 7).map((e) => (
-                    <li key={e.key} className={`flex items-start justify-between gap-2.5 border-b border-white/[.06] pb-[9px] last:border-0 last:pb-0 ${e.key === fresh ? 'animate-[pop-in_600ms_ease-out]' : ''}`}>
+                    <li key={e.key} className={`flex items-start justify-between gap-2.5 border-b border-admin-stage-ink/[.06] pb-[9px] last:border-0 last:pb-0 ${e.key === fresh ? 'animate-[pop-in_600ms_ease-out]' : ''}`}>
                       <span className="min-w-0">
                         <b className="block truncate font-semibold">
                           <span className={`mr-1 inline-block rounded-full px-[7px] py-px text-[10.5px] font-bold ${TAGS[e.kind][1]}`}>{TAGS[e.kind][0]}</span>
                           {e.design}{e.colour ? ` · ${e.colour}` : ''}
                         </b>
-                        <span className="text-white/60">{e.metres ? `${e.metres} m · ` : ''}{e.where} · {ago(e.at, now)}</span>
+                        <span className="text-admin-stage-ink/60">{e.metres ? `${e.metres} m · ` : ''}{e.where} · {ago(e.at, now)}</span>
                       </span>
                       <span className="whitespace-nowrap font-semibold">{e.kind === 'quote' || e.kind === 'survey' ? money.format(e.amount) : ''}</span>
                     </li>
@@ -258,7 +259,7 @@ export const CommandCenter: React.FC = () => {
               </div>
               <div className={`${glass} p-4`}>
                 <h3 className="mb-3 flex items-baseline justify-between gap-2 text-[14px] font-bold">
-                  Site surveys <span className="text-[12px] font-medium text-white/60">{num.format(booked)} {sub}</span>
+                  Site surveys <span className="text-[12px] font-medium text-admin-stage-ink/60">{num.format(booked)} {sub}</span>
                 </h3>
                 <div className="flex h-2.5 overflow-hidden rounded-full">
                   {surveys.map(([l, n, col]) => (
@@ -268,7 +269,7 @@ export const CommandCenter: React.FC = () => {
                 <ul className="mt-3 grid grid-cols-3 gap-2 text-[12px] tabular-nums">
                   {surveys.map(([l, n, col]) => (
                     <li key={l}>
-                      <span className="flex items-center gap-1.5 text-white/60"><i className="inline-block h-2 w-2 rounded-full" style={{ background: col }} />{l}</span>
+                      <span className="flex items-center gap-1.5 text-admin-stage-ink/60"><i className="inline-block h-2 w-2 rounded-full" style={{ background: col }} />{l}</span>
                       <b className="mt-0.5 block text-[16px]">{num.format(n)}</b>
                     </li>
                   ))}
@@ -282,37 +283,37 @@ export const CommandCenter: React.FC = () => {
             <div
               role="dialog"
               aria-label="Live stats"
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] animate-[pop-in_200ms_ease-out] overflow-y-auto rounded-t-[22px] border border-white/10 bg-[#1e2b29]/95 p-5 text-white shadow-[0_20px_50px_rgba(0,0,0,.4)] backdrop-blur-xl xl:absolute xl:inset-y-4 xl:left-auto xl:right-4 xl:z-20 xl:max-h-none xl:w-80 xl:rounded-[20px]"
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[70vh] animate-[pop-in_200ms_ease-out] overflow-y-auto rounded-t-[22px] border border-admin-stage-ink/10 bg-admin-glass/95 p-5 text-admin-stage-ink shadow-[0_20px_50px_rgba(0,0,0,.4)] backdrop-blur-xl xl:absolute xl:inset-y-4 xl:left-auto xl:right-4 xl:z-20 xl:max-h-none xl:w-80 xl:rounded-[20px]"
               data-testid="live-stats"
             >
               <div className="mb-4 flex items-start justify-between gap-3">
                 {selectedPic && <img src={selectedPic} alt="" className="h-[52px] w-[52px] shrink-0 rounded-full" />}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#c8763f]">Live stats</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-admin-hot">Live stats</p>
                   <p className="mt-1 font-serif text-[22px] font-semibold leading-tight">{selected.label}</p>
-                  <p className="mt-0.5 text-[13px] text-white/60">{selected.sub}</p>
+                  <p className="mt-0.5 text-[13px] text-admin-stage-ink/60">{selected.sub}</p>
                 </div>
-                <button type="button" onClick={close} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Close">
+                <button type="button" onClick={close} className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full bg-admin-stage-ink/10 hover:bg-admin-stage-ink/20" aria-label="Close">
                   <X size={15} />
                 </button>
               </div>
               {selected.photo && <img src={selected.photo} alt={selected.label} className="mb-4 aspect-[4/3] w-full rounded-xl object-cover" />}
               <dl className="grid grid-cols-2 gap-2 tabular-nums">
                 {selected.stats.map(([k, v]) => (
-                  <div key={k} className="rounded-xl bg-white/5 px-3 py-2.5">
-                    <dt className="text-[11.5px] text-white/60">{k}</dt>
+                  <div key={k} className="rounded-xl bg-admin-stage-ink/5 px-3 py-2.5">
+                    <dt className="text-[11.5px] text-admin-stage-ink/60">{k}</dt>
                     <dd className="mt-0.5 text-[14px] font-bold">{v}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-3.5 text-[12.5px] leading-relaxed text-white/60">{selected.note}</p>
+              <p className="mt-3.5 text-[12.5px] leading-relaxed text-admin-stage-ink/60">{selected.note}</p>
             </div>
           )}
         </section>
 
         {/* Everything in the world, reachable without a mouse */}
         <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="text-spruce-soft">Jump to:</span>
+          <span className="text-admin-soft">Jump to:</span>
           {all.map((n) => {
             const pic = pictureUrl(n);
             return (
@@ -320,7 +321,7 @@ export const CommandCenter: React.FC = () => {
                 key={n.id}
                 type="button"
                 onClick={() => jump(n.id)}
-                className={`flex items-center rounded-full border bg-white px-3 py-[5px] text-spruce transition hover:border-[#c8763f] ${selectedId === n.id ? 'border-[#c8763f]' : 'border-line'}`}
+                className={`flex items-center rounded-full border bg-admin-card px-3 py-[5px] text-admin-ink transition hover:border-admin-hot ${selectedId === n.id ? 'border-admin-hot' : 'border-admin-line'}`}
               >
                 {pic ? (
                   <img src={pic} alt="" className="mr-1.5 h-[18px] w-[18px] rounded-full" />

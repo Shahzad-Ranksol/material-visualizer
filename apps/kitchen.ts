@@ -8,6 +8,8 @@ export const KITCHEN_APP: AppConfig = {
   brand: 'Native Coast',
   product: 'Kitchen Appliances',
   noun: 'kitchen',
+  // The admin in the colours of Native Coast's own site
+  adminTheme: 'native-coast',
   nav: [{ label: 'Layout Designer', current: true, href: 'https://ntc-visualiser.vercel.app/' }],
   hero: {
     title: 'Design your dream kitchen',
