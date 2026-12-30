@@ -1,9 +1,9 @@
 import type { SceneCategory } from '../scenes/types';
 
-// One customer app (Kitchen, Bathroom, Fencing): the same configurator, its own brand, scenes
+// One customer app (Kitchen, Bathroom, Fencing, Paint): the same configurator, its own brand, scenes
 // and steps. The build picks one with VITE_APP (apps/index.ts); each is its own Vercel project.
 
-export type AppId = 'kitchen' | 'bathroom' | 'fencing';
+export type AppId = 'kitchen' | 'bathroom' | 'fencing' | 'paint';
 
 /**
  * One question in the wizard. `style` offers that style group's baked designs as cards; `finish`
@@ -17,8 +17,10 @@ export interface DesignStep {
   style?: string;
   // `exclude`: material categories or ids not offered on this step (the kitchen's colour step: no
   // woods, no Pure White)
+  // `followers`: items that take this step's finish until they get their own (the feature wall is
+  // the walls' colour until it is given one)
   // `noun`: what the finish is named on in the look's words ("White posts · Black boards")
-  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string };
+  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string; followers?: string[] };
   // Left out while a style group has one of these designs (no colour step for a wired fence)
   skipIf?: { style: string; options: string[] };
   // Left out on these scenes (the farm fences: no colour to choose, each shown as the client drew it)

@@ -69,10 +69,10 @@ const sceneAssetHashes = (app: AppConfig) => {
 };
 
 export default defineConfig(({ command, mode }) => {
-    // Which app this is (VITE_APP=kitchen|bathroom|fencing, from the env or .env); unknown ids fail the build
+    // Which app this is (VITE_APP=kitchen|bathroom|fencing|paint, from the env or .env); unknown ids fail the build
     const app = appFor(process.env.VITE_APP ?? loadEnv(mode, __dirname, 'VITE_').VITE_APP);
     return {
-      define: command === 'build' ? { __SCENE_ASSETS__: JSON.stringify(sceneAssetHashes(app)) } : {},
+      define: command === 'build' ? { __SCENE_ASSETS__: JSON.stringify(sceneAssetHashes(app)), __PAINT_SHADES__: JSON.stringify(app.id === 'paint') } : {},
       server: {
         port: 3000,
         host: '0.0.0.0',

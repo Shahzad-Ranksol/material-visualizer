@@ -43,9 +43,9 @@ export interface Dashboard {
 export const WINDOW_DAYS = 30;
 
 // The app's average installed job, in dollars, for the pipeline estimate
-const AVERAGE_JOB: Record<AppId, number> = { fencing: 4200, kitchen: 16500, bathroom: 9800 };
+const AVERAGE_JOB: Record<AppId, number> = { fencing: 4200, kitchen: 16500, bathroom: 9800, paint: 1800 };
 // Visitors on an ordinary weekday when the visualizer went live, and the day it did
-const BASE_VISITORS: Record<AppId, number> = { fencing: 150, kitchen: 120, bathroom: 90 };
+const BASE_VISITORS: Record<AppId, number> = { fencing: 150, kitchen: 120, bathroom: 90, paint: 140 };
 const LAUNCH = Date.UTC(2026, 5, 1);
 const DAY = 86_400_000;
 

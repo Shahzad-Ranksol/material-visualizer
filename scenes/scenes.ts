@@ -208,7 +208,164 @@ const files =(id: SceneCategory) => {
   };
 };
 
+// The paint app's two rooms. Walls are traced whole and what stands before them kept: straight-edged
+// or curved things as traced (the windows, the door arches, the pictures, the mirror), the rest by
+// SAM clicks, cords, stems and thin brass by their colour against the wall
+const R = px(1445, 1088); // the client's retro bedroom
+const L = px(2048, 1542); // the client's arched living room
+type At = (x: number, y: number) => PctPoint;
+const pts = (at: At, ...xy: number[][]) => xy.map(([x, y]) => at(x, y));
+const oval = (at: At, cx: number, cy: number, rx: number, ry: number) =>
+  Array.from({ length: 24 }, (_, k) => at(cx + rx * Math.cos((Math.PI * k) / 12), cy + ry * Math.sin((Math.PI * k) / 12)));
+const strip = (at: At, x0: number, y0: number, x1: number, y1: number) => [at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)];
+const traced = (points: PctPoint[]): Outline => ({ points, snap: false });
+
+const BED_BACK_TOP = [[70, 99.5], [200, 114], [300, 128.5], [380, 139.5], [480, 153], [655, 174.5], [777, 187.5]];
+const BED_SIDE_TOP = [[777, 187.5], [840, 161], [920, 132], [1000, 104], [1080, 75.5], [1160, 47], [1240, 17], [1286, 0]];
+const BED_CORD = { region: [strip(R, 708, 58, 721, 214)], local: 6, low: 14, high: 45 };
+const BED_PENDANT = [R(715, 250), R(715, 297)];
+
+const LIV_BIG_WINDOW = pts(L, [54, 1200], [55, 600], [56, 400], [57, 250], [59, 180], [61, 128], [68, 96], [80, 66], [95, 42], [113, 19], [133, 0], [245, 0], [265, 12], [285, 29], [305, 51], [325, 78], [345, 111], [362, 146], [377, 186], [390, 232], [398, 280], [401, 330], [402, 600], [402, 1200]);
+const LIV_SMALL_WINDOW = pts(L, [457, 1100], [457, 560], [459, 380], [461, 345], [465, 325], [471, 306], [480, 287], [491, 272], [505, 260], [520, 256], [535, 259], [550, 270], [565, 290], [578, 315], [588, 345], [595, 382], [598, 430], [599, 480], [599, 1100]);
+const LIV_FAR_DOOR = pts(L, [914, 1100], [914, 580], [916, 560], [921, 541], [929, 522], [940, 504], [955, 487], [975, 473], [1000, 463], [1020, 460], [1040, 459], [1060, 460], [1080, 464], [1100, 472], [1120, 484], [1140, 502], [1155, 522], [1165, 545], [1171, 570], [1172, 590], [1172, 1100]);
+const LIV_SIDE_DOOR = pts(L, [1491, 1100], [1491, 470], [1493, 425], [1500, 390], [1510, 360], [1520, 339], [1535, 317], [1550, 304], [1566, 297], [1580, 296], [1595, 300], [1610, 311], [1622, 328], [1632, 355], [1637, 385], [1638.5, 420], [1639, 1100]);
+const LIV_MIRROR = pts(L, [1836, 345], [1860, 348], [1880, 358], [1898, 376], [1912, 400], [1921, 430], [1926, 465], [1927, 500], [1922, 540], [1912, 575], [1897, 605], [1878, 632], [1862, 648], [1845, 655], [1800, 650], [1782, 640], [1766, 624], [1752, 602], [1742, 580], [1736, 552], [1734, 520], [1735, 490], [1739, 462], [1746, 432], [1756, 404], [1770, 379], [1790, 357], [1812, 347]);
+const LIV_PENDANTS = [L(980, 265), L(1010, 225), L(1010, 285), L(780, 345), L(760, 385), L(1100, 385), L(1100, 432)];
+// Dried flowers, brass and dark stems before the wall, by colour: saturated or dark, the wall neither
+const flowers = (minSat: number, maxValue: number, ...xy: number[][]) => [{ region: [pts(L, ...xy)], minSat }, { region: [pts(L, ...xy)], maxValue }];
+const LIV_CAPS = [strip(L, 831.5, 301, 852.5, 323), strip(L, 1105.5, 346, 1126.5, 369)];
+const LIV_HOOK = { region: [strip(L, 868, 276, 906, 298)], maxValue: 0.5 };
+const thin = (x0: number, y0: number, x1: number, y1: number) => ({ region: [strip(L, x0, y0, x1, y1)], local: 7, low: 16, high: 50 });
+
 export const SCENES: Scene[] = [
+  {
+    id: 'paint-bedroom',
+    collection: 'paint',
+    title: 'Retro bedroom',
+    tagline: 'A warm retro bedroom with a vinyl corner',
+    ...files('paint-bedroom'),
+    items: [
+      {
+        id: 'walls',
+        label: 'Walls',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          outline: [traced(pts(R, ...BED_BACK_TOP, [777, 517.5], [725, 517.5], [700, 518], [590, 520.5], [545, 522.5], [520, 524], [460, 528], [460, 596.5], [400, 602], [300, 611], [225, 618], [155, 620], [82, 626], [80, 505], [71, 505]))],
+          subtract: [traced(pts(R, [79, 211.5], [302, 229.5], [302, 569.5], [225, 573.5], [79, 583]))],
+          protect: [...BED_PENDANT, R(470, 500), R(505, 500), R(740, 490), R(768, 490), R(557, 490), R(557, 515), R(640, 470), R(650, 505), R(175, 575), R(175, 620), R(60, 545), R(105, 540)],
+          // The far lamp's reflection beside the panel
+          protectShapes: [oval(R, 72, 457, 6.5, 8.5)],
+          protectSoft: [BED_CORD],
+        },
+      },
+      {
+        id: 'feature-wall',
+        label: 'Wall behind the bed',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          outline: [traced(pts(R, ...BED_SIDE_TOP, [1445, 0], [1445, 777.5], [1340, 749], [1250, 723.5], [1207, 711], [1208, 640], [1210.5, 560], [1210, 530], [1205, 508], [1195, 503.5], [1160, 499], [1100, 492.5], [1040, 486.5], [1000, 482], [960, 477], [890, 469.5], [868, 470], [858, 478], [850, 492], [841, 489.5], [836, 505], [829, 527], [800, 525], [780, 526], [777, 517.5]))],
+          protect: [R(715, 250), R(772, 285), R(832, 455), R(832, 500), R(845, 497), R(1240, 490), R(1245, 520), R(1245, 580), R(1197, 610), R(1160, 635), R(1300, 650), R(1290, 632), R(1235, 690), R(812, 515), R(795, 530), R(1100, 520), R(900, 490)],
+          // The big globe (its glowing edge as pale as the wall) and the glass table under its tray
+          protectShapes: [oval(R, 1243.5, 502, 46.5, 41.5), pts(R, [1196, 621], [1226, 618.5], [1226, 652], [1196, 652])],
+        },
+      },
+      {
+        id: 'ceiling',
+        label: 'Ceiling',
+        kind: 'ceiling',
+        role: 'ceiling',
+        recipe: {
+          label: 'ceiling',
+          anchors: [],
+          outline: [traced(pts(R, [24, 0], [52, 60], ...BED_BACK_TOP, ...BED_SIDE_TOP.slice(1)))],
+          // The downlights and the pendant's rose
+          protectShapes: [oval(R, 197.5, 92, 13.5, 5), oval(R, 473, 133.5, 11, 4.2), oval(R, 689.5, 161, 9.5, 4), oval(R, 716, 51.5, 17, 8.5)],
+          protectSoft: [BED_CORD],
+        },
+      },
+    ],
+  },
+  {
+    id: 'paint-living',
+    collection: 'paint',
+    title: 'Arched living room',
+    tagline: 'Arched windows, a fireplace and warm plaster walls',
+    ...files('paint-living'),
+    items: [
+      {
+        id: 'walls',
+        label: 'Walls',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          outline: [
+            // The window wall: left of the big window, between the two, and on to the corner
+            traced(pts(L, [0, 0], [362, 0], [400, 40], [475, 120], [548, 200], [621, 291], [621, 880], [500, 880], [457, 984], [402, 1010], [402, 1160], [0, 1160])),
+            // The fireplace wall, down to the mantel; left of the door; the strip beside the fireplace
+            traced(pts(L, [1464, 291], [1560, 202], [1778, 0], [2048, 0], [2048, 719], [1900, 717], [1700, 714], [1612, 713], [1612, 900], [1464, 900])),
+            traced(pts(L, [1638, 744], [1649, 748], [1649, 990], [1638, 988])),
+          ],
+          subtract: [traced(LIV_BIG_WINDOW), traced(LIV_SMALL_WINDOW), traced(LIV_SIDE_DOOR), traced(LIV_MIRROR)],
+          protect: [L(30, 170), L(465, 408), L(466, 480), L(432, 480), L(470, 515), L(615, 545), L(60, 1130), L(20, 1155), L(570, 850), L(1690, 685), L(1735, 690), L(1785, 690), L(1825, 665), L(1840, 700), L(1920, 690), L(2004, 710), L(1450, 640), L(1450, 890), L(1490, 893), L(1480, 905), L(1430, 850)],
+          protectSoft: [
+            thin(1473, 656, 1489, 895),
+          ],
+          // The big sconce: the lit inside of its shade, its stem
+          protectShapes: [
+            pts(L, [0, 216], [40, 216], [68, 222], [69, 237], [50, 239], [38, 238], [8, 238], [0, 234]),
+            pts(L, [20, 222], [37, 222], [38, 250], [38, 305], [42, 307], [42, 368], [37, 382], [25, 389.5], [12, 383], [5, 370], [5, 295], [6, 250], [8, 240]),
+          ],
+          protectColour: [
+            // (right of the bunch the wall stands in its own shadow, browner: a stricter rule there)
+            ...flowers(0.5, 0.42, [1639, 510], [1738, 510], [1738, 552], [1715, 575], [1715, 640], [1700, 662], [1639, 645]),
+            ...flowers(0.57, 0.4, [1715, 575], [1738, 552], [1745, 600], [1757, 625], [1757, 641], [1715, 638]),
+            ...flowers(0.65, 0.38, [1462, 570], [1489, 570], [1489, 656], [1462, 656]),
+            { region: [strip(L, 418, 455, 460, 512)], maxValue: 0.5 },
+          ],
+        },
+      },
+      {
+        id: 'feature-wall',
+        label: 'Far wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          outline: [traced(pts(L, [621, 291], [1464, 291], [1464, 900], [1400, 957], [1100, 957], [1100, 800], [950, 806], [948, 781.5], [888, 803.5], [827, 782.5], [832, 797], [754, 796.5], [748, 777.5], [695, 800], [634, 786.5], [638, 806], [621, 809]))],
+          subtract: [traced(LIV_FAR_DOOR), traced(pts(L, [679.5, 440.5], [865, 440.5], [865, 746], [679.5, 746])), traced(pts(L, [1236.5, 441], [1431.5, 441], [1431.5, 746], [1236.5, 746]))],
+          protect: [...LIV_PENDANTS, L(640, 500), L(640, 550), L(1400, 620), L(1460, 640), L(1330, 830), L(1215, 870), L(1440, 840), L(1200, 940), L(1450, 890), L(1430, 915)],
+          // The pendants' caps, one shade's pale tip, the sconce's arm, the candle's glass
+          protectShapes: [...LIV_CAPS, pts(L, [983.5, 425], [990, 417], [1004, 412], [1020, 441.5], [1000, 437], [990, 432.5]), strip(L, 619, 541, 637, 546.5), strip(L, 1437, 875, 1465, 912)],
+          protectSoft: [thin(832, 291, 850, 303), thin(1108, 291, 1124, 347)],
+          protectColour: [...flowers(0.5, 0.42, [1173, 850], [1194, 850], [1194, 957], [1173, 957]), ...flowers(0.65, 0.38, [1434, 575], [1465, 575], [1465, 640], [1434, 640]), LIV_HOOK],
+        },
+      },
+      {
+        id: 'ceiling',
+        label: 'Ceiling',
+        kind: 'ceiling',
+        role: 'ceiling',
+        recipe: {
+          label: 'ceiling',
+          anchors: [],
+          outline: [traced(pts(L, [362, 0], [400, 40], [475, 120], [548, 200], [621, 291], [1464, 291], [1560, 202], [1778, 0]))],
+          protect: LIV_PENDANTS.slice(0, 3),
+          protectSoft: [thin(832, 0, 850, 291), thin(888, 0, 904, 236), thin(1006, 0, 1022, 186), thin(1108, 0, 1124, 232)],
+          protectColour: [LIV_HOOK],
+        },
+      },
+    ],
+  },
+
   {
     id: 'kitchen',
     title: 'Classic with island',

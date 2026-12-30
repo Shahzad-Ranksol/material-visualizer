@@ -23,7 +23,7 @@ import { StyleChoices } from './StyleChoices';
 import { quoteHref, SummaryStep } from './SummaryStep';
 import { LengthChoices } from './LengthChoices';
 import { formatPrice, fromPerMetre, lengthById, pricedDesign } from './pricing';
-import { liveAssignments, lookLabel, skippedItems, stepMaterial, wizardSteps } from './wizard';
+import { liveAssignments, lookLabel, skippedItems, stepMaterial, withFollowers, wizardSteps } from './wizard';
 
 // No outline is ever drawn over the picture (the client found borders on it unprofessional)
 const NO_OUTLINE: string[] = [];
@@ -66,11 +66,14 @@ const Wizard: React.FC = () => {
   const last = steps.length - 1;
   const [compare, setCompare] = useState(false);
 
+  // What the picture shows: the choices, and the feature wall in the walls' colour until it has its own
+  const shown = useMemo(() => withFollowers(APP, state.assignments), [state.assignments]);
+
   // The picture and the styles really drawn in it: masks follow those, never a style still loading
-  const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles, state.assignments);
+  const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles, shown);
   const light = new URLSearchParams(window.location.search).get('light') === 'recovered' ? undefined : bakedLight;
   const masks = useSceneMasks(scene, drawn);
-  const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
+  const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, shown, drawn, photoUrl, light);
   // The design the price is for, and what it is called ("Picket", "Chevron"; a scene priced as one
   // design, the privacy fence, by its title)
   const design = pricedDesign(APP, state.styles, scene.id);
@@ -97,7 +100,7 @@ const Wizard: React.FC = () => {
     dispatch({ type: 'scene', sceneId: id });
   };
 
-  const look = lookLabel(steps, state.styles, state.assignments);
+  const look = lookLabel(steps, state.styles, shown);
   // The items the steps before this one change (a pictured scene's earlier choices hold)
   const earlierItems = steps.slice(0, index).flatMap((s) => (s.kind === 'design' ? (s.finishItems ?? []) : []));
 
@@ -241,7 +244,7 @@ const Wizard: React.FC = () => {
                   scene={scene}
                   steps={steps}
                   styles={state.styles}
-                  assignments={state.assignments}
+                  assignments={shown}
                   length={state.length}
                   renderUrl={renderUrl}
                   onEdit={go}
@@ -289,7 +292,7 @@ const Wizard: React.FC = () => {
               {/* The last step's one action, where Next is on the others */}
               {step.kind === 'summary' && (
                 <a
-                  href={quoteHref(scene, steps, state.styles, state.assignments, shareUrl, state.length)}
+                  href={quoteHref(scene, steps, state.styles, shown, shareUrl, state.length)}
                   data-testid="quote"
                   className="grid h-11 min-w-0 flex-1 place-items-center rounded-full bg-spruce px-6 text-sm font-semibold text-paper transition hover:bg-[#2a3a37]"
                 >

@@ -139,5 +139,17 @@
     "source": "unsplash",
     "unsplashId": "6Y3avYzs6os",
     "credit": "Lisa Anna (https://unsplash.com/@lisaanna195)"
+  },
+  {
+    "id": "paint-bedroom",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "paint-living",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
   }
 ]
