@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyGain, distanceTo, glossStreaks, levelLight, lightGain, maskedBlur, neutraliseLight } from '../../scenes/lightRefine';
+import { applyGain, calmRim, distanceTo, glossStreaks, levelLight, lightGain, maskedBlur, neutraliseLight, shareOverlaps } from '../../scenes/lightRefine';
 import { luminance } from '../../services/renderer/colorSpace';
 import { linearToSrgb } from '../../services/renderer/colorSpace';
 
@@ -169,5 +169,36 @@ describe('levelLight', () => {
     expect(shading[0]).toBeCloseTo(0.52, 5);
     expect(shading[6]).toBeCloseTo(0.78, 5);
     expect(shading[9]).toBeCloseTo(0.3, 5);
+  });
+});
+
+describe('calmRim', () => {
+  // a wall (x < 60) lit 0.5, an object right of it
+  const wall = () => {
+    const mask = new Float32Array(W * H).map((_, i) => (i % W < 60 ? 1 : 0));
+    return { mask, light: new Float32Array(W * H * 3).fill(0.5) };
+  };
+  const at = (x: number) => (20 * W + x) * 3;
+
+  it('takes the bright line beside an object back to the wall, and keeps a shadow', () => {
+    const { mask, light } = wall();
+    for (let c = 0; c < 3; c++) [light[at(59) + c], light[at(58) + c], light[at(57) + c]] = [0.9, 0.7, 0.3];
+    light[at(65)] = 0.95;
+    calmRim(light, mask, W, H, 14);
+    expect(light[at(59)]).toBeCloseTo(0.5, 3);
+    expect(light[at(58)]).toBeCloseTo(0.5, 3);
+    expect(light[at(57)]).toBeCloseTo(0.3, 5);
+    expect(light[at(20)]).toBeCloseTo(0.5, 5);
+    expect(light[at(65)]).toBeCloseTo(0.95, 5);
+  });
+});
+
+describe('shareOverlaps', () => {
+  it('lets a pixel on a join be lit once', () => {
+    const a = new Float32Array([1, 1, 0.4]);
+    const b = new Float32Array([0, 1, 0.3]);
+    shareOverlaps([a, b]);
+    expect([...a].map((v) => +v.toFixed(3))).toEqual([1, 0.5, 0.4]);
+    expect([...b].map((v) => +v.toFixed(3))).toEqual([0, 0.5, 0.3]);
   });
 });

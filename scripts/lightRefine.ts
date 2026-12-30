@@ -3,7 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { SRGB8_TO_LINEAR, linearToSrgb } from '../services/renderer/colorSpace';
 import { SCENES } from '../scenes/scenes';
-import { applyFactors, applyGain, glossStreaks, LIGHT_REFINE, levelLight, lightGain, matchFactors, neutraliseLight } from '../scenes/lightRefine';
+import { applyFactors, applyGain, calmRim, glossStreaks, LIGHT_REFINE, levelLight, lightGain, matchFactors, neutraliseLight, shareOverlaps } from '../scenes/lightRefine';
 import { effectiveMask, loadMask, loadRgba, ROOT } from './bakedPixels';
 
 // npm run scenes:light [-- scene …] — per scene in LIGHT_REFINE (scenes/lightRefine.ts), moves the
@@ -45,10 +45,17 @@ for (const [sceneId, items] of Object.entries(LIGHT_REFINE)) {
   const groups = new Map<string, Float32Array[]>();
   const neutral: Array<[Float32Array, number]> = [];
   const levels: Array<[string, Float32Array, number]> = [];
+  const masks: Record<string, Float32Array> = {};
+  for (const itemId of Object.keys(items)) {
+    if (!baked[sceneId]?.items[itemId]) throw new Error(`${sceneId}/${itemId} is not baked`);
+    masks[itemId] = await effectiveMask(baked[sceneId].items[itemId], w, h);
+  }
+  const rim = Math.max(0, ...Object.values(items).map((o) => o.rim ?? 0));
+  const walls = Object.keys(items).filter((id) => items[id].rim !== undefined).map((id) => masks[id]);
+  shareOverlaps(walls);
   for (const [itemId, opts] of Object.entries(items)) {
-    const item = baked[sceneId]?.items[itemId];
-    if (!item) throw new Error(`${sceneId}/${itemId} is not baked`);
-    const mask = await effectiveMask(item, w, h);
+    const item = baked[sceneId].items[itemId];
+    const mask = masks[itemId];
     const occluder = item.occluder ? await loadMask(item.occluder, w, h) : null;
     if (opts.match) groups.set(opts.match, [...(groups.get(opts.match) ?? []), mask]);
     if (opts.neutral) neutral.push([mask, opts.neutral]);
@@ -71,6 +78,21 @@ for (const [sceneId, items] of Object.entries(LIGHT_REFINE)) {
   if (neutral.length) console.log(`${sceneId}: light neutralised over ${neutral.length} item(s)`);
   // …at the level it has in truth
   for (const [itemId, mask, level] of levels) console.log(`${sceneId}/${itemId}: light to ${level} (×${levelLight(shading, mask, level).toFixed(2)})`);
+  // …and no glow round the objects before it
+  if (rim) {
+    const all = new Float32Array(w * h);
+    for (const m of walls) for (let i = 0; i < all.length; i++) all[i] = Math.min(1, all[i] + m[i]);
+    const held = Object.keys(items).filter((id) => items[id].rim).map((id) => masks[id]);
+    for (const light of [shading, reflection]) {
+      const calm = light.slice();
+      calmRim(calm, all, w, h, rim);
+      for (let i = 0; i < all.length; i++) {
+        const k = Math.min(1, held.reduce((t, m) => t + m[i], 0));
+        if (k > 0) for (let c = 0; c < 3; c++) light[i * 3 + c] += (calm[i * 3 + c] - light[i * 3 + c]) * k;
+      }
+    }
+    console.log(`${sceneId}: light held to the wall's own within ${rim} px of its edges`);
+  }
   // Then each match group to one median light
   for (const [group, masks] of groups) {
     const factors = matchFactors(shading, masks);
@@ -82,7 +104,7 @@ for (const [sceneId, items] of Object.entries(LIGHT_REFINE)) {
     for (let i = 0; i < w * h * 3; i++) rgb[i] = Math.round(linearToSrgb(lin[i] * k) * 255);
     await sharp(rgb, { raw: { width: w, height: h, channels: 3 } }).png().toFile(pub(url));
   };
-  if (streaks.length) {
+  if (streaks.length || rim) {
     for (const e of streaks) for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) reflection[i * 3 + c] += e[i];
     const reflOut = `/scenes/${sceneId}/reflection.lit.png`;
     await encode(reflection, 1, reflOut);

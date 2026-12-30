@@ -58,6 +58,13 @@ export interface LightRefine {
   // the house's white wall in the same overcast light is 0.69), which held a white paint at grey.
   // Applied after `neutral`
   level?: number;
+  // A plain wall: within this many px of the objects before it, its light and reflection are held
+  // at most at the wall's own a little further out. The photo's sharpening leaves a bright line
+  // round every object, and the light model spreads a lamp's or a cushion's onto the wall: on a
+  // strong paint that glowed. Shadows, darker than the wall, stay. Such items also share the
+  // pixels along a join between them, which two whole masks would light twice (a white line
+  // where the ceiling meets the wall)
+  rim?: number;
 }
 
 // A gap between oak fronts is a dark slot or a lit edge a few px wide, 8%+ off the wood around it
@@ -78,15 +85,16 @@ export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
   // The paint rooms, lit by amber lamps: a camera (and an eye in the room) takes most of that amber
   // for the lamps', so a white reads white and a blue blue; the rest of it, and every pool of
   // light and shadow, stays
+  // (0 on the ceiling: held, the light round its small spots read as a smudge)
   'paint-bedroom': {
-    walls: { sigma: 0, neutral: 0.72, level: 0.72 },
-    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.68 },
-    ceiling: { sigma: 0, neutral: 0.72, level: 0.66 },
+    walls: { sigma: 0, neutral: 0.72, level: 0.72, rim: 7 },
+    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.68, rim: 7 },
+    ceiling: { sigma: 0, neutral: 0.72, level: 0.66, rim: 0 },
   },
   'paint-living': {
-    walls: { sigma: 0, neutral: 0.72, level: 0.62 },
-    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.66 },
-    ceiling: { sigma: 0, neutral: 0.72, level: 0.6 },
+    walls: { sigma: 0, neutral: 0.72, level: 0.62, rim: 14 },
+    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.66, rim: 14 },
+    ceiling: { sigma: 0, neutral: 0.72, level: 0.6, rim: 14 },
   },
   // The Classic kitchen's painted fronts, one light level and colour (its paints are fitted
   // against this light: npm run finishes:fromref after a change)
@@ -391,5 +399,33 @@ export const neutraliseLight = (shading: Float32Array, mask: Float32Array, stren
     if (k <= 0) continue;
     const L = luminance(shading[i * 3], shading[i * 3 + 1], shading[i * 3 + 2]);
     for (let c = 0; c < 3; c++) shading[i * 3 + c] += (L - shading[i * 3 + c]) * k;
+  }
+};
+
+/** Scales masks down, in place, where together they cover a pixel more than once. */
+export const shareOverlaps = (masks: Float32Array[]) => {
+  if (!masks.length) return;
+  for (let i = 0; i < masks[0].length; i++) {
+    const sum = masks.reduce((t, m) => t + m[i], 0);
+    if (sum > 1) for (const m of masks) m[i] /= sum;
+  }
+};
+
+/**
+ * Holds `light` (linear RGB), in place, within `reach` px of the edge of `mask` (all the walls
+ * together) at most at the wall's own light beyond that, fading out from half the reach.
+ */
+export const calmRim = (light: Float32Array, mask: Float32Array, w: number, h: number, reach: number) => {
+  const outside = mask.map((m) => (m < 0.5 ? 1 : 0));
+  const dist = distanceTo(outside, w, h);
+  const level = new Float32Array(w * h);
+  for (let i = 0; i < level.length; i++) level[i] = luminance(light[i * 3], light[i * 3 + 1], light[i * 3 + 2]);
+  const core = dist.map((d) => (d > reach ? 1 : 0));
+  const wall = maskedBlur(level, core, w, h, reach * 0.7);
+  for (let i = 0; i < level.length; i++) {
+    if (mask[i] <= 0 || dist[i] > reach || wall[i] <= 0 || level[i] <= wall[i]) continue;
+    const k = Math.min(1, (reach - dist[i]) / (reach / 2));
+    const f = 1 + (wall[i] / level[i] - 1) * k;
+    for (let c = 0; c < 3; c++) light[i * 3 + c] *= f;
   }
 };
