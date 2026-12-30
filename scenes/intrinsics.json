@@ -106,7 +106,7 @@
     }
   },
   "paint-bedroom": {
-    "reflection": "/scenes/paint-bedroom/reflection.png",
+    "reflection": "/scenes/paint-bedroom/reflection.lit.png",
     "shading": "/scenes/paint-bedroom/shading.lit.png",
     "shadingScale": 0.5,
     "size": [
@@ -116,7 +116,7 @@
     "styles": {}
   },
   "paint-living": {
-    "reflection": "/scenes/paint-living/reflection.png",
+    "reflection": "/scenes/paint-living/reflection.lit.png",
     "shading": "/scenes/paint-living/shading.lit.png",
     "shadingScale": 0.5,
     "size": [

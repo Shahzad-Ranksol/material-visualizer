@@ -118,5 +118,58 @@ def run(scene):
     print(f'{scene}: {int((changed & (new > tot)).sum())} px of bare wall painted, {int((changed & (new < tot)).sum())} px of leaks taken back')
 
 
-for s in sys.argv[1:] or list(KEEP):
-    run(s)
+# The far door's left side: a straight edge the share scattered along (item, y0, y1, {x: most paint})
+SIDES = {'paint-living': [('feature-wall', 600, 800, {912: 0.5, 913: 0, 914: 0})]}
+
+
+def joins(scene):
+    """Where the ceiling meets a wall the pixel is shared: the wall whole, the ceiling (drawn over it)
+    by its share. Both whole drew the join as a staircase. And the straight sides above."""
+    base = f'public/scenes/{scene}/'
+    read = lambda f: np.asarray(Image.open(base + f).convert('L')).astype(np.float64) / 255
+    def write(f, a):
+        Image.fromarray((a * 255).round().astype('uint8')).convert(Image.open(base + f).mode).save(base + f)
+    ceil, n = read('ceiling.part0.png'), 0
+    for i in ('walls', 'feature-wall'):
+        wall = read(f'{i}.part0.png')
+        both = (ceil > 0.98) & (wall > 0.02) & (wall < 0.98)
+        ceil[both] = 1 - wall[both]
+        wall[both] = 1
+        n += int(both.sum())
+        for item, y0, y1, cols in SIDES.get(scene, []):
+            if item == i:
+                for x, most in cols.items():
+                    wall[y0:y1, x] = np.minimum(wall[y0:y1, x], most)
+        write(f'{i}.part0.png', wall)
+    write('ceiling.part0.png', ceil)
+    print(f'{scene}: {n} px along the ceiling shared')
+
+
+def pinholes(scene):
+    """Single half-painted pixels left where a coarser outline ran: wall-coloured, whole paint either side."""
+    base = f'public/scenes/{scene}/'
+    rgb = np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64)
+    read = lambda f: np.asarray(Image.open(base + f).convert('L')).astype(np.float64) / 255
+    for i in ('walls', 'feature-wall', 'ceiling'):
+        part, occ = read(f'{i}.part0.png'), read(f'{i}.occluder.png')
+        n = 0
+        for _ in range(3):
+            eff = part * (1 - occ)
+            whole = np.pad(eff > 0.98, 1)
+            at = lambda dy, dx: whole[1 + dy:whole.shape[0] - 1 + dy, 1 + dx:whole.shape[1] - 1 + dx]
+            between = (at(0, 1) & at(0, -1)) | (at(1, 0) & at(-1, 0)) | (at(1, 1) & at(-1, -1)) | (at(1, -1) & at(-1, 1))
+            wall, have = mean(rgb, (eff > 0.98).astype(float), (3,))
+            hole = (eff < 0.98) & between & have & (np.sqrt(((rgb - wall) ** 2).sum(2)) < 28)
+            part[hole], occ[hole] = 1, 0
+            n += int(hole.sum())
+        for f, a in ((f'{i}.part0.png', part), (f'{i}.occluder.png', occ)):
+            Image.fromarray((a * 255).round().astype('uint8')).convert(Image.open(base + f).mode).save(base + f)
+        print(f'{scene}/{i}: {n} pinholes filled')
+
+
+only_joins = '--joins' in sys.argv
+for s in [a for a in sys.argv[1:] if a != '--joins'] or list(KEEP):
+    if not only_joins:
+        run(s)
+    pinholes(s)
+    joins(s)
