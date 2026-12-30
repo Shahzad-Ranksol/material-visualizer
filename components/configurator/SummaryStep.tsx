@@ -51,7 +51,7 @@ const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, s
       const shown = scene.pictures && s.finishItems?.length === 1 ? materialById(scene.pictures.shown[s.finishItems[0]] ?? '') : null;
       const material = stepMaterial(s, assignments) ?? shown;
       // The photo's own design by its name, where the group has one ("Picket")
-      const value = [style?.label ?? (s.styleGroup && !material ? s.styleGroup.baseLabel : undefined), material?.name].filter(Boolean).join(' · ') || 'As shown';
+      const value = [style?.label ?? (s.styleGroup && !material ? s.styleGroup.baseLabel : undefined), material && [material.name, material.code].filter(Boolean).join(' · ')].filter(Boolean).join(' · ') || 'As shown';
       return {
         id: s.id,
         title: s.title.replace(/^(Pick|Choose|Add|Finish) (your |a |an |the )?/i, ''),

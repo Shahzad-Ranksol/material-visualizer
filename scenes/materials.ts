@@ -1,5 +1,6 @@
 import { MaterialCategory } from '../types';
 import { defaultProfileFor, PhysicalProfile } from '../services/materialProfile';
+import shades from './paintShades.json';
 import { StudioMaterial } from './types';
 
 // The studio catalogue: five materials per scene collection plus shared room finishes for walls
@@ -99,7 +100,24 @@ const SEEDS: Seed[] = [
   { id: 'room-warm-white', collection: 'room', roles: ['wall'], name: 'Warm White Paint', category: 'paint', finishType: 'Matte emulsion', colorTone: 'Warm white', description: 'A warm, flat white emulsion.', ...lacquer('warm-white'), realWidthMm: 2000, roughness: 0.9 },
 ];
 
-export const STUDIO_MATERIALS: StudioMaterial[] = SEEDS.map((m) => ({
+// The paint shades (scenes/paintShades.json), lightest first within a family. The swatch is a
+// small flat SVG made here, no image file per shade. Other apps' builds leave the list out
+// (vite.config.ts); dev and tests have it
+declare const __PAINT_SHADES__: boolean | undefined;
+const flat = ([r, g, b]: number[]) =>
+  `data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2264%22%20height=%2264%22%3E%3Crect%20width=%2264%22%20height=%2264%22%20fill=%22%23${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}%22/%3E%3C/svg%3E`;
+const luma = ([r, g, b]: number[]) => 0.3 * r + 0.59 * g + 0.11 * b;
+const PAINT_SEEDS = (): Seed[] =>
+  [...shades]
+    .sort((a, b) => luma(b.rgb) - luma(a.rgb))
+    .map(({ code, name, rgb, family }) => ({
+      id: `paint-${code.toLowerCase()}`, collection: 'paint' as const, roles: ['wall', 'ceiling'] as StudioMaterial['roles'], name, code, family, category: 'paint' as const,
+      finishType: 'Matte emulsion', colorTone: family, description: `${name}, ${code}.`, thumbnail: flat(rgb), albedoUrl: flat(rgb), realWidthMm: 1000, normalStrength: 0, roughness: 0.9,
+    }));
+
+const ALL_SEEDS: Seed[] = typeof __PAINT_SHADES__ !== 'undefined' && !__PAINT_SHADES__ ? SEEDS : [...SEEDS, ...PAINT_SEEDS()];
+
+export const STUDIO_MATERIALS: StudioMaterial[] = ALL_SEEDS.map((m) => ({
   ...defaultProfileFor(m.category, `${m.finishType} ${m.description}`),
   tenantId: null,
   ...m,
@@ -107,8 +125,8 @@ export const STUDIO_MATERIALS: StudioMaterial[] = SEEDS.map((m) => ({
 
 export const materialById = (id: string) => STUDIO_MATERIALS.find((m) => m.id === id);
 
-/** Materials offered for a set of selected items: the scene's own collection plus room finishes, fitting every item. */
+/** Materials offered for a set of selected items: the scene's own collection plus room finishes (not in the paint app: a paint maker's shades only), fitting every item. */
 export const materialsFor = (collection: string, roles: string[]): StudioMaterial[] =>
   roles.length === 0
     ? []
-    : STUDIO_MATERIALS.filter((m) => (m.collection === collection || m.collection === 'room') && roles.every((r) => m.roles.includes(r as never)));
+    : STUDIO_MATERIALS.filter((m) => (m.collection === collection || (m.collection === 'room' && collection !== 'paint')) && roles.every((r) => m.roles.includes(r as never)));

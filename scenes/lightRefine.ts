@@ -75,6 +75,19 @@ export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
     'left-fence': { sigma: 0, neutral: 1, level: 0.65 },
     'right-fence': { sigma: 0, neutral: 1, level: 0.65 },
   },
+  // The paint rooms, lit by amber lamps: a camera (and an eye in the room) takes most of that amber
+  // for the lamps', so a white reads white and a blue blue; the rest of it, and every pool of
+  // light and shadow, stays
+  'paint-bedroom': {
+    walls: { sigma: 0, neutral: 0.72, level: 0.72 },
+    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.68 },
+    ceiling: { sigma: 0, neutral: 0.72, level: 0.66 },
+  },
+  'paint-living': {
+    walls: { sigma: 0, neutral: 0.72, level: 0.62 },
+    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.66 },
+    ceiling: { sigma: 0, neutral: 0.72, level: 0.6 },
+  },
   // The Classic kitchen's painted fronts, one light level and colour (its paints are fitted
   // against this light: npm run finishes:fromref after a change)
   kitchen: {

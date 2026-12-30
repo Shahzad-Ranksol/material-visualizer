@@ -41,6 +41,14 @@ export const liveAssignments = (app: AppConfig, styles: Record<string, string>, 
   return skipped.length ? Object.fromEntries(Object.entries(assignments).filter(([id]) => !skipped.includes(id))) : assignments;
 };
 
+/** The look with every follower that has no finish of its own in the finish it follows (the feature wall in the walls' colour). */
+export const withFollowers = (app: AppConfig, assignments: Record<string, string>): Record<string, string> => {
+  const out = { ...assignments };
+  for (const { finish } of app.steps)
+    for (const id of finish?.followers ?? []) if (!out[id] && assignments[finish!.itemIds[0]]) out[id] = assignments[finish!.itemIds[0]];
+  return out;
+};
+
 /** A group's ready styles: generated, and baked for every item of the group. */
 export const readyStyles = (sceneId: string, groupId: string) => {
   const group = STYLE_GROUPS.find((g) => g.id === groupId && g.sceneId === sceneId);

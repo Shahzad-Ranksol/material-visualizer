@@ -5,10 +5,10 @@ import type { ColourRange, KeepColour } from './recipeMask';
 // render) whose items were cut out once, offline, in /dev/scenes and saved as masks + planes
 // ("baked"), so the studio renders them instantly with no model in the browser.
 
-export type SceneCategory = 'kitchen' | 'kitchen-modern' | 'kitchen-galley' | 'fencing' | 'fencing-garden' | 'fencing-slat' | 'fencing-mesh' | 'fencing-trellis' | 'fencing-rustic' | 'fencing-patio' | 'fencing-patio-vertical' | 'fencing-patio-wall' | 'fencing-patio-louvre' | 'fencing-farm-board' | 'fencing-farm-wire' | 'fencing-farm-rail' | 'fencing-farm-cross' | 'fencing-farm-vinyl' | 'fencing-farm-split' | 'fencing-farm-four' | 'media-wall' | 'cabinet' | 'wardrobe' | 'bathroom';
+export type SceneCategory = 'kitchen' | 'kitchen-modern' | 'kitchen-galley' | 'fencing' | 'fencing-garden' | 'fencing-slat' | 'fencing-mesh' | 'fencing-trellis' | 'fencing-rustic' | 'fencing-patio' | 'fencing-patio-vertical' | 'fencing-patio-wall' | 'fencing-patio-louvre' | 'fencing-farm-board' | 'fencing-farm-wire' | 'fencing-farm-rail' | 'fencing-farm-cross' | 'fencing-farm-vinyl' | 'fencing-farm-split' | 'fencing-farm-four' | 'media-wall' | 'cabinet' | 'wardrobe' | 'bathroom' | 'paint' | 'paint-bedroom' | 'paint-living';
 
 // What an item physically is — which materials make sense on it
-export type SurfaceRole = 'front' | 'worktop' | 'splashback' | 'panel' | 'fence' | 'wall' | 'floor' | 'vanity' | 'tile';
+export type SurfaceRole = 'front' | 'worktop' | 'splashback' | 'panel' | 'fence' | 'wall' | 'floor' | 'vanity' | 'tile' | 'ceiling';
 
 export interface PctPoint {
   xPct: number;
@@ -144,6 +144,9 @@ export interface StudioMaterial extends Material {
   collection: SceneCategory | 'room';
   roles: SurfaceRole[];
   tag?: 'Bestseller' | 'New' | 'Trending';
+  // A paint shade: its code ("HP0357") and colour family (the step's tabs)
+  code?: string;
+  family?: string;
   // The finish the picture already shows (the fencing photo's cedar, in which every fence design is
   // drawn): nothing is recoloured, so the timber and a wired fence's galvanised mesh stay as they are
   asDrawn?: boolean;

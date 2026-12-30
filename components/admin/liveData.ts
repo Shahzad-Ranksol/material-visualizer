@@ -56,11 +56,13 @@ export const FALLBACK_DESIGNS: Record<AppId, string[]> = {
   fencing: ['Picket', 'Privacy fence', 'Vertical slat', 'Farm fence'],
   kitchen: ['Classic with island', 'Modern U-shape', 'Galley with island'],
   bathroom: ['Walk-in shower', 'Freestanding bath', 'Double vanity', 'Wet room', 'Feature tile wall'],
+  paint: ['Retro bedroom', 'Arched living room'],
 };
 export const FALLBACK_COLOURS: Record<AppId, string[]> = {
   fencing: ['Cedar', 'Black', 'White', 'Espresso'],
   kitchen: ['Charcoal', 'Sage', 'Midnight Navy', 'Burgundy'],
   bathroom: ['Calacatta marble', 'Matte black', 'Brushed brass', 'Terrazzo', 'Sage tile'],
+  paint: ['Studio Cloud', 'Lagoon Indigo', 'Theatre Brick', 'Valley Pine'],
 };
 
 export interface Totals {

@@ -2307,5 +2307,223 @@
         "bakedAt": "2026-12-21T17:22:34.599Z"
       }
     }
+  },
+  "paint-bedroom": {
+    "width": 1445,
+    "height": 1088,
+    "analysisVersion": "segformer-b2+sam2.1-tiny+moge2-vits@1",
+    "items": {
+      "walls": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-bedroom/walls.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 5.625,
+                    "yPct": 16.182572614107883
+                  },
+                  {
+                    "xPct": 53.125,
+                    "yPct": 16.182572614107883
+                  },
+                  {
+                    "xPct": 53.125,
+                    "yPct": 47.71784232365145
+                  },
+                  {
+                    "xPct": 5.625,
+                    "yPct": 47.71784232365145
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-bedroom/walls.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:30:40.864Z"
+      },
+      "feature-wall": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-bedroom/feature-wall.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 54.0625,
+                    "yPct": 9.54356846473029
+                  },
+                  {
+                    "xPct": 99.6875,
+                    "yPct": 9.54356846473029
+                  },
+                  {
+                    "xPct": 99.6875,
+                    "yPct": 44.398340248962654
+                  },
+                  {
+                    "xPct": 54.0625,
+                    "yPct": 44.398340248962654
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-bedroom/feature-wall.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:30:56.591Z"
+      },
+      "ceiling": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-bedroom/ceiling.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 100,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 83.81742738589212,
+                    "yPct": 16.182572614107883
+                  },
+                  {
+                    "xPct": 16.182572614107883,
+                    "yPct": 16.182572614107883
+                  }
+                ],
+                "heightMm": 1245.3631341801797
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-bedroom/ceiling.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:17:00.539Z"
+      }
+    }
+  },
+  "paint-living": {
+    "width": 2048,
+    "height": 1542,
+    "analysisVersion": "segformer-b2+sam2.1-tiny+moge2-vits@1",
+    "items": {
+      "walls": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-living/walls.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0.625,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 99.375,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 99.375,
+                    "yPct": 45.643153526970956
+                  },
+                  {
+                    "xPct": 0.625,
+                    "yPct": 45.643153526970956
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-living/walls.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:41:49.160Z"
+      },
+      "feature-wall": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-living/feature-wall.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 30.625000000000004,
+                    "yPct": 17.842323651452283
+                  },
+                  {
+                    "xPct": 71.25,
+                    "yPct": 17.842323651452283
+                  },
+                  {
+                    "xPct": 71.25,
+                    "yPct": 51.45228215767634
+                  },
+                  {
+                    "xPct": 30.625000000000004,
+                    "yPct": 51.45228215767634
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-living/feature-wall.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:43:18.046Z"
+      },
+      "ceiling": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-living/ceiling.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 100,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 81.32780082987551,
+                    "yPct": 18.672199170124482
+                  },
+                  {
+                    "xPct": 18.672199170124486,
+                    "yPct": 18.672199170124482
+                  }
+                ],
+                "heightMm": 1551.152757549944
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-living/ceiling.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:38:21.378Z"
+      }
+    }
   }
 }

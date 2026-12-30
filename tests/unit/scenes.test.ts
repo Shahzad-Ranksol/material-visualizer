@@ -47,8 +47,9 @@ describe('scene catalogue', () => {
   });
 
   // (the fencing collection is the client's three colours: Cedar, Black and White)
+  // (the paint app's is a paint maker's whole range: paint.test.ts)
   it('each scene collection has 3–24 materials and ids are unique', () => {
-    for (const s of SCENES) {
+    for (const s of SCENES.filter((x) => x.collection !== 'paint')) {
       const n = STUDIO_MATERIALS.filter((m) => m.collection === (s.collection ?? s.id)).length;
       expect(n).toBeGreaterThanOrEqual(3);
       expect(n).toBeLessThanOrEqual(24);

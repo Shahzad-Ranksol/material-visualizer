@@ -105,6 +105,26 @@
       }
     }
   },
+  "paint-bedroom": {
+    "reflection": "/scenes/paint-bedroom/reflection.png",
+    "shading": "/scenes/paint-bedroom/shading.lit.png",
+    "shadingScale": 0.5,
+    "size": [
+      1445,
+      1088
+    ],
+    "styles": {}
+  },
+  "paint-living": {
+    "reflection": "/scenes/paint-living/reflection.png",
+    "shading": "/scenes/paint-living/shading.lit.png",
+    "shadingScale": 0.5,
+    "size": [
+      2048,
+      1542
+    ],
+    "styles": {}
+  },
   "wardrobe": {
     "reflection": "/scenes/wardrobe/reflection.png",
     "shading": "/scenes/wardrobe/shading.png",

@@ -17,7 +17,7 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const cmoney = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
 
 const glass = 'pointer-events-auto rounded-[18px] border border-admin-stage-ink/10 bg-admin-glass/75 shadow-[0_10px_30px_rgba(0,0,0,.25)] backdrop-blur-md';
-const THINGS = { fencing: 'fences', kitchen: 'kitchens', bathroom: 'bathrooms' } as const;
+const THINGS = { fencing: 'fences', kitchen: 'kitchens', bathroom: 'bathrooms', paint: 'rooms' } as const;
 
 /** The app's designs, colours and prices, which the made-up events are drawn from. */
 export function catalogue(): Catalogue {
@@ -136,7 +136,7 @@ export const CommandCenter: React.FC = () => {
   const pf = c.prevFactor;
   const sub = PERIODS.find((p) => p.key === period)!.sub;
   const kpis = [
-    { label: 'On the visualizer now', value: num.format(state.onSite), delta: null, spark: null, note: `people designing ${APP.id === 'fencing' ? 'a fence' : `a ${APP.id}`} right now` },
+    { label: 'On the visualizer now', value: num.format(state.onSite), delta: null, spark: null, note: `people designing ${APP.id === 'fencing' ? 'a fence' : APP.id === 'paint' ? 'a room' : `a ${APP.id}`} right now` },
     { label: `${cat.things.charAt(0).toUpperCase()}${cat.things.slice(1)} designed`, value: num.format(t.completed), delta: 1 / pf - 1 + 0.02, spark: c.spark.designs, note: null },
     { label: 'Quote requests', value: num.format(t.quotes), delta: 1 / pf - 1, spark: c.spark.quotes, note: null },
     { label: 'Est. pipeline', value: cmoney.format(t.quotes * cat.averageJob), delta: 1 / pf - 1, spark: c.spark.quotes, note: `at ${money.format(cat.averageJob)} a job` },

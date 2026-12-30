@@ -29,6 +29,16 @@ const LEFT_EXCLUDE: Array<[number, number]> = [[51, 990], [158, 990], [86, 1150]
 const RIGHT_EXCLUDE: Array<[number, number]> = [[1132, 990], [1516, 990], [1400, 955], [1551, 990], [830, 1150], [880, 1200]];
 
 export const SCENE_QA: Record<string, ItemQa> = {
+  // The paint rooms. Bedroom: the wall under the far globe and behind the big lamp's neck, beside the
+  // window and between the stool and the panel; never the lamps, the curtain, the skirting, the shelf
+  'paint-bedroom/walls': { include: [[400, 300], [75, 300], [100, 595], [600, 400], [310, 400], [600, 250]], exclude: [[190, 400], [712, 260], [495, 500], [560, 505], [640, 480], [350, 612], [175, 590], [30, 250]] },
+  'paint-bedroom/feature-wall': { include: [[1000, 300], [847, 484], [1217, 545], [1350, 650], [1220, 690], [800, 400]], exclude: [[833, 455], [1243, 500], [1000, 500], [1245, 590], [1160, 650], [1300, 740], [1240, 700]] },
+  'paint-bedroom/ceiling': { include: [[400, 60], [1000, 40], [640, 140]], exclude: [[715, 52], [197, 92], [473, 133], [1200, 120], [300, 200]] },
+  // Living room: the wall inside the floor lamp's arm, among and beside the dried flowers, round the
+  // mirror, between the arches; the pendants' edges; never frames, doors, sconces, cushions, sofa
+  'paint-living/walls': { include: [[1470, 480], [1500, 330], [1660, 520], [1760, 647], [1735, 650], [440, 600], [50, 900], [1950, 600], [1644, 800]], exclude: [[1826, 480], [1560, 700], [1690, 600], [1690, 685], [25, 170], [22, 330], [465, 410], [200, 600], [520, 500], [1900, 730]] },
+  'paint-living/feature-wall': { include: [[900, 480], [1445, 575], [1250, 350], [825, 317], [900, 760], [660, 500], [1190, 700]], exclude: [[770, 600], [1330, 600], [1044, 700], [840, 365], [1115, 415], [842, 310], [641, 500], [680, 850], [760, 900], [890, 830], [1400, 630], [1320, 900], [1451, 890]] },
+  'paint-living/ceiling': { include: [[700, 100], [1200, 100], [920, 289]], exclude: [[1012, 260], [1014, 100], [840, 100], [1116, 200], [300, 300]] },
   // The boards, their rounded tops and pale rims, the top rail between them, the feet by the soil
   'fencing/left-fence': {
     include: [[33, 1100], [68, 1150], [140, 1060], [740, 1150], [35, 978], [35, 975], [51, 1006], [51, 1012], [285, 1290]],
