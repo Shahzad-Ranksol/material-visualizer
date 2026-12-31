@@ -117,7 +117,27 @@ for (const { scene, title, walls, names, bed } of ROOMS) {
     await page.getByTestId('next').click();
     const summary = page.getByTestId('design-summary');
     for (const [k, name] of names.entries()) await expect(summary.getByRole('button', { name: new RegExp(`^${name}: .*${CODES[k]}`) })).toBeVisible();
-    await expect(page.getByTestId('quote')).toHaveAttribute('href', /HP0357/);
+    // The quote: nothing goes without the customer's details, then all of it is in the email
+    await page.getByTestId('quote').click();
+    await expect(page.getByText('Please enter your name.')).toBeVisible();
+    await expect(page.getByLabel('Your name')).toBeFocused();
+    await expect(page.getByLabel('Your name')).toBeInViewport();
+    await expect(page.getByTestId('quote-ready')).toHaveCount(0);
+    await page.getByLabel('Your name').fill('Test Customer');
+    await page.getByLabel('Phone number').fill('+1 555 010 0199');
+    await page.getByLabel('Email').fill('customer@example');
+    await page.getByTestId('quote').click();
+    await expect(page.getByText('Please enter an email address')).toBeVisible();
+    await page.getByLabel('Email').fill('customer@example.com');
+    // Changing a colour on the way keeps what was typed
+    await page.getByTestId('back').click();
+    await page.getByTestId('next').click();
+    await expect(page.getByLabel('Phone number')).toHaveValue('+1 555 010 0199');
+    await page.getByTestId('quote').click();
+    await expect(page.getByTestId('quote-email')).toBeInViewport();
+    const mail = decodeURIComponent((await page.getByTestId('quote-email').getAttribute('href'))!);
+    for (const t of ['Name: Test Customer', 'Phone: +1 555 010 0199', 'Email: customer@example.com', title, ...names, ...CODES.slice(0, names.length)]) expect(mail).toContain(t);
+    expect(page.url()).not.toContain('customer');
     await page.reload();
     await expect(summary).toContainText('Theatre Brick · HP0357');
     expect(models).toEqual([]);

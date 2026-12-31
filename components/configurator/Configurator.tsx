@@ -21,7 +21,9 @@ import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame'
 import { FinishChoices } from './FinishChoices';
 import { PaintByClick } from './PaintByClick';
 import { StyleChoices } from './StyleChoices';
-import { quoteHref, SummaryStep } from './SummaryStep';
+import { NO_CONTACT } from './quote';
+import { QUOTE_FORM, QuoteForm } from './QuoteForm';
+import { quoteRequest, SummaryStep } from './SummaryStep';
 import { LengthChoices } from './LengthChoices';
 import { formatPrice, fromPerMetre, lengthById, pricedDesign } from './pricing';
 import { liveAssignments, lookLabel, paintClicked, paintedWith, skippedItems, stepMaterial, wizardSteps } from './wizard';
@@ -95,6 +97,10 @@ const Wizard: React.FC = () => {
   useEffect(() => window.history.replaceState(null, '', `${window.location.pathname}?${query}`), [query]);
   // The share link opens on the summary
   const shareUrl = `${window.location.origin}${window.location.pathname}?${encodeLook({ ...state, step: last })}`;
+
+  // Kept here, so going back to change a colour loses nothing typed
+  const [contact, setContact] = useState(NO_CONTACT);
+  const quote = quoteRequest(scene, steps, state.styles, state.assignments, shareUrl, state.length, APP.quoteForm && contact);
 
   const panel = useRef<HTMLDivElement>(null);
   const go = (to: number) => {
@@ -221,7 +227,7 @@ const Wizard: React.FC = () => {
 
               {clicks && step.kind === 'design' && (
                 <PaintByClick
-                  items={scene.items.filter((i) => step.finishItems!.includes(i.id))}
+                  items={step.finishItems!.map((id) => scene.items.find((i) => i.id === id)!)}
                   together={step.finish?.together}
                   materials={step.materials!}
                   assignments={state.assignments}
@@ -287,7 +293,9 @@ const Wizard: React.FC = () => {
                     setInHand(null);
                     go(0);
                   }}
-                />
+                >
+                  {APP.quoteForm && <QuoteForm contact={contact} onChange={setContact} {...quote} />}
+                </SummaryStep>
               )}
             </div>
           </div>
@@ -325,9 +333,19 @@ const Wizard: React.FC = () => {
                 </button>
               )}
               {/* The last step's one action, where Next is on the others */}
-              {step.kind === 'summary' && (
+              {step.kind === 'summary' && APP.quoteForm && (
+                <button
+                  type="submit"
+                  form={QUOTE_FORM}
+                  data-testid="quote"
+                  className="h-11 min-w-0 flex-1 rounded-full bg-spruce px-6 text-sm font-semibold text-paper transition hover:bg-[#2a3a37]"
+                >
+                  Request a quote
+                </button>
+              )}
+              {step.kind === 'summary' && !APP.quoteForm && (
                 <a
-                  href={quoteHref(scene, steps, state.styles, state.assignments, shareUrl, state.length)}
+                  href={quote.href}
                   data-testid="quote"
                   className="grid h-11 min-w-0 flex-1 place-items-center rounded-full bg-spruce px-6 text-sm font-semibold text-paper transition hover:bg-[#2a3a37]"
                 >

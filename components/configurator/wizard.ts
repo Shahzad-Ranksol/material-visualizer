@@ -113,12 +113,14 @@ export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: stri
     if (step.style && readyStyles(scene.id, step.style).length) ready.styleGroup = STYLE_GROUPS.find((g) => g.id === step.style && g.sceneId === scene.id);
     if (step.finish) {
       const items = scene.items.filter((i) => step.finish!.itemIds.includes(i.id) && isBaked(i.id));
+      // Each with its own row and button: in the step's order (the fireplace after its wall)
+      if (step.finish.each) items.sort((a, b) => step.finish!.itemIds.indexOf(a.id) - step.finish!.itemIds.indexOf(b.id));
       const materials = materialsFor(scene.collection ?? scene.id, [...new Set(items.map((i) => i.role))]).filter((m) => !step.finish!.exclude?.includes(m.category) && !step.finish!.exclude?.includes(m.id));
       if (items.length && materials.length) Object.assign(ready, { finishItems: items.map((i) => i.id), materials });
     }
     if (ready.styleGroup || ready.finishItems) steps.push({ kind: 'design', ...ready });
   }
-  steps.push({ kind: 'summary', id: 'summary', title: 'Your design', hint: 'Download it, or ask us for a quote.' });
+  steps.push({ kind: 'summary', id: 'summary', title: 'Your design', hint: app.quoteForm ? 'Add your details and ask us for a quote.' : 'Download it, or ask us for a quote.' });
   return steps;
 };
 

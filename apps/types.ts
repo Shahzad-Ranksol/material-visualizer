@@ -82,6 +82,8 @@ export interface AppConfig {
   steps: DesignStep[];
   // Where "Request a quote" is addressed (empty: the customer's mail app picks)
   quoteEmail?: string;
+  // Ask the customer's name, phone and email on the summary; they go into the quote request
+  quoteForm?: true;
   // Prices by design and length (fencing)
   pricing?: Pricing;
   // How a new look arrives on the picture: an even cross-fade (default), or swept in from the
