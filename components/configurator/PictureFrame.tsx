@@ -1,6 +1,10 @@
 import React from 'react';
+import { APP } from '../../apps';
 import { BAKED } from '../../scenes/baked';
 import { SCENES } from '../../scenes/scenes';
+
+// Items are clicked on the picture (`finish.each`)
+const CLICKED = APP.steps.some((s) => s.finish?.each);
 
 /** The scene's own shape, for the box inside the frame. */
 export const sceneAspect = (sceneId: string | undefined): number => {
@@ -28,11 +32,12 @@ export const pageGrid = (sceneId: string | undefined): { className: string; styl
  * the screen leaves room for. The render covers it, cut evenly off the sides (or top and bottom); a scene with `whole` gets a frame in its photo's own shape instead, never cut (the sizing is CSS,
  * `.picture-frame` in index.html). Chips laid over the picture use `.at-tl` / `.at-tr` / `.at-br` /
  * `.at-b`, which keep them inside the part of the render that shows.
- * `fromLeft`: a step about the picture's left edge keeps that side in view.
+ * An app whose walls are clicked on the picture (paint) shows it uncut on phones and tablets too, or
+ * a wall at its edge couldn't be tapped.
  */
-export const PictureFrame: React.FC<{ aspect: number; whole?: boolean; fromLeft?: boolean; children: React.ReactNode }> = ({ aspect, whole = false, fromLeft = false, children }) => (
+export const PictureFrame: React.FC<{ aspect: number; whole?: boolean; children: React.ReactNode }> = ({ aspect, whole = false, children }) => (
   <div className="picture-wrap">
-    <div data-testid="picture-frame" className={`picture-frame${whole ? ' whole' : ''}${fromLeft ? ' from-left' : ''}`} style={{ '--scene-aspect': aspect } as React.CSSProperties}>
+    <div data-testid="picture-frame" className={`picture-frame${whole ? ' whole' : ''}${CLICKED ? ' uncut' : ''}`} style={{ '--scene-aspect': aspect } as React.CSSProperties}>
       <div className="picture-box bg-mist">{children}</div>
     </div>
   </div>

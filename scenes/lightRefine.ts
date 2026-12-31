@@ -93,7 +93,9 @@ export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
     ceiling: { sigma: 0, neutral: 0.72, level: 0.66, rim: 0 },
   },
   'paint-living': {
-    walls: { sigma: 0, neutral: 0.72, level: 0.62, rim: 14 },
+    // The window wall stands in more shadow than the fireplace's: both lifted alike, that stays
+    walls: { sigma: 0, neutral: 0.72, level: 0.502, rim: 14 },
+    'fireplace-wall': { sigma: 0, neutral: 0.72, level: 0.655, rim: 14 },
     'feature-wall': { sigma: 0, neutral: 0.72, level: 0.66, rim: 14 },
     ceiling: { sigma: 0, neutral: 0.72, level: 0.6, rim: 14 },
   },

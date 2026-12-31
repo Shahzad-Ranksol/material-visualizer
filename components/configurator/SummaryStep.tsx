@@ -43,9 +43,15 @@ const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, s
     .map((s, index) => ({ s, index }))
     // A group's scene step (the privacy fence's design) is a choice; the first scene step isn't
     .filter((r): r is { s: Extract<WizardStep, { kind: 'design' | 'length' | 'scene' }>; index: number } => r.s.kind === 'design' || r.s.kind === 'length' || (r.s.kind === 'scene' && r.s.id !== 'scene'))
-    .map(({ s, index }): Row => {
+    .flatMap(({ s, index }): Row | Row[] => {
       if (s.kind === 'scene') return { id: s.id, title: s.title.replace(/^(Pick|Choose) (your |a )?/i, ''), value: scene.title, thumb: scene.thumbnail, index };
       if (s.kind === 'length') return lengthRow(s, index, styles, length, scene.id);
+      // A step whose items each have their own finish: a row for each
+      if (s.finish?.each)
+        return (s.finishItems ?? []).map((id) => {
+          const material = materialById(assignments[id] ?? '');
+          return { id, title: scene.items.find((i) => i.id === id)!.label, value: material ? [material.name, material.code].filter(Boolean).join(' · ') : 'As shown', material, index };
+        });
       const style = stepStyle(s, styles);
       // A pictured item not chosen yet is in the photo's finish (the privacy fence's Espresso posts)
       const shown = scene.pictures && s.finishItems?.length === 1 ? materialById(scene.pictures.shown[s.finishItems[0]] ?? '') : null;

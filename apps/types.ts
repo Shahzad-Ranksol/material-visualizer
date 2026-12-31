@@ -17,16 +17,14 @@ export interface DesignStep {
   style?: string;
   // `exclude`: material categories or ids not offered on this step (the kitchen's colour step: no
   // woods, no Pure White)
-  // `followers`: items that take this step's finish until they get their own (the feature wall is
-  // the walls' colour until it is given one)
+  // `each`: every item has its own finish, given by clicking it on the picture (the paint app's
+  // walls and ceiling), instead of one finish for all of them
   // `noun`: what the finish is named on in the look's words ("White posts · Black boards")
-  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string; followers?: string[] };
+  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string; each?: true };
   // Left out while a style group has one of these designs (no colour step for a wired fence)
   skipIf?: { style: string; options: string[] };
   // Left out on these scenes (the farm fences: no colour to choose, each shown as the client drew it)
   skipScenes?: string[];
-  // What the step changes is at the picture's left edge: a narrow screen keeps that side in view
-  fromLeft?: true;
   // The length step: the app's price list's lengths, each with its price for the chosen design
   length?: true;
 }

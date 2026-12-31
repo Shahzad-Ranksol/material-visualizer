@@ -33,5 +33,6 @@ export const lookLayers = (
     const option = group && drawnStyles[group.id];
     if (group && option && styleVariant(scene.id, group.id, option, materialId)) return [];
     const recolor = item.role === 'fence' || isStyled(scene.id, itemId, drawnStyles);
-    return b.parts.map((p) => ({ surface: { kind: item.kind, mask: p.mask, occluderMask: b.occluder, plane: p.plane, recolor }, material }));
+    const alone = b.alone && !assignments[b.alone.beside] ? b.alone.mask : null;
+    return b.parts.map((p) => ({ surface: { kind: item.kind, mask: alone ?? p.mask, occluderMask: b.occluder, plane: p.plane, recolor }, material }));
   });

@@ -244,7 +244,7 @@
               "axisV": [
                 -0.00010507909140186497,
                 0.9999999944596766,
-                -0.000006247524365409335
+                -6.247524365409335e-06
               ],
               "residual": 0.009172247938841957,
               "intrinsics": {
@@ -274,7 +274,7 @@
                 0.0010496699483655073
               ],
               "axisV": [
-                -0.000029459235086145358,
+                -2.9459235086145358e-05,
                 0.9996060936759998,
                 0.02806522078946583
               ],
@@ -370,7 +370,7 @@
                 0.000676564867888911
               ],
               "axisV": [
-                -0.000017723099246568337,
+                -1.7723099246568337e-05,
                 0.9996568334230836,
                 0.026195707213682907
               ],
@@ -417,7 +417,7 @@
                 0.005357170758873784
               ],
               "axisV": [
-                -0.000030384266978419308,
+                -3.0384266978419308e-05,
                 0.9999839157785255,
                 0.005671618908486663
               ],
@@ -457,7 +457,7 @@
                 -1.3552527156068805e-20
               ],
               "axisV": [
-                0.00004693899057582905,
+                4.693899057582905e-05,
                 0.03645963083750855,
                 -0.9993351255289308
               ],
@@ -748,7 +748,7 @@
                 0
               ],
               "axisV": [
-                -0.000007075938066806533,
+                -7.075938066806533e-06,
                 0.00731816224824443,
                 -0.9999732218670855
               ],
@@ -829,7 +829,7 @@
                 0.0016711690633919847
               ],
               "axisV": [
-                -0.000008669458366534865,
+                -8.669458366534865e-06,
                 0.9999865439967882,
                 0.0051876536314477565
               ],
@@ -927,7 +927,7 @@
               "axisV": [
                 0.0014368330351131968,
                 0.9999989659959396,
-                0.000059311725991676994
+                5.9311725991676994e-05
               ],
               "residual": 0.008659449888307035,
               "intrinsics": {
@@ -1029,7 +1029,7 @@
                 0.0018818192776838673
               ],
               "axisV": [
-                -0.000007818218062368025,
+                -7.818218062368025e-06,
                 0.9999913695863665,
                 0.0041545988565226495
               ],
@@ -1133,7 +1133,7 @@
                 0
               ],
               "axisV": [
-                -0.00007971536435947409,
+                -7.971536435947409e-05,
                 -0.039914661275429635,
                 -0.9992030891969501
               ],
@@ -2343,6 +2343,10 @@
           }
         ],
         "occluder": "/scenes/paint-bedroom/walls.occluder.png",
+        "alone": {
+          "beside": "ceiling",
+          "mask": "/scenes/paint-bedroom/walls.alone.png"
+        },
         "confidence": 1,
         "edited": false,
         "bakedAt": "2026-12-30T10:30:40.864Z"
@@ -2377,6 +2381,10 @@
           }
         ],
         "occluder": "/scenes/paint-bedroom/feature-wall.occluder.png",
+        "alone": {
+          "beside": "ceiling",
+          "mask": "/scenes/paint-bedroom/feature-wall.alone.png"
+        },
         "confidence": 1,
         "edited": false,
         "bakedAt": "2026-12-30T10:30:56.591Z"
@@ -2468,16 +2476,16 @@
                     "yPct": 0
                   },
                   {
-                    "xPct": 99.375,
+                    "xPct": 29.6875,
                     "yPct": 0
                   },
                   {
-                    "xPct": 99.375,
-                    "yPct": 45.643153526970956
+                    "xPct": 29.6875,
+                    "yPct": 45.643
                   },
                   {
                     "xPct": 0.625,
-                    "yPct": 45.643153526970956
+                    "yPct": 45.643
                   }
                 ],
                 "heightMm": 2700
@@ -2486,6 +2494,10 @@
           }
         ],
         "occluder": "/scenes/paint-living/walls.occluder.png",
+        "alone": {
+          "beside": "ceiling",
+          "mask": "/scenes/paint-living/walls.alone.png"
+        },
         "confidence": 1,
         "edited": false,
         "bakedAt": "2026-12-30T10:41:49.160Z"
@@ -2520,9 +2532,51 @@
           }
         ],
         "occluder": "/scenes/paint-living/feature-wall.occluder.png",
+        "alone": {
+          "beside": "ceiling",
+          "mask": "/scenes/paint-living/feature-wall.alone.png"
+        },
         "confidence": 1,
         "edited": false,
         "bakedAt": "2026-12-30T10:43:18.046Z"
+      },
+      "fireplace-wall": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-living/fireplace-wall.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 71.875,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 99.375,
+                    "yPct": 0
+                  },
+                  {
+                    "xPct": 99.375,
+                    "yPct": 45.643
+                  },
+                  {
+                    "xPct": 71.875,
+                    "yPct": 45.643
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-living/fireplace-wall.occluder.png",
+        "alone": {
+          "beside": "ceiling",
+          "mask": "/scenes/paint-living/fireplace-wall.alone.png"
+        },
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:41:49.160Z"
       },
       "ceiling": {
         "parts": [

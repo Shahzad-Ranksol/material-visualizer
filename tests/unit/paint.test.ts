@@ -3,8 +3,10 @@ import shades from '../../scenes/paintShades.json';
 import { APPS } from '../../apps/registry';
 import { BAKED } from '../../scenes/baked';
 import { materialById, materialsFor } from '../../scenes/materials';
+import { hitNear } from '../../scenes/recipeMask';
+import { lookLayers } from '../../scenes/lookLayers';
 import { SCENES } from '../../scenes/scenes';
-import { lookLabel, withFollowers, wizardSteps } from '../../components/configurator/wizard';
+import { lookLabel, paintClicked, wizardSteps } from '../../components/configurator/wizard';
 
 const FAMILIES = ['Whites', 'Yellows', 'Oranges', 'Reds', 'Pinks', 'Purples', 'Blues', 'Greens', 'Browns', 'Greys'];
 
@@ -38,28 +40,42 @@ describe('the paint shades', () => {
 describe('the paint app', () => {
   const app = APPS.paint;
 
-  it('asks walls, feature wall and ceiling, and the media wall in the room that has one', () => {
-    for (const id of app.sceneIds) {
+  it('paints every wall and the ceiling on one step: no step per wall', () => {
+    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace-wall', 'ceiling'] };
+    for (const [id, items] of Object.entries(walls)) {
       const scene = SCENES.find((s) => s.id === id)!;
-      expect(wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2).map((s) => s.id)).toEqual(
-        id === 'paint-bedroom' ? ['scene', 'walls', 'feature', 'media', 'ceiling', 'summary'] : ['scene', 'walls', 'feature', 'ceiling', 'summary']
-      );
+      const steps = wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2);
+      expect(steps.map((s) => s.id)).toEqual(['scene', 'paint', 'summary']);
+      expect((steps[1] as { finishItems?: string[] }).finishItems).toEqual(items);
+      expect((steps[1] as { materials?: unknown[] }).materials!.length).toBe(shades.length);
     }
   });
 
-  it("the feature and media walls are the walls' colour until they have their own", () => {
-    expect(withFollowers(app, {})).toEqual({});
-    expect(withFollowers(app, { ceiling: 'a' })).toEqual({ ceiling: 'a' });
-    expect(withFollowers(app, { walls: 'a' })).toEqual({ walls: 'a', 'feature-wall': 'a', 'media-wall': 'a' });
-    expect(withFollowers(app, { walls: 'a', 'feature-wall': 'b' })).toEqual({ walls: 'a', 'feature-wall': 'b', 'media-wall': 'a' });
-    expect(withFollowers(app, { walls: 'a', 'media-wall': 'c' })).toEqual({ walls: 'a', 'feature-wall': 'a', 'media-wall': 'c' });
-    expect(withFollowers(app, { 'feature-wall': 'b' })).toEqual({ 'feature-wall': 'b' });
-    // Named once while it follows
-    const steps = wizardSteps(app, SCENES.find((s) => s.id === 'paint-bedroom')!, () => true, 2);
-    expect(lookLabel(steps, {}, withFollowers(app, { walls: 'paint-hp0357' }))).toBe('Theatre Brick');
+  it('a clicked bare wall takes the colour in hand; a painted one keeps its own', () => {
+    expect(paintClicked({}, 'walls', null)).toEqual({});
+    expect(paintClicked({}, 'walls', 'a')).toEqual({ walls: 'a' });
+    expect(paintClicked({ walls: 'a' }, 'ceiling', 'b')).toEqual({ walls: 'a', ceiling: 'b' });
+    expect(paintClicked({ walls: 'a' }, 'walls', 'b')).toEqual({ walls: 'a' });
   });
 
-  it('other apps have no followers', () => {
-    expect(withFollowers(APPS.kitchen, { island: 'kit-sage-lacquer' })).toEqual({ island: 'kit-sage-lacquer' });
+  it('draws a wall with its soft-edged mask while the ceiling is bare, its whole one under a painted ceiling', () => {
+    const scene = SCENES.find((s) => s.id === 'paint-living')!;
+    const mask = (look: Record<string, string>) => lookLayers(scene, look, {})[0].surface.mask;
+    expect(mask({ 'fireplace-wall': 'paint-hp0357' })).toContain('fireplace-wall.alone.png');
+    expect(mask({ 'fireplace-wall': 'paint-hp0357', ceiling: 'paint-hp0093' })).toContain('fireplace-wall.part0.png');
+  });
+
+  it('names every colour on the picture, one shared by two walls once', () => {
+    const steps = wizardSteps(app, SCENES.find((s) => s.id === 'paint-bedroom')!, () => true, 2);
+    expect(lookLabel(steps, {}, { walls: 'paint-hp0357', 'feature-wall': 'paint-hp0357', ceiling: 'paint-hp0093' })).toBe('Theatre Brick · Gentle Milk');
+  });
+
+  it('a click just beside a thin wall still finds it, one further off does not', () => {
+    const alpha = new Uint8ClampedArray(100 * 10);
+    for (let y = 0; y < 10; y++) alpha.fill(255, y * 100, y * 100 + 3);
+    const masks = [{ id: 'media-wall', mask: { width: 100, height: 10, alpha }, area: 30 }];
+    expect(hitNear(masks, 0.01, 0.5, 0.04, 0.04)).toBe('media-wall');
+    expect(hitNear(masks, 0.05, 0.5, 0.04, 0.04)).toBe('media-wall');
+    expect(hitNear(masks, 0.2, 0.5, 0.04, 0.04)).toBeNull();
   });
 });
