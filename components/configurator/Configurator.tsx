@@ -115,7 +115,7 @@ const Wizard: React.FC = () => {
         {/* The picture: pinned under the header on phones, sticky on the left on wide screens */}
         <div className="sticky top-[76px] z-20 -mx-4 self-start bg-paper px-4 pb-2 sm:mx-0 sm:px-0 lg:top-24 lg:pb-0">
           {/* One frame for the front page, every step and layout */}
-          <PictureFrame aspect={sceneAspect(scene.id)} whole={sceneWhole(scene.id)}>
+          <PictureFrame aspect={sceneAspect(scene.id)} whole={sceneWhole(scene.id)} fromLeft={step.kind === 'design' && !!step.fromLeft}>
             <SceneCanvas
               scene={scene}
               renderUrl={renderUrl}

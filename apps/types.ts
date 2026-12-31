@@ -25,6 +25,8 @@ export interface DesignStep {
   skipIf?: { style: string; options: string[] };
   // Left out on these scenes (the farm fences: no colour to choose, each shown as the client drew it)
   skipScenes?: string[];
+  // What the step changes is at the picture's left edge: a narrow screen keeps that side in view
+  fromLeft?: true;
   // The length step: the app's price list's lengths, each with its price for the chosen design
   length?: true;
 }

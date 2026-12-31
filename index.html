@@ -105,10 +105,14 @@
     --crop-y: max(0px, (100cqw / var(--scene-aspect) - 100cqh) / 2);
     --inset: 0.625rem;
   }
-  .at-tl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
-  .at-tr { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
-  .at-br { right: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
-  .at-bl { left: calc(var(--crop-x, 0px) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  /* A step about something at the picture's left edge (the media wall): that side shows, all the cut
+     comes off the other */
+  .picture-frame.from-left .picture-box { transform: translate(calc(-50% + var(--crop-x)), -50%); --crop-l: 0px; --crop-r: calc(2 * var(--crop-x)); }
+  @media (prefers-reduced-motion: no-preference) { .picture-box { transition: transform 0.45s ease; } }
+  .at-tl { left: calc(var(--crop-l, var(--crop-x, 0px)) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-tr { right: calc(var(--crop-r, var(--crop-x, 0px)) + var(--inset, 0.75rem)); top: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-br { right: calc(var(--crop-r, var(--crop-x, 0px)) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
+  .at-bl { left: calc(var(--crop-l, var(--crop-x, 0px)) + var(--inset, 0.75rem)); bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem)); }
   .at-b { bottom: calc(var(--crop-y, 0px) + var(--inset, 0.75rem) * 1.6); }
   /* Whole: as wide as the column, unless the room's height says narrower (phones: half the screen) */
   .picture-frame.whole {
