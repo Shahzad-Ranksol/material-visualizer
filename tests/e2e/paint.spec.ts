@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// The paint app (VITE_APP=paint, :3020): a room, its walls, a feature wall that follows them until
-// it has its own colour, the ceiling, the summary; only the painted surfaces change.
+// The paint app (VITE_APP=paint, :3020): a room, then every wall and the ceiling clicked on
+// the picture and painted on one step, the summary; only what was clicked changes.
 const PAINT = 'http://localhost:3020';
 const baked = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../scenes/baked.json'), 'utf8'));
 
@@ -21,6 +21,20 @@ const pick = async (page: Page, code: string) => {
   const before = await page.getByTestId('look-image').getAttribute('src', { timeout: 1000 }).catch(() => null);
   await page.getByTestId('finish-chip').click();
   await expect.poll(() => page.getByTestId('look-image').getAttribute('src', { timeout: 1000 }).catch(() => before), { timeout: 60_000 }).not.toBe(before);
+  await settled(page);
+};
+
+/** Clicks the picture at a point given in photo pixels. */
+const clickAt = async (page: Page, scene: string, [x, y]: number[]) => {
+  const box = (await page.getByTestId('scene-canvas').boundingBox())!;
+  await page.mouse.click(box.x + (x / baked[scene].width) * box.width, box.y + (y / baked[scene].height) * box.height);
+};
+/** …on a bare wall with a colour in hand: it is painted by the click alone. */
+const clickPaints = async (page: Page, scene: string, at: number[]) => {
+  const src = () => page.getByTestId('look-image').getAttribute('src', { timeout: 1000 }).catch(() => null);
+  const before = await src();
+  await clickAt(page, scene, at);
+  await expect.poll(async () => (await src()) ?? before, { timeout: 60_000 }).not.toBe(before);
   await settled(page);
 };
 
@@ -58,44 +72,49 @@ const changes = (page: Page, scene: string) =>
     return { outside, share: Object.fromEntries(items.map((it, k) => [it.id, inside[k][1] / inside[k][0]])) };
   }, { items: Object.entries(baked[scene].items as Record<string, { parts: { mask: string }[] }>).map(([id, it]) => ({ id, mask: it.parts[0].mask })), photoUrl: `/scenes/${scene}/photo.jpg` });
 
-for (const [scene, title] of [['paint-bedroom', 'Retro bedroom'], ['paint-living', 'Arched living room']]) {
-  test(`${title}: walls, a feature wall, the ceiling, the summary; only they change`, async ({ page }) => {
+const ROOMS = [
+  { scene: 'paint-bedroom', title: 'Retro bedroom', walls: { walls: [400, 300], 'feature-wall': [1000, 300], 'media-wall': [58, 320], ceiling: [400, 60] }, names: ['Back wall', 'Wall behind the bed', 'Media wall', 'Ceiling'], bed: [700, 700] },
+  { scene: 'paint-living', title: 'Arched living room', walls: { walls: [440, 600], 'feature-wall': [900, 480], 'fireplace-wall': [1950, 600], ceiling: [700, 100] }, names: ['Window wall', 'Far wall', 'Fireplace wall', 'Ceiling'], bed: [1000, 1300] },
+];
+const CODES = ['HP0583', 'HP0357', 'HP0541', 'HP0093'];
+
+for (const { scene, title, walls, names, bed } of ROOMS) {
+  test(`${title}: click a wall, pick its colour; only that wall changes`, async ({ page }) => {
     test.setTimeout(150_000);
-    // Only the bedroom has a media wall, so only it asks for one
-    const media = scene === 'paint-bedroom';
     const models: string[] = [];
     page.on('request', (r) => r.url().includes('/models/') && models.push(r.url()));
     await page.goto(PAINT);
     await expect(page).toHaveTitle('Hollin Paints');
     await page.getByTestId(`layout-${scene}`).click();
     await page.getByTestId('start').click();
-    await expect(page.getByTestId('step-note')).toHaveText(media ? 'Step 2 of 6' : 'Step 2 of 5');
+    await expect(page.getByTestId('step-note')).toHaveText('Step 2 of 3');
+    await expect(page.getByTestId('look-chip')).toHaveText(`${title} · as shown`);
 
-    // The walls: the feature wall goes with them, the ceiling stays
-    await pick(page, 'HP0583');
-    await expect(page.getByTestId('look-chip')).toHaveText('Valley Pine');
-    const first = await changes(page, scene);
-    expect(first.outside).toBe(0);
-    expect(first.share.walls).toBeGreaterThan(0.6);
-    expect(first.share['feature-wall']).toBeGreaterThan(0.6);
-    if (media) expect(first.share['media-wall']).toBeGreaterThan(0.4);
-    expect(first.share.ceiling).toBeLessThan(0.02);
-    // The link holds only what was chosen
-    expect(page.url()).not.toContain('feature-wall');
-
-    await page.getByTestId('next').click();
-    await pick(page, 'HP0357');
-    await page.getByTestId('next').click();
-    if (media) {
-      await pick(page, 'HP0541');
-      await page.getByTestId('next').click();
+    const done: string[] = [];
+    for (const [k, [id, at]] of Object.entries(walls).entries()) {
+      // The first click has no colour in hand yet; every later one paints at once, then takes its own colour
+      if (k) await clickPaints(page, scene, at);
+      else await expect(async () => {
+        await clickAt(page, scene, at);
+        await expect(page.getByTestId(`surface-${id}`)).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+      }).toPass({ timeout: 20_000 });
+      await expect(page.getByTestId(`surface-${id}`)).toHaveAttribute('aria-pressed', 'true');
+      await pick(page, CODES[k]);
+      done.push(id);
+      const { outside, share } = await changes(page, scene);
+      expect(outside).toBe(0);
+      for (const [item, s] of Object.entries(share)) {
+        if (done.includes(item)) expect(s, `${item} painted`).toBeGreaterThan(0.4);
+        else expect(s, `${item} still bare`).toBeLessThan(0.02);
+      }
     }
-    await pick(page, 'gentle milk');
-    expect((await changes(page, scene)).outside).toBe(0);
+    // The furniture is not paintable: the wall being painted stays the same
+    await clickAt(page, scene, bed);
+    await expect(page.getByTestId('surface-ceiling')).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByTestId('next').click();
     const summary = page.getByTestId('design-summary');
-    for (const t of ['Valley Pine · HP0583', 'Theatre Brick · HP0357', 'Gentle Milk · HP0093', ...(media ? ['Lagoon Indigo · HP0541'] : [])]) await expect(summary).toContainText(t);
+    for (const [k, name] of names.entries()) await expect(summary.getByRole('button', { name: new RegExp(`^${name}: .*${CODES[k]}`) })).toBeVisible();
     await expect(page.getByTestId('quote')).toHaveAttribute('href', /HP0357/);
     await page.reload();
     await expect(summary).toContainText('Theatre Brick · HP0357');
@@ -103,35 +122,47 @@ for (const [scene, title] of [['paint-bedroom', 'Retro bedroom'], ['paint-living
   });
 }
 
-test('shades: a tab per family, search by name or code, a chosen feature colour taps off', async ({ page }) => {
-  test.setTimeout(90_000);
+test('a colour picked first is painted by the click; a painted wall keeps its own; off again; all walls at once', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto(`${PAINT}/design?scene=paint-bedroom&step=1`);
   await expect(page.getByTestId('shade-family')).toHaveCount(10);
   await page.getByRole('button', { name: 'Blues' }).click();
   expect(await page.getByTestId('finish-chip').count()).toBeGreaterThan(50);
   await page.getByTestId('shade-search').fill('zzz');
   await expect(page.getByText('No colour matches')).toBeVisible();
-  await pick(page, 'valley pine');
-  await page.getByTestId('next').click();
-  await pick(page, 'HP0357');
-  await expect(page.getByTestId('look-chip')).toHaveText('Valley Pine · Theatre Brick');
+  await page.getByTestId('shade-search').fill('valley pine');
   await page.getByTestId('finish-chip').click();
+  await expect(page.getByTestId('paint-hint')).toHaveText('Now click a wall to paint it Valley Pine.');
+  await expect(page.getByTestId('look-image')).toHaveCount(0);
+  await clickPaints(page, 'paint-bedroom', [1000, 300]);
   await expect(page.getByTestId('look-chip')).toHaveText('Valley Pine');
+  await pick(page, 'HP0357');
+  await clickPaints(page, 'paint-bedroom', [400, 300]);
+  await pick(page, 'HP0541');
+  // Back on the first wall: it keeps its colour, and its swatch is the chosen one
+  await clickAt(page, 'paint-bedroom', [1000, 300]);
+  await page.getByTestId('shade-search').fill('HP0357');
+  await expect(page.getByTestId('finish-chip')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('look-chip')).toHaveText('Lagoon Indigo · Theatre Brick');
+  await page.getByTestId('finish-chip').click();
+  await expect(page.getByTestId('look-chip')).toHaveText('Lagoon Indigo');
+  await page.getByTestId('finish-chip').click();
+  await page.getByTestId('paint-all').click();
+  await expect(page.getByTestId('look-chip')).toHaveText('Theatre Brick');
+  await expect.poll(() => decodeURIComponent(page.url())).toContain('media-wall:paint-hp0357');
+  expect(decodeURIComponent(page.url())).not.toContain('ceiling:');
 });
 
-test('phone: the media wall is in view on its step, and only there', async ({ page }) => {
+test('phone: the whole picture shows, so every wall can be tapped, the thin media wall too', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // How much of the picture is cut off its left side, px
-  const cut = () => page.evaluate(() => {
-    const at = (q: string) => document.querySelector(q)!.getBoundingClientRect().left;
-    return at('[data-testid=picture-frame]') - at('.picture-box');
-  });
-  await page.goto(`${PAINT}/design?scene=paint-bedroom&look=walls:paint-hp0563&step=3`);
-  await expect(page.getByRole('heading', { name: 'Paint the media wall' })).toBeVisible();
-  await expect.poll(cut).toBeLessThan(1);
-  const chip = (await page.getByTestId('look-chip').boundingBox())!;
-  expect(chip.x).toBeGreaterThan(16);
-  await page.getByTestId('next').click();
-  await expect(page.getByRole('heading', { name: 'Paint the ceiling' })).toBeVisible();
-  await expect.poll(cut).toBeGreaterThan(40);
+  await page.goto(`${PAINT}/design?scene=paint-bedroom&look=walls:paint-hp0563&step=1`);
+  const frame = (await page.getByTestId('picture-frame').boundingBox())!;
+  const box = (await page.getByTestId('scene-canvas').boundingBox())!;
+  expect(Math.abs(frame.width - box.width)).toBeLessThan(2);
+  expect(Math.abs(frame.height - box.height)).toBeLessThan(2);
+  for (const [id, at] of Object.entries(ROOMS[0].walls))
+    await expect(async () => {
+      await clickAt(page, 'paint-bedroom', at);
+      await expect(page.getByTestId(`surface-${id}`)).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+    }).toPass({ timeout: 20_000 });
 });

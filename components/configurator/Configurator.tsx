@@ -19,11 +19,12 @@ import { PAIR_ITEM, PAIR_LABEL, PAIR_THUMB, revealCard, SWIPE_ITEM } from './swi
 import { FitGrid, PairGrid } from './fitGrid';
 import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame';
 import { FinishChoices } from './FinishChoices';
+import { PaintByClick } from './PaintByClick';
 import { StyleChoices } from './StyleChoices';
 import { quoteHref, SummaryStep } from './SummaryStep';
 import { LengthChoices } from './LengthChoices';
 import { formatPrice, fromPerMetre, lengthById, pricedDesign } from './pricing';
-import { liveAssignments, lookLabel, skippedItems, stepMaterial, withFollowers, wizardSteps } from './wizard';
+import { liveAssignments, lookLabel, paintClicked, skippedItems, stepMaterial, wizardSteps } from './wizard';
 
 // No outline is ever drawn over the picture (the client found borders on it unprofessional)
 const NO_OUTLINE: string[] = [];
@@ -66,14 +67,22 @@ const Wizard: React.FC = () => {
   const last = steps.length - 1;
   const [compare, setCompare] = useState(false);
 
-  // What the picture shows: the choices, and the feature wall in the walls' colour until it has its own
-  const shown = useMemo(() => withFollowers(APP, state.assignments), [state.assignments]);
+  // A step painted by clicking (`finish.each`): the item being painted, and the colour last picked,
+  // which a click puts on a bare wall straight away
+  const clicks = step.kind === 'design' && !!step.finish?.each && !!step.finishItems;
+  const [target, setTarget] = useState<string | null>(null);
+  const [inHand, setInHand] = useState<string | null>(() => Object.values(initial.state.assignments).at(-1) ?? null);
+  const clickItem = (itemId: string | null) => {
+    if (!itemId || step.kind !== 'design' || !step.finishItems?.includes(itemId)) return;
+    setTarget(itemId);
+    if (paintClicked(state.assignments, itemId, inHand) !== state.assignments) dispatch({ type: 'assign', itemIds: [itemId], materialId: inHand! });
+  };
 
   // The picture and the styles really drawn in it: masks follow those, never a style still loading
-  const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles, shown);
+  const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles, state.assignments);
   const light = new URLSearchParams(window.location.search).get('light') === 'recovered' ? undefined : bakedLight;
   const masks = useSceneMasks(scene, drawn);
-  const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, shown, drawn, photoUrl, light);
+  const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
   // The design the price is for, and what it is called ("Picket", "Chevron"; a scene priced as one
   // design, the privacy fence, by its title)
   const design = pricedDesign(APP, state.styles, scene.id);
@@ -98,9 +107,10 @@ const Wizard: React.FC = () => {
 
   const pickScene = (id: SceneCategory) => {
     dispatch({ type: 'scene', sceneId: id });
+    setTarget(null);
   };
 
-  const look = lookLabel(steps, state.styles, shown);
+  const look = lookLabel(steps, state.styles, state.assignments);
   // The items the steps before this one change (a pictured scene's earlier choices hold)
   const earlierItems = steps.slice(0, index).flatMap((s) => (s.kind === 'design' ? (s.finishItems ?? []) : []));
 
@@ -115,7 +125,7 @@ const Wizard: React.FC = () => {
         {/* The picture: pinned under the header on phones, sticky on the left on wide screens */}
         <div className="sticky top-[76px] z-20 -mx-4 self-start bg-paper px-4 pb-2 sm:mx-0 sm:px-0 lg:top-24 lg:pb-0">
           {/* One frame for the front page, every step and layout */}
-          <PictureFrame aspect={sceneAspect(scene.id)} whole={sceneWhole(scene.id)} fromLeft={step.kind === 'design' && !!step.fromLeft}>
+          <PictureFrame aspect={sceneAspect(scene.id)} whole={sceneWhole(scene.id)}>
             <SceneCanvas
               scene={scene}
               renderUrl={renderUrl}
@@ -123,6 +133,8 @@ const Wizard: React.FC = () => {
               selected={NO_OUTLINE}
               rendering={rendering}
               compare={compare}
+              onSelect={clicks ? clickItem : undefined}
+              marked={clicks ? target : null}
               transition={APP.transition}
             />
             {!compare && (
@@ -207,7 +219,27 @@ const Wizard: React.FC = () => {
                 </div>
               )}
 
-              {step.kind === 'design' && step.finishItems && step.materials && (
+              {clicks && step.kind === 'design' && (
+                <PaintByClick
+                  items={scene.items.filter((i) => step.finishItems!.includes(i.id))}
+                  materials={step.materials!}
+                  assignments={state.assignments}
+                  target={target}
+                  inHand={inHand}
+                  onTarget={clickItem}
+                  onPick={(materialId) => {
+                    setCompare(false);
+                    if (materialId) setInHand(materialId);
+                    if (!target) {
+                      if (!materialId) setInHand(null);
+                    } else if (materialId) dispatch({ type: 'assign', itemIds: [target], materialId });
+                    else dispatch({ type: 'remove', itemId: target });
+                  }}
+                  onPaintAll={(itemIds, materialId) => dispatch({ type: 'assign', itemIds, materialId })}
+                />
+              )}
+
+              {!clicks && step.kind === 'design' && step.finishItems && step.materials && (
                 <div>
                   {step.styleGroup && <h2 className="mb-2.5 text-[12px] font-semibold uppercase tracking-[0.16em] text-spruce-soft">{step.finish?.label ?? 'Finish'}</h2>}
                   <FinishChoices
@@ -244,12 +276,14 @@ const Wizard: React.FC = () => {
                   scene={scene}
                   steps={steps}
                   styles={state.styles}
-                  assignments={shown}
+                  assignments={state.assignments}
                   length={state.length}
                   renderUrl={renderUrl}
                   onEdit={go}
                   onReset={() => {
                     dispatch({ type: 'reset' });
+                    setTarget(null);
+                    setInHand(null);
                     go(0);
                   }}
                 />
@@ -265,7 +299,7 @@ const Wizard: React.FC = () => {
             <div className="mx-auto flex max-w-[1600px] items-center gap-3">
               {step.kind !== 'summary' && (
                 <p className="min-w-0 flex-1 truncate text-[13px] leading-tight text-spruce-soft">
-                  {step.kind === 'design' ? (look ? 'Your design so far' : 'Pick one, or skip with Next') : step.kind === 'length' ? (look ? 'Your design so far' : '') : ''}
+                  {clicks ? (target ? `Painting: ${scene.items.find((i) => i.id === target)!.label}` : look ? 'Your design so far' : 'Click a wall in the picture') : step.kind === 'design' ? (look ? 'Your design so far' : 'Pick one, or skip with Next') : step.kind === 'length' ? (look ? 'Your design so far' : '') : ''}
                   {look && <span className="mt-0.5 block truncate text-[14px] font-medium text-spruce">{look}</span>}
                 </p>
               )}
@@ -292,7 +326,7 @@ const Wizard: React.FC = () => {
               {/* The last step's one action, where Next is on the others */}
               {step.kind === 'summary' && (
                 <a
-                  href={quoteHref(scene, steps, state.styles, shown, shareUrl, state.length)}
+                  href={quoteHref(scene, steps, state.styles, state.assignments, shareUrl, state.length)}
                   data-testid="quote"
                   className="grid h-11 min-w-0 flex-1 place-items-center rounded-full bg-spruce px-6 text-sm font-semibold text-paper transition hover:bg-[#2a3a37]"
                 >

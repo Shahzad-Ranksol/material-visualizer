@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Search } from 'lucide-react';
 import { StudioMaterial } from '../../scenes/types';
 
@@ -45,6 +45,11 @@ const ShadeChoices: React.FC<Props> = (props) => {
   const families = FAMILIES.filter((f) => materials.some((m) => m.family === f));
   const [family, setFamily] = useState(() => materials.find((m) => m.id === activeId)?.family ?? families[0]);
   const [query, setQuery] = useState('');
+  // Another wall clicked: the family of its colour
+  const activeFamily = materials.find((m) => m.id === activeId)?.family;
+  useEffect(() => {
+    if (activeFamily) setFamily(activeFamily);
+  }, [activeId, activeFamily]);
   const words = query.trim().toLowerCase();
   const found = materials.filter((m) => (words ? `${m.name} ${m.code}`.toLowerCase().includes(words) : m.family === family));
   return (

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { maskOutline } from '../../services/areaMaskOps';
-import { hitTest } from '../../scenes/recipeMask';
+import { hitNear, hitTest } from '../../scenes/recipeMask';
 import { Scene } from '../../scenes/types';
 import { ItemMask } from './useSceneMasks';
 import { changedRegion, REGION_WIDTH } from './changedRegion';
@@ -42,6 +42,8 @@ interface Props {
   compare: boolean;
   // Without it a click on the picture does nothing (the configurator: no jumping between steps)
   onSelect?: (itemId: string | null, additive: boolean) => void;
+  // The item last clicked: a small dot marks the spot (no outline: the client's rule)
+  marked?: string | null;
   // How a new look arrives: cross-faded (default) or swept in from the left
   transition?: 'fade' | 'wipe';
 }
@@ -50,6 +52,9 @@ interface Props {
 // picture unprofessional). Selected items: a fine brass line. Nothing is tinted — the picture stays the picture
 const SELECTED = [201, 160, 98, 255];
 const SELECTED_HALO = [255, 250, 240, 150];
+
+// How far off an item a click still finds it: a fingertip on a wall a few px wide (a phone's media wall)
+const NEAR_PX = 12;
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -67,12 +72,13 @@ export const WIPE_MS = 1000;
  * (`FADE_MS`, eased in and out). In compare mode a handle wipes between the original photo (left) and
  * the look (right).
  */
-export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, onSelect, transition = 'fade' }) => {
+export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected, rendering, compare, onSelect, marked, transition = 'fade' }) => {
   const wipe = transition === 'wipe';
   const arriveMs = wipe ? WIPE_MS : FADE_MS;
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [dot, setDot] = useState<{ id: string; x: number; y: number } | null>(null);
   const [split, setSplit] = useState(50);
   const dragging = useRef(false);
   // The look on screen and the one coming in over it
@@ -123,6 +129,7 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
     setShown(null);
     setIncoming(renderUrl);
     setHover(null);
+    setDot(null);
   }, [scene.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     onScreen.current = { id: scene.id, picture: shown ?? scene.photo };
@@ -260,7 +267,10 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
       onClick={(e) => {
         if (compare || !onSelect) return;
         const p = pct(e as unknown as React.PointerEvent);
-        onSelect(hitTest(masks, p.x, p.y), e.shiftKey || e.metaKey || e.ctrlKey);
+        const r = boxRef.current!.getBoundingClientRect();
+        const id = hitNear(masks, p.x, p.y, NEAR_PX / r.width, NEAR_PX / r.height);
+        setDot(id ? { id, ...p } : null);
+        onSelect(id, e.shiftKey || e.metaKey || e.ctrlKey);
       }}
     >
       <img
@@ -336,9 +346,17 @@ export const SceneCanvas: React.FC<Props> = ({ scene, renderUrl, masks, selected
         </>
       )}
 
+      {dot && dot.id === marked && !compare && (
+        <span
+          data-testid="click-dot"
+          className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-spruce shadow-[0_2px_8px_rgba(30,43,41,0.5)]"
+          style={{ left: `${dot.x * 100}%`, top: `${dot.y * 100}%` }}
+        />
+      )}
+
       {label && !compare && (
         <span
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-[150%] rounded-full bg-paper/95 px-3 py-1 text-xs font-medium text-spruce shadow-[0_4px_14px_-4px_rgba(30,43,41,0.35)]"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-[150%] whitespace-nowrap rounded-full bg-paper/95 px-3 py-1 text-xs font-medium text-spruce shadow-[0_4px_14px_-4px_rgba(30,43,41,0.35)]"
           style={{ left: `${hover!.x * 100}%`, top: `${hover!.y * 100}%` }}
         >
           {label}

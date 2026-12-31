@@ -123,6 +123,8 @@ export interface BakedPart {
 export interface BakedItem {
   parts: BakedPart[];
   occluder: string | null;
+  // Its mask while the item `beside` it has no finish (a wall under a bare ceiling: a soft edge)
+  alone?: { beside: string; mask: string };
   confidence: number;
   // Edited by hand in the Area Editor after the automatic cut
   edited: boolean;

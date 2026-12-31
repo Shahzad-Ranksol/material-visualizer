@@ -76,6 +76,18 @@ export const hitTest = (masks: Array<{ id: string; mask: AlphaMask; area: number
   return best?.id ?? null;
 };
 
+/** The item at a point or, missing every one, the nearest within (rx, ry) of it, all fractions of the picture. */
+export const hitNear = (masks: Parameters<typeof hitTest>[0], x: number, y: number, rx: number, ry: number): string | null => {
+  for (const r of [0, 0.25, 0.5, 0.75, 1])
+    for (let a = 0; a < (r ? 16 : 1); a++) {
+      const px = x + Math.cos((a * Math.PI) / 8) * rx * r;
+      const py = y + Math.sin((a * Math.PI) / 8) * ry * r;
+      const id = px >= 0 && px <= 1 && py >= 0 && py <= 1 ? hitTest(masks, px, py) : null;
+      if (id) return id;
+    }
+  return null;
+};
+
 export interface ColourRange {
   // Hue window in degrees (0–360); omitted = any hue
   hueMin?: number;

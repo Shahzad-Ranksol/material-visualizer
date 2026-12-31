@@ -41,13 +41,9 @@ export const liveAssignments = (app: AppConfig, styles: Record<string, string>, 
   return skipped.length ? Object.fromEntries(Object.entries(assignments).filter(([id]) => !skipped.includes(id))) : assignments;
 };
 
-/** The look with every follower that has no finish of its own in the finish it follows (the feature wall in the walls' colour). */
-export const withFollowers = (app: AppConfig, assignments: Record<string, string>): Record<string, string> => {
-  const out = { ...assignments };
-  for (const { finish } of app.steps)
-    for (const id of finish?.followers ?? []) if (!out[id] && assignments[finish!.itemIds[0]]) out[id] = assignments[finish!.itemIds[0]];
-  return out;
-};
+/** The look after a click on an item of an `each` step: a bare one takes the colour in hand; a painted one keeps its own. */
+export const paintClicked = (assignments: Record<string, string>, itemId: string, inHand: string | null): Record<string, string> =>
+  inHand && !assignments[itemId] ? { ...assignments, [itemId]: inHand } : assignments;
 
 /** A group's ready styles: generated, and baked for every item of the group. */
 export const readyStyles = (sceneId: string, groupId: string) => {
@@ -138,9 +134,9 @@ export const lookLabel = (steps: WizardStep[], styles: Record<string, string>, a
   for (const s of steps) {
     if (s.kind !== 'design') continue;
     const style = stepStyle(s, styles);
-    const material = stepMaterial(s, assignments);
     if (style) parts.push(style.label);
-    if (material) parts.push(`${material.name.replace(/ (Lacquer|Veneer)$/, '')}${s.finish?.noun ? ` ${s.finish.noun}` : ''}`);
+    const materials = s.finish?.each ? (s.finishItems ?? []).map((i) => materialById(assignments[i] ?? '')) : [stepMaterial(s, assignments)];
+    for (const material of materials) if (material) parts.push(`${material.name.replace(/ (Lacquer|Veneer)$/, '')}${s.finish?.noun ? ` ${s.finish.noun}` : ''}`);
   }
   // The same finish on two steps (doors and panels both Burgundy) is named once
   return [...new Set(parts)].slice(0, max).join(' · ');

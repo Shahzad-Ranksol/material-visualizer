@@ -310,11 +310,46 @@ def media(scene):
     print(f'{scene}: media wall, {int((out * (1 - kept)).sum())} px painted')
 
 
+# Two walls of one room clicked and painted apart, one wall to everything above: (item, its right part, the x between)
+SPLIT = {'paint-living': ('walls', 'fireplace-wall', 1042)}
+
+
+def split(scene, apart):
+    if scene not in SPLIT:
+        return
+    left, right, x = SPLIT[scene]
+    for kind in ('part0', 'occluder'):
+        paths = [f'public/scenes/{scene}/{i}.{kind}.png' for i in (left, right)]
+        im = Image.open(paths[0])
+        a = np.asarray(im.convert('L')).copy()
+        if not apart:
+            a = np.maximum(a, np.asarray(Image.open(paths[1]).convert('L')))
+        b = a.copy()
+        if apart:
+            a[:, x:], b[:, :x] = 0, 0
+            Image.fromarray(b).convert(im.mode).save(paths[1])
+        Image.fromarray(a).convert(im.mode).save(paths[0])
+
+
+def alone(scene):
+    """Each wall as it is painted while the ceiling isn't: at their join only its own share, where the
+    wall under a painted ceiling is whole (that edge, a staircase, showed against the bare ceiling)."""
+    base = f'public/scenes/{scene}/'
+    ceil = np.asarray(Image.open(base + 'ceiling.part0.png').convert('L')).astype(np.float64) / 255
+    for i in ('walls', 'feature-wall') + ((SPLIT[scene][1],) if scene in SPLIT else ()):
+        im = Image.open(base + f'{i}.part0.png')
+        wall = np.asarray(im.convert('L')) / 255 * (1 - ceil)
+        Image.fromarray((wall * 255).round().astype('uint8')).convert(im.mode).save(base + f'{i}.alone.png')
+
+
 only_joins = '--joins' in sys.argv
 for s in [a for a in sys.argv[1:] if a != '--joins'] or list(KEEP):
+    split(s, False)
     if not only_joins:
         run(s)
     pinholes(s)
     joins(s)
     lamps(s)
     media(s)
+    split(s, True)
+    alone(s)

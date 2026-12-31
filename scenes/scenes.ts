@@ -249,7 +249,7 @@ export const SCENES: Scene[] = [
     items: [
       {
         id: 'walls',
-        label: 'Walls',
+        label: 'Back wall',
         kind: 'wall',
         role: 'wall',
         recipe: {
@@ -314,7 +314,7 @@ export const SCENES: Scene[] = [
     items: [
       {
         id: 'walls',
-        label: 'Walls',
+        label: 'Window wall',
         kind: 'wall',
         role: 'wall',
         recipe: {
@@ -323,26 +323,15 @@ export const SCENES: Scene[] = [
           outline: [
             // The window wall: left of the big window, between the two, and on to the corner
             traced(pts(L, [0, 0], [362, 0], [400, 40], [475, 120], [548, 200], [621, 291], [621, 880], [500, 880], [457, 984], [402, 1010], [402, 1160], [0, 1160])),
-            // The fireplace wall, down to the mantel; left of the door; the strip beside the fireplace
-            traced(pts(L, [1464, 291], [1560, 202], [1778, 0], [2048, 0], [2048, 719], [1900, 717], [1700, 714], [1612, 713], [1612, 900], [1464, 900])),
-            traced(pts(L, [1638, 744], [1649, 748], [1649, 990], [1638, 988])),
           ],
-          subtract: [traced(LIV_BIG_WINDOW), traced(LIV_SMALL_WINDOW), traced(LIV_SIDE_DOOR), traced(LIV_MIRROR)],
-          protect: [L(30, 170), L(465, 408), L(466, 480), L(432, 480), L(470, 515), L(615, 545), L(60, 1130), L(20, 1155), L(570, 850), L(1690, 685), L(1735, 690), L(1785, 690), L(1825, 665), L(1840, 700), L(1920, 690), L(2004, 710), L(1450, 640), L(1450, 890), L(1490, 893), L(1480, 905), L(1430, 850)],
-          protectSoft: [
-            thin(1473, 656, 1489, 895),
-          ],
+          subtract: [traced(LIV_BIG_WINDOW), traced(LIV_SMALL_WINDOW)],
+          protect: [L(30, 170), L(465, 408), L(466, 480), L(432, 480), L(470, 515), L(615, 545), L(60, 1130), L(20, 1155), L(570, 850)],
           // The big sconce: the lit inside of its shade, its stem
           protectShapes: [
             pts(L, [0, 216], [40, 216], [68, 222], [69, 237], [50, 239], [38, 238], [8, 238], [0, 234]),
             pts(L, [20, 222], [37, 222], [38, 250], [38, 305], [42, 307], [42, 368], [37, 382], [25, 389.5], [12, 383], [5, 370], [5, 295], [6, 250], [8, 240]),
-            strip(L, 1993, 700, 2015.5, 721), // the candle on the mantel
           ],
           protectColour: [
-            // (right of the bunch the wall stands in its own shadow, browner: a stricter rule there)
-            ...flowers(0.5, 0.42, [1639, 510], [1738, 510], [1738, 552], [1715, 575], [1715, 640], [1700, 662], [1639, 645]),
-            ...flowers(0.57, 0.4, [1715, 575], [1738, 552], [1745, 600], [1757, 625], [1757, 641], [1715, 638]),
-            ...flowers(0.65, 0.38, [1462, 570], [1489, 570], [1489, 656], [1462, 656]),
             { region: [strip(L, 418, 455, 460, 512)], maxValue: 0.5 },
           ],
         },
@@ -362,6 +351,32 @@ export const SCENES: Scene[] = [
           protectShapes: [...LIV_CAPS, pts(L, [983.5, 425], [990, 417], [1004, 412], [1020, 441.5], [1000, 437], [990, 432.5]), strip(L, 619, 541, 637, 546.5), strip(L, 1437, 875, 1465, 912), pts(L, [1193, 862], [1230, 840], [1232, 957], [1191, 957], [1191, 925], [1192.5, 895])],
           protectSoft: [thin(832, 291, 850, 303), thin(1108, 291, 1124, 347)],
           protectColour: [...flowers(0.5, 0.42, [1173, 850], [1194, 850], [1194, 957], [1173, 957]), ...flowers(0.65, 0.38, [1434, 575], [1465, 575], [1465, 640], [1434, 640]), LIV_HOOK],
+        },
+      },
+      {
+        id: 'fireplace-wall',
+        label: 'Fireplace wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          outline: [
+            // The fireplace wall, down to the mantel; left of the door; the strip beside the fireplace
+            traced(pts(L, [1464, 291], [1560, 202], [1778, 0], [2048, 0], [2048, 719], [1900, 717], [1700, 714], [1612, 713], [1612, 900], [1464, 900])),
+            traced(pts(L, [1638, 744], [1649, 748], [1649, 990], [1638, 988])),
+          ],
+          subtract: [traced(LIV_SIDE_DOOR), traced(LIV_MIRROR)],
+          protect: [L(1690, 685), L(1735, 690), L(1785, 690), L(1825, 665), L(1840, 700), L(1920, 690), L(2004, 710), L(1450, 640), L(1450, 890), L(1490, 893), L(1480, 905), L(1430, 850)],
+          protectSoft: [thin(1473, 656, 1489, 895)],
+          // The candle on the mantel
+          protectShapes: [strip(L, 1993, 700, 2015.5, 721)],
+          protectColour: [
+            // (right of the bunch the wall stands in its own shadow, browner: a stricter rule there)
+            ...flowers(0.5, 0.42, [1639, 510], [1738, 510], [1738, 552], [1715, 575], [1715, 640], [1700, 662], [1639, 645]),
+            ...flowers(0.57, 0.4, [1715, 575], [1738, 552], [1745, 600], [1757, 625], [1757, 641], [1715, 638]),
+            ...flowers(0.65, 0.38, [1462, 570], [1489, 570], [1489, 656], [1462, 656]),
+          ],
         },
       },
       {
