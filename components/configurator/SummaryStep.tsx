@@ -7,6 +7,7 @@ import { materialById } from '../../scenes/materials';
 import { ORIGINAL } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
 import { formatPrice, lengthById, pricedDesign, priceFor } from './pricing';
+import { Contact, quoteText } from './quote';
 import { previewBackground } from './StyleChoices';
 import { readyStyles, stepMaterial, stepStyle, WizardStep } from './wizard';
 
@@ -20,6 +21,8 @@ interface Props {
   renderUrl: string | null;
   onEdit: (stepIndex: number) => void;
   onReset: () => void;
+  // The customer's details, under the choices (an app with `quoteForm`)
+  children?: React.ReactNode;
 }
 
 type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true; thumb?: string };
@@ -79,21 +82,18 @@ const DesignThumb: React.FC<{ scene: Scene; groupId: string; optionId: string }>
   return <span className="h-10 w-10 shrink-0 rounded-lg bg-no-repeat ring-1 ring-black/10" style={previewBackground(scene.photo, baked.width, baked.height, frame, bake)} />;
 };
 
-/** Request a quote: an email to the showroom with the choices and the design's link. */
-export const quoteHref = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string, length?: string) => {
-  const rows = summaryRows(scene, steps, styles, assignments, length);
-  const body = encodeURIComponent(
-    `Hello,\n\nI'd like a quote for this ${APP.noun} design (${scene.title}):\n\n${rows.map((r) => `• ${r.title}: ${r.value}`).join('\n')}\n\nDesign link: ${shareUrl}\n`,
-  );
-  return `mailto:${APP.quoteEmail ?? ''}?subject=${encodeURIComponent(`Quote request: ${APP.brand} ${APP.product}`)}&body=${body}`;
+/** Request a quote: the choices, the design's link and the customer's details, as text and as an email to the showroom. */
+export const quoteRequest = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string, length?: string, contact?: Contact) => {
+  const text = quoteText(APP.noun, scene.title, summaryRows(scene, steps, styles, assignments, length), shareUrl, contact);
+  return { text, href: `mailto:${APP.quoteEmail ?? ''}?subject=${encodeURIComponent(`Quote request: ${APP.brand} ${APP.product}`)}&body=${encodeURIComponent(text)}` };
 };
 
 /**
  * The last step: the design's choices as a specification (each one a tap to change it), with
  * Download and Start over under them. Its one clear action, Request a quote, sits at the foot of
- * the card where Next is on the other steps (`quoteHref`), so the whole step fits without scrolling.
+ * the card where Next is on the other steps (`quoteRequest`), so the whole step fits without scrolling.
  */
-export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, length, renderUrl, onEdit, onReset }) => {
+export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, length, renderUrl, onEdit, onReset, children }) => {
   const rows = summaryRows(scene, steps, styles, assignments, length);
   const changed = Object.keys(styles).length > 0 || Object.keys(assignments).length > 0 || !!length;
 
@@ -107,7 +107,7 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
               type="button"
               onClick={() => onEdit(r.index)}
               aria-label={`${r.title}: ${r.value}. Change`}
-              className={`group flex w-full items-center gap-3.5 px-4 py-3 text-left transition hover:bg-mist/50 ${k ? 'border-t border-line' : ''}`}
+              className={`group flex w-full items-center gap-3.5 px-4 ${children ? 'py-2 lg:py-1.5' : 'py-3'} text-left transition hover:bg-mist/50 ${k ? 'border-t border-line' : ''}`}
             >
               {r.thumb ? (
                 <img src={r.thumb} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
@@ -132,7 +132,7 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
         ))}
       </ul>
 
-      <div className="mt-4 flex items-center justify-between gap-3 px-1">
+      <div className={`flex items-center justify-between gap-3 px-1 ${children ? 'mt-3' : 'mt-4'}`}>
         <a
           href={renderUrl ?? undefined}
           download={`${scene.id}-design.png`}
@@ -152,6 +152,7 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
           </button>
         )}
       </div>
+      {children}
     </section>
   );
 };

@@ -3,6 +3,7 @@ import shades from '../../scenes/paintShades.json';
 import { APPS } from '../../apps/registry';
 import { BAKED } from '../../scenes/baked';
 import { materialById, materialsFor } from '../../scenes/materials';
+import { contactErrors, NO_CONTACT, quoteText } from '../../components/configurator/quote';
 import { hitNear } from '../../scenes/recipeMask';
 import { lookLayers } from '../../scenes/lookLayers';
 import { SCENES } from '../../scenes/scenes';
@@ -37,11 +38,29 @@ describe('the paint shades', () => {
   });
 });
 
+describe('the quote request', () => {
+  const ok = { name: 'Test Customer', phone: '+1 (555) 010-0199', email: 'customer@example.com' };
+
+  it('needs a name, a phone number and an email', () => {
+    expect(contactErrors(ok)).toEqual({});
+    expect(Object.keys(contactErrors(NO_CONTACT))).toEqual(['name', 'phone', 'email']);
+    for (const phone of ['12345', 'call me', '1234567890123456']) expect(contactErrors({ ...ok, phone })).toHaveProperty('phone');
+    for (const email of ['customer', 'customer@example', 'a b@example.com']) expect(contactErrors({ ...ok, email })).toHaveProperty('email');
+  });
+
+  it('carries every colour, the link and the details; without a form, no details', () => {
+    const rows = [{ title: 'Back wall', value: 'Theatre Brick · HP0357' }, { title: 'Ceiling', value: 'As shown' }];
+    const text = quoteText('paint', 'Retro bedroom', rows, 'https://example.com/d', ok);
+    for (const t of ['Retro bedroom', '• Back wall: Theatre Brick · HP0357', '• Ceiling: As shown', 'Name: Test Customer', 'Email: customer@example.com', 'https://example.com/d']) expect(text).toContain(t);
+    expect(quoteText('kitchen', 'Classic', rows, 'x')).toBe("Hello,\n\nI'd like a quote for this kitchen design (Classic):\n\n• Back wall: Theatre Brick · HP0357\n• Ceiling: As shown\n\nDesign link: x\n");
+  });
+});
+
 describe('the paint app', () => {
   const app = APPS.paint;
 
   it('paints every wall and the ceiling on one step: no step per wall', () => {
-    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace', 'fireplace-wall', 'ceiling'] };
+    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace-wall', 'fireplace', 'ceiling'] };
     for (const [id, items] of Object.entries(walls)) {
       const scene = SCENES.find((s) => s.id === id)!;
       const steps = wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2);

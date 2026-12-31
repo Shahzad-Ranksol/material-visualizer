@@ -13,6 +13,7 @@ export const PAINT_APP: AppConfig = {
     badges: ['Free colour visit', 'No obligation', 'Takes a minute'],
     cta: 'Start painting',
   },
+  quoteForm: true,
   sceneIds: ['paint-bedroom', 'paint-living'],
   sceneChoice: { title: 'Choose your room', hint: 'Pick the room closest to yours, then try any colour on it.' },
   steps: [
