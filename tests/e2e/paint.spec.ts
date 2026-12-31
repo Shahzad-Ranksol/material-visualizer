@@ -74,9 +74,9 @@ const changes = (page: Page, scene: string) =>
 
 const ROOMS = [
   { scene: 'paint-bedroom', title: 'Retro bedroom', walls: { walls: [400, 300], 'feature-wall': [1000, 300], 'media-wall': [58, 320], ceiling: [400, 60] }, names: ['Back wall', 'Wall behind the bed', 'Media wall', 'Ceiling'], bed: [700, 700] },
-  { scene: 'paint-living', title: 'Arched living room', walls: { walls: [440, 600], 'feature-wall': [900, 480], 'fireplace-wall': [1950, 600], ceiling: [700, 100] }, names: ['Window wall', 'Far wall', 'Fireplace wall', 'Ceiling'], bed: [1000, 1300] },
+  { scene: 'paint-living', title: 'Arched living room', walls: { walls: [440, 600], 'feature-wall': [900, 480], 'fireplace-wall': [1950, 600], fireplace: [2000, 1000], ceiling: [700, 100] }, names: ['Window wall', 'Far wall', 'Fireplace wall', 'Fireplace', 'Ceiling'], bed: [1000, 1300] },
 ];
-const CODES = ['HP0583', 'HP0357', 'HP0541', 'HP0093'];
+const CODES = ['HP0583', 'HP0357', 'HP0541', 'HP0093', 'HP0563'];
 
 for (const { scene, title, walls, names, bed } of ROOMS) {
   test(`${title}: click a wall, pick its colour; only that wall changes`, async ({ page }) => {
@@ -93,14 +93,16 @@ for (const { scene, title, walls, names, bed } of ROOMS) {
     const done: string[] = [];
     for (const [k, [id, at]] of Object.entries(walls).entries()) {
       // The first click has no colour in hand yet; every later one paints at once, then takes its own colour
-      if (k) await clickPaints(page, scene, at);
+      // The fireplace was painted with its wall: clicking it only selects it
+      if (id === 'fireplace') await clickAt(page, scene, at);
+      else if (k) await clickPaints(page, scene, at);
       else await expect(async () => {
         await clickAt(page, scene, at);
         await expect(page.getByTestId(`surface-${id}`)).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
       }).toPass({ timeout: 20_000 });
       await expect(page.getByTestId(`surface-${id}`)).toHaveAttribute('aria-pressed', 'true');
       await pick(page, CODES[k]);
-      done.push(id);
+      done.push(id, ...(id === 'fireplace-wall' ? ['fireplace'] : []));
       const { outside, share } = await changes(page, scene);
       expect(outside).toBe(0);
       for (const [item, s] of Object.entries(share)) {

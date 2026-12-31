@@ -6,7 +6,7 @@ import { materialById, materialsFor } from '../../scenes/materials';
 import { hitNear } from '../../scenes/recipeMask';
 import { lookLayers } from '../../scenes/lookLayers';
 import { SCENES } from '../../scenes/scenes';
-import { lookLabel, paintClicked, wizardSteps } from '../../components/configurator/wizard';
+import { lookLabel, paintClicked, paintedWith, wizardSteps } from '../../components/configurator/wizard';
 
 const FAMILIES = ['Whites', 'Yellows', 'Oranges', 'Reds', 'Pinks', 'Purples', 'Blues', 'Greens', 'Browns', 'Greys'];
 
@@ -41,7 +41,7 @@ describe('the paint app', () => {
   const app = APPS.paint;
 
   it('paints every wall and the ceiling on one step: no step per wall', () => {
-    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace-wall', 'ceiling'] };
+    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace', 'fireplace-wall', 'ceiling'] };
     for (const [id, items] of Object.entries(walls)) {
       const scene = SCENES.find((s) => s.id === id)!;
       const steps = wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2);
@@ -56,6 +56,23 @@ describe('the paint app', () => {
     expect(paintClicked({}, 'walls', 'a')).toEqual({ walls: 'a' });
     expect(paintClicked({ walls: 'a' }, 'ceiling', 'b')).toEqual({ walls: 'a', ceiling: 'b' });
     expect(paintClicked({ walls: 'a' }, 'walls', 'b')).toEqual({ walls: 'a' });
+  });
+
+  it('the fireplace is painted with its wall, until it has a colour of its own', () => {
+    const together = app.steps[0].finish!.together;
+    expect(paintClicked({}, 'fireplace-wall', 'a', together)).toEqual({ 'fireplace-wall': 'a', fireplace: 'a' });
+    expect(paintClicked({}, 'fireplace', 'a', together)).toEqual({ fireplace: 'a' });
+    expect(paintedWith({ 'fireplace-wall': 'a', fireplace: 'a' }, 'fireplace-wall', together)).toEqual(['fireplace-wall', 'fireplace']);
+    // Its own colour, or taken off it: the wall changes alone
+    expect(paintedWith({ 'fireplace-wall': 'a', fireplace: 'b' }, 'fireplace-wall', together)).toEqual(['fireplace-wall']);
+    expect(paintedWith({ 'fireplace-wall': 'a' }, 'fireplace-wall', together)).toEqual(['fireplace-wall']);
+    expect(paintedWith({ walls: 'a' }, 'walls', together)).toEqual(['walls']);
+  });
+
+  it('draws the layers in one order, whichever wall was clicked first', () => {
+    const scene = SCENES.find((s) => s.id === 'paint-living')!;
+    const order = (ids: string[]) => lookLayers(scene, Object.fromEntries(ids.map((i) => [i, 'paint-hp0357'])), {}).map((l) => l.surface.mask);
+    expect(order(['ceiling', 'fireplace-wall', 'fireplace'])).toEqual(order(['fireplace', 'fireplace-wall', 'ceiling']));
   });
 
   it('draws a wall with its soft-edged mask while the ceiling is bare, its whole one under a painted ceiling', () => {

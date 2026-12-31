@@ -1,10 +1,13 @@
 import React from 'react';
 import { Scene, StudioMaterial } from '../../scenes/types';
 import { materialById } from '../../scenes/materials';
+import { paintedWith } from './wizard';
 import { FinishChoices } from './FinishChoices';
 
 interface Props {
   items: Scene['items'];
+  // An item painted with another (the fireplace with its wall)
+  together?: Record<string, string>;
   materials: StudioMaterial[];
   assignments: Record<string, string>;
   // The wall clicked last, and the colour picked last (a click puts it on a bare wall)
@@ -20,9 +23,9 @@ interface Props {
  * name, for a keyboard or a wall too thin to tap), then the shades, for the wall clicked last. A
  * shade picked before any wall is held, and the next wall clicked takes it.
  */
-export const PaintByClick: React.FC<Props> = ({ items, materials, assignments, target, inHand, onTarget, onPick, onPaintAll }) => {
+export const PaintByClick: React.FC<Props> = ({ items, together = {}, materials, assignments, target, inHand, onTarget, onPick, onPaintAll }) => {
   const active = target ? (assignments[target] ?? null) : inHand;
-  const walls = items.filter((i) => i.role === 'wall').map((i) => i.id);
+  const walls = items.filter((i) => i.role === 'wall' && !Object.values(together).includes(i.id)).map((i) => i.id);
   const colour = materialById(active ?? '');
   const offerAll = !!target && !!colour && walls.some((id) => assignments[id] !== active);
   return (
@@ -52,7 +55,7 @@ export const PaintByClick: React.FC<Props> = ({ items, materials, assignments, t
       <p data-testid="paint-hint" aria-live="polite" className="mb-4 mt-2.5 flex min-h-5 flex-wrap items-baseline gap-x-2 text-[13px] leading-5 text-spruce-soft">
         {!target ? (colour ? `Now click a wall to paint it ${colour.name}.` : 'Click any wall, or the ceiling, in the picture.') : colour ? `Painted ${colour.name}. Pick another colour, or click another wall.` : 'Now pick its colour.'}
         {offerAll && (
-          <button type="button" data-testid="paint-all" onClick={() => onPaintAll(walls, active!)} className="font-semibold text-spruce underline underline-offset-4">
+          <button type="button" data-testid="paint-all" onClick={() => onPaintAll([...new Set(walls.flatMap((id) => paintedWith(assignments, id, together)))], active!)} className="font-semibold text-spruce underline underline-offset-4">
             Use on all walls
           </button>
         )}

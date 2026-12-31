@@ -21,7 +21,7 @@ export const PAINT_APP: AppConfig = {
       id: 'paint',
       title: 'Click a wall to paint it',
       hint: 'Screens differ, so check a real sample before you buy.',
-      finish: { itemIds: ['walls', 'feature-wall', 'fireplace-wall', 'media-wall', 'ceiling'], each: true },
+      finish: { itemIds: ['walls', 'feature-wall', 'fireplace-wall', 'fireplace', 'media-wall', 'ceiling'], each: true, together: { 'fireplace-wall': 'fireplace' } },
     },
   ],
 };

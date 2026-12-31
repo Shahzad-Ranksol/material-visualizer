@@ -331,6 +331,57 @@ def split(scene, apart):
         Image.fromarray(a).convert(im.mode).save(paths[0])
 
 
+# The living room's fireplace: its shelf and surround, traced by hand; not the opening, the hearth or the candle
+FIREPLACE = {'paint-living': dict(
+    outline=[(1616, 713.3), (1650, 713.6), (1700, 714.6), (1750, 715.6), (1800, 716.4), (1900, 717.4), (2000, 718.6), (2048, 719.2), (2048, 1254.5), (2000, 1229.5), (1957, 1207), (1953.5, 1200), (1763, 1077), (1702, 1074.5), (1699.5, 1072.5), (1675, 1060), (1649, 1046.3), (1649, 747.5), (1639, 743.2), (1633.5, 742), (1631, 735.5), (1626, 730), (1621, 727.3), (1616, 726.3), (1612, 722.5), (1611, 719), (1612.5, 715.3)],
+    clear=[[(1763, 1078), (1763, 900), (1765, 890.5), (1769, 883), (1775, 876.5), (1784, 872), (1795, 869.5), (1808, 868.8), (1820, 869.5), (1835, 872.5), (1852, 878), (1867, 883.5), (1884.3, 892.8), (1899.2, 901.8), (1914.2, 912.8), (1927, 924.7), (1936, 936.6), (1942.9, 949.4), (1947.4, 962.2), (1949, 975), (1949.7, 1000), (1951, 1050), (1952.5, 1100), (1953.2, 1150), (1953.5, 1201)],
+           [(1993, 700.7), (2015, 700.7), (2015, 718), (2013, 720.2), (1994.5, 720.2), (1993, 718)]],
+    speck=[(1769.6, 695), (1768.8, 700), (1765.6, 704.6), (1760.3, 710), (1755.6, 715), (1772, 715), (1770.3, 711), (1769.6, 705)])}
+
+
+def fireplace(scene):
+    """Drawn under the wall: whole where the wall shares a pixel with it; its own share (`alone`) by a bare wall."""
+    if scene not in FIREPLACE:
+        return
+    base, f = f'public/scenes/{scene}/', FIREPLACE[scene]
+    im = Image.open(base + 'fireplace-wall.part0.png')
+    read = lambda n: np.asarray(Image.open(base + n).convert('L')).astype(np.float64) / 255
+    wall = read('fireplace-wall.part0.png') * (1 - read('fireplace-wall.occluder.png'))
+    own = cover(im.size, [f['outline']]) * (1 - cover(im.size, f['clear']))
+    # The speck of wall between two jugs, and the wall round the candle but not in its glass: traced
+    rgb = np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64)
+    speck = cover(im.size, [f['speck']])
+    speck[715:] = 0
+    glass = cover(im.size, f['clear'][1:])
+    box = (slice(698, 717), slice(1990, 2019))
+    wall = np.maximum(wall, speck)
+    wall[box] = 1 - glass[box]
+    touched = speck > 0
+    touched[box] = True
+    for n, v in (('part0', wall), ('alone', wall), ('occluder', 0)):
+        a = np.where(touched, v, read(f'fireplace-wall.{n}.png'))
+        Image.fromarray((a * 255).round().astype('uint8')).convert(im.mode).save(base + f'fireplace-wall.{n}.png')
+    # No wall on it but along its edge
+    inside = np.asarray(Image.fromarray((own > 0.98).astype('uint8') * 255).filter(ImageFilter.MinFilter(3))) > 0
+    wall[inside] = 0
+    for n in ('fireplace-wall.part0.png', 'fireplace-wall.alone.png'):
+        a = np.where(inside, 0, read(n))
+        Image.fromarray((a * 255).round().astype('uint8')).convert(im.mode).save(base + n)
+    # Bare stone or wall left between the two along the shelf (as pale as they are; never a vase or the door)
+    pale = np.sqrt(((rgb - np.median(rgb[inside], 0)) ** 2).sum(2)) < 60
+    gap = grow(own > 0.5, 1) & pale & (wall < 0.98) & (cover(im.size, f['clear']) == 0)
+    gap[750:] = False
+    # …and the line between wall and shelf, in shadow by the vases: whole wall just above, shelf just below
+    up = np.zeros(gap.shape, bool)
+    down = up.copy()
+    for d in (1, 2):
+        up[d:] |= wall[:-d] > 0.9
+        down[:-d] |= own[d:] > 0.9
+    gap |= up & down & (wall < 0.98) & (np.arange(len(gap))[:, None] < 725)
+    for n, a in (('fireplace.alone.png', own * (1 - wall)), ('fireplace.part0.png', np.where(((own > 0.02) & (wall > 0.02)) | gap, 1, own))):
+        Image.fromarray((a * 255).round().astype('uint8')).convert(im.mode).save(base + n)
+
+
 def alone(scene):
     """Each wall as it is painted while the ceiling isn't: at their join only its own share, where the
     wall under a painted ceiling is whole (that edge, a staircase, showed against the bare ceiling)."""
@@ -353,3 +404,4 @@ for s in [a for a in sys.argv[1:] if a != '--joins'] or list(KEEP):
     media(s)
     split(s, True)
     alone(s)
+    fireplace(s)

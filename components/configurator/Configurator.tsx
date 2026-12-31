@@ -24,7 +24,7 @@ import { StyleChoices } from './StyleChoices';
 import { quoteHref, SummaryStep } from './SummaryStep';
 import { LengthChoices } from './LengthChoices';
 import { formatPrice, fromPerMetre, lengthById, pricedDesign } from './pricing';
-import { liveAssignments, lookLabel, paintClicked, skippedItems, stepMaterial, wizardSteps } from './wizard';
+import { liveAssignments, lookLabel, paintClicked, paintedWith, skippedItems, stepMaterial, wizardSteps } from './wizard';
 
 // No outline is ever drawn over the picture (the client found borders on it unprofessional)
 const NO_OUTLINE: string[] = [];
@@ -75,7 +75,7 @@ const Wizard: React.FC = () => {
   const clickItem = (itemId: string | null) => {
     if (!itemId || step.kind !== 'design' || !step.finishItems?.includes(itemId)) return;
     setTarget(itemId);
-    if (paintClicked(state.assignments, itemId, inHand) !== state.assignments) dispatch({ type: 'assign', itemIds: [itemId], materialId: inHand! });
+    if (paintClicked(state.assignments, itemId, inHand) !== state.assignments) dispatch({ type: 'assign', itemIds: paintedWith(state.assignments, itemId, step.finish?.together), materialId: inHand! });
   };
 
   // The picture and the styles really drawn in it: masks follow those, never a style still loading
@@ -222,6 +222,7 @@ const Wizard: React.FC = () => {
               {clicks && step.kind === 'design' && (
                 <PaintByClick
                   items={scene.items.filter((i) => step.finishItems!.includes(i.id))}
+                  together={step.finish?.together}
                   materials={step.materials!}
                   assignments={state.assignments}
                   target={target}
@@ -232,8 +233,8 @@ const Wizard: React.FC = () => {
                     if (materialId) setInHand(materialId);
                     if (!target) {
                       if (!materialId) setInHand(null);
-                    } else if (materialId) dispatch({ type: 'assign', itemIds: [target], materialId });
-                    else dispatch({ type: 'remove', itemId: target });
+                    } else if (materialId) dispatch({ type: 'assign', itemIds: paintedWith(state.assignments, target, step.finish?.together), materialId });
+                    else for (const itemId of paintedWith(state.assignments, target, step.finish?.together)) dispatch({ type: 'remove', itemId });
                   }}
                   onPaintAll={(itemIds, materialId) => dispatch({ type: 'assign', itemIds, materialId })}
                 />

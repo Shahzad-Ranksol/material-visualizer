@@ -23,12 +23,15 @@ export const lookLayers = (
   assignments: Record<string, string>,
   drawnStyles: Record<string, string>
 ): Array<{ surface: RenderableSurface; material: Material }> =>
-  Object.entries(assignments).flatMap(([itemId, materialId]) => {
-    const item = scene.items.find((i) => i.id === itemId);
+  // In the scene's order, whatever order they were chosen in: a later item shares its edge pixels with
+  // the one drawn under it
+  scene.items.filter((i) => assignments[i.id]).flatMap((item) => {
+    const itemId = item.id;
+    const materialId = assignments[itemId];
     const material = materialById(materialId);
     const b = bakedItemFor(scene.id, itemId, drawnStyles);
     // …nor an item the client pictured in this finish: the picture is theirs (the privacy fence)
-    if (!item || !material || !b || material.asDrawn || isPictured(scene, itemId)) return [];
+    if (!material || !b || material.asDrawn || isPictured(scene, itemId)) return [];
     const group = groupOfItem(scene.id, itemId);
     const option = group && drawnStyles[group.id];
     if (group && option && styleVariant(scene.id, group.id, option, materialId)) return [];
