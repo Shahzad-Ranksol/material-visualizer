@@ -38,18 +38,21 @@ describe('the paint shades', () => {
 describe('the paint app', () => {
   const app = APPS.paint;
 
-  it('asks walls, feature wall and ceiling in both rooms', () => {
+  it('asks walls, feature wall and ceiling, and the media wall in the room that has one', () => {
     for (const id of app.sceneIds) {
       const scene = SCENES.find((s) => s.id === id)!;
-      expect(wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2).map((s) => s.id)).toEqual(['scene', 'walls', 'feature', 'ceiling', 'summary']);
+      expect(wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2).map((s) => s.id)).toEqual(
+        id === 'paint-bedroom' ? ['scene', 'walls', 'feature', 'media', 'ceiling', 'summary'] : ['scene', 'walls', 'feature', 'ceiling', 'summary']
+      );
     }
   });
 
-  it("the feature wall is the walls' colour until it has its own", () => {
+  it("the feature and media walls are the walls' colour until they have their own", () => {
     expect(withFollowers(app, {})).toEqual({});
     expect(withFollowers(app, { ceiling: 'a' })).toEqual({ ceiling: 'a' });
-    expect(withFollowers(app, { walls: 'a' })).toEqual({ walls: 'a', 'feature-wall': 'a' });
-    expect(withFollowers(app, { walls: 'a', 'feature-wall': 'b' })).toEqual({ walls: 'a', 'feature-wall': 'b' });
+    expect(withFollowers(app, { walls: 'a' })).toEqual({ walls: 'a', 'feature-wall': 'a', 'media-wall': 'a' });
+    expect(withFollowers(app, { walls: 'a', 'feature-wall': 'b' })).toEqual({ walls: 'a', 'feature-wall': 'b', 'media-wall': 'a' });
+    expect(withFollowers(app, { walls: 'a', 'media-wall': 'c' })).toEqual({ walls: 'a', 'feature-wall': 'a', 'media-wall': 'c' });
     expect(withFollowers(app, { 'feature-wall': 'b' })).toEqual({ 'feature-wall': 'b' });
     // Named once while it follows
     const steps = wizardSteps(app, SCENES.find((s) => s.id === 'paint-bedroom')!, () => true, 2);

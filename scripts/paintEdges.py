@@ -167,9 +167,154 @@ def pinholes(scene):
         print(f'{scene}/{i}: {n} pinholes filled')
 
 
+# Lamps coloured like the wall behind them, traced by hand: their edge is the shape's, smooth, not the
+# photo's. `fit` slides a smooth outline onto the strongest edge within 2.5 px. `off` (x0, y0, x1, y1): cords,
+# frames and other things beside them, left alone; `lines`: cords passing by, kept where darker than the wall. `reach`: how far out the wall is painted whole (0: not at all)
+def ellipse(cx, cy, rx, ry):
+    t = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+    return list(zip(cx + rx * np.cos(t), cy + ry * np.sin(t)))
+
+
+LAMPS = {'paint-living': [
+    dict(fit=True, reach=7, owner=lambda x, y: 'feature-wall', off=[(838, 280, 847, 300)], shapes=[
+        [(710.4, 371.4), (717, 361), (729, 350.5), (746, 341.5), (769, 333), (798, 326.2), (831, 322.8), (853, 322.8), (878.5, 326.2), (907, 335), (930, 344), (950, 355), (963, 363.6), (970, 373), (966, 378), (953, 384), (930, 389.5), (901.5, 394.5), (873, 397), (841, 398), (815, 396.7), (786, 394), (757.5, 389.5), (734.5, 384), (720, 379), (712, 374.3)]],
+        hard=[[(830, 326), (830, 301), (838, 299.4), (845, 299.4), (852.5, 301), (852.5, 326)]]),
+    dict(fit=True, reach=7, owner=lambda x, y: 'ceiling' if y < 291 else 'feature-wall', off=[(1008, 170, 1019, 186)], lines=[(890, 196, 903, 236), (1110, 200, 1122, 233), (1110, 280, 1122, 312), (866, 279, 903, 297)], shapes=[
+        [(865.5, 260), (867, 254), (874, 247), (883, 239), (895, 232), (912, 223.5), (935, 216), (960, 210.5), (985, 207), (1002, 205.5), (1025, 205.5), (1050, 208), (1078, 214), (1105, 223), (1123, 231), (1136, 239), (1146, 249), (1150.5, 257), (1151, 262), (1148, 268), (1140, 274), (1128, 279.5), (1112, 284), (1090, 289), (1065, 292), (1040, 295), (1010, 296), (985, 295), (960, 292), (935, 288.5), (910, 283.5), (890, 279), (875, 272), (868, 266)]],
+        hard=[[(1002, 209), (1002, 187), (1008, 184.5), (1020, 184.5), (1026, 188), (1026, 209)]]),
+    dict(fit=True, reach=7, owner=lambda x, y: 'feature-wall', off=[(1111, 330, 1121, 347), (1230, 430, 1260, 470)], shapes=[
+        [(984, 425.5), (987.5, 419), (997, 408), (1011, 397), (1030.5, 386), (1055.5, 376), (1083, 370), (1105.5, 368), (1128, 368), (1153, 371), (1180.5, 379), (1205.5, 390.5), (1228, 404), (1240, 415), (1245, 423.3), (1243, 427.5), (1233, 433), (1214, 440), (1186, 445), (1155.5, 447.8), (1119.5, 449), (1086, 447.8), (1055.5, 445), (1025, 439.5), (1003, 433), (989, 428)]],
+        hard=[[(1105.5, 372), (1105.5, 348), (1110, 346), (1122, 346), (1126.7, 348), (1126.7, 372)]]),
+    dict(reach=6, owner=lambda x, y: 'walls' if x < 621 else 'feature-wall', off=[], shapes=[], hard=[
+        [(628.5, 479.5), (634, 478.7), (645, 479), (651, 480), (654.3, 482), (655.5, 513), (656, 514.5), (652, 516.5), (645, 517.3), (635, 516), (628, 514.5), (626.8, 513.5), (627.5, 503)],
+        [(639.5, 515), (643, 515), (643, 520), (639.5, 520)],
+        [(635, 519), (646.3, 519), (646.3, 525), (645, 528), (646.5, 532), (645, 536), (646.5, 539), (648, 547), (648, 552), (646.7, 555), (646.7, 569), (645, 569.5), (644, 572.5), (638.5, 572.5), (636, 568.5), (634.8, 568.5), (634.8, 546), (619, 546), (619, 541), (634.5, 540.5), (637, 537), (635, 532), (636.5, 528), (635, 525)],
+        ellipse(615.1, 543.7, 5, 15.9)]),
+    dict(reach=6, owner=lambda x, y: 'walls', off=[(451.5, 437, 520, 480), (456, 360, 520, 560)], shapes=[], hard=[
+        [(442.3, 381.3), (450, 379.8), (500, 379.5), (500, 437), (455, 436.7), (440, 434.5), (437.8, 433), (438.5, 427)],
+        [(429, 457.7), (433.5, 458.8), (437, 462), (440, 470), (442, 480), (442, 490), (440, 498.5), (436, 503), (431, 505), (427, 503.5), (424.5, 498), (422.5, 488), (422, 478), (423, 468), (425, 461)],
+        [(440, 480.5), (447.5, 481), (450, 479.5), (457, 480), (457, 488), (451, 488), (447, 486), (440, 486)]]),
+    dict(reach=0, owner=lambda x, y: 'walls', off=[], shapes=[], hard=[
+        [(20, 232), (38, 232), (38, 262), (39, 264), (39, 271), (38, 276), (38, 306), (42, 308), (42, 345), (38, 357), (20, 360)]]),
+]}
+
+
+def cover(size, polys, k=8):
+    """Anti-aliased coverage (0-1) of polygons in photo px."""
+    w, h = size
+    xs, ys = [p[0] for q in polys for p in q], [p[1] for q in polys for p in q]
+    x0, y0, x1, y1 = max(0, int(min(xs)) - 2), max(0, int(min(ys)) - 2), min(w, int(max(xs)) + 3), min(h, int(max(ys)) + 3)
+    im = Image.new('L', ((x1 - x0) * k, (y1 - y0) * k))
+    for q in polys:
+        ImageDraw.Draw(im).polygon([((x - x0) * k, (y - y0) * k) for x, y in q], fill=255)
+    out = np.zeros((h, w))
+    out[y0:y1, x0:x1] = np.asarray(im).reshape(y1 - y0, k, x1 - x0, k).mean((1, 3)) / 255
+    return out
+
+
+def smooth_closed(pts, n=360):
+    """A closed curve through the points (Catmull-Rom), n points evenly along it."""
+    p = np.array(pts, float)
+    t = np.linspace(0, 1, 12, endpoint=False)[:, None]
+    a, b, c, d = np.roll(p, 1, 0), p, np.roll(p, -1, 0), np.roll(p, -2, 0)
+    q = np.concatenate([0.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t**2 + (3 * b[i] - a[i] - 3 * c[i] + d[i]) * t**3) for i in range(len(p))])
+    s = np.concatenate([[0], np.sqrt((np.diff(np.vstack([q, q[:1]]), axis=0) ** 2).sum(1)).cumsum()])
+    q = np.vstack([q, q[:1]])
+    u = np.linspace(0, s[-1], n, endpoint=False)
+    return np.stack([np.interp(u, s, q[:, 0]), np.interp(u, s, q[:, 1])], 1)
+
+
+def fit_edge(rgb, pts):
+    q = smooth_closed(pts)
+    tan = np.roll(q, -2, 0) - np.roll(q, 2, 0)
+    nrm = np.stack([tan[:, 1], -tan[:, 0]], 1) / np.sqrt((tan ** 2).sum(1))[:, None]
+    def at(p):
+        x, y = np.clip(p[:, 0] - 0.5, 0, rgb.shape[1] - 2), np.clip(p[:, 1] - 0.5, 0, rgb.shape[0] - 2)
+        i, j = x.astype(int), y.astype(int)
+        u, v = (x - i)[:, None], (y - j)[:, None]
+        return (rgb[j, i] * (1 - u) + rgb[j, i + 1] * u) * (1 - v) + (rgb[j + 1, i] * (1 - u) + rgb[j + 1, i + 1] * u) * v
+    ds = np.arange(-2.5, 2.51, 0.25)
+    score = np.stack([np.sqrt(((at(q + nrm * (d + 1)) - at(q + nrm * (d - 1))) ** 2).sum(1)) - 3 * abs(d) for d in ds], 1)
+    # A pleat's own edge is one point's; the shade's is its neighbours' too
+    k = np.exp(-np.arange(-12, 13) ** 2 / (2 * 5.0 ** 2)); k /= k.sum()
+    ring = lambda a: np.stack([np.convolve(np.r_[a[-12:, c], a[:, c], a[:12, c]], k, 'valid') for c in range(a.shape[1])], 1)
+    best = ds[ring(score).argmax(1)][:, None]
+    return [tuple(p) for p in q + nrm * ring(best)]
+
+
+def lamps(scene):
+    base = f'public/scenes/{scene}/'
+    if scene not in LAMPS:
+        return
+    rgb = np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64)
+    h, w = rgb.shape[:2]
+    ids = ['walls', 'feature-wall', 'ceiling']
+    read = lambda f: np.asarray(Image.open(base + f).convert('L')).astype(np.float64) / 255
+    part, occ = {i: read(f'{i}.part0.png') for i in ids}, {i: read(f'{i}.occluder.png') for i in ids}
+    for lamp in LAMPS[scene]:
+        polys = [fit_edge(rgb, q) for q in lamp['shapes']] + lamp['hard']
+        a = cover((w, h), polys)
+        band = grow(a > 0, lamp['reach'] + 1) if lamp['reach'] else a > 0
+        for x0, y0, x1, y1 in lamp['off']:
+            band[int(y0):int(y1), int(x0):int(x1)] &= a[int(y0):int(y1), int(x0):int(x1)] > 0.98
+        lum = rgb @ [0.3, 0.59, 0.11]
+        for x0, y0, x1, y1 in lamp.get('lines', []):
+            side = np.median(np.hstack([lum[y0:y1, x0 - 5:x0], lum[y0:y1, x1:x1 + 5]]))
+            dark = np.clip((side - lum[y0:y1, x0:x1]) / (side * 0.4) - 0.15, 0, 1)
+            a[y0:y1, x0:x1] = np.maximum(a[y0:y1, x0:x1], dark)
+            band[y0:y1, x0:x1] = True
+        for y, x in zip(*np.nonzero(band)):
+            own = lamp['owner'](x + 0.5, y + 0.5)
+            for i in ids:
+                if lamp['reach']:
+                    part[i][y, x], occ[i][y, x] = (1, a[y, x]) if i == own else (0, 0)
+                else:
+                    occ[i][y, x] = max(occ[i][y, x], a[y, x])
+    for i in ids:
+        for f, v in ((f'{i}.part0.png', part[i]), (f'{i}.occluder.png', occ[i])):
+            Image.fromarray((v * 255).round().astype('uint8')).convert(Image.open(base + f).mode).save(base + f)
+    print(f'{scene}: {len(LAMPS[scene])} lamps drawn')
+
+
+# The bedroom's media wall: a pale panel printed with brown shapes, which stay as they are (some nearly as
+# light as the panel, so traced), as do the TV, its shelf and sound bar and what is seen through the glass lamp
+MEDIA = {'paint-bedroom': dict(
+    outline=[(0, 0), (14, 0), (19.5, 10), (25, 20), (31, 30), (38, 42), (50, 63), (60, 81), (71, 100), (71, 504), (62, 504), (53, 505), (45, 507.5), (38.5, 510.5), (24, 521), (14, 542.5), (9, 560), (12.5, 575), (26, 595.5), (0, 621)],
+    clear=[[(0, 329), (37, 339.5), (37, 367), (40.5, 371), (33.5, 497), (38, 503), (39.5, 511), (24, 518.5), (0, 530.5)],
+           [(-9, 340), (-9, 212), (0, 201.5), (4, 200.5), (10, 206), (16, 217), (20, 229), (22.6, 236), (22.6, 340)],
+           [(63.8, 371), (70.5, 371.5), (70.5, 387), (67.5, 388.5), (65, 384), (64, 378)],
+           [(52.5, 484), (61, 481), (63.5, 488), (63.5, 498), (62, 505), (54, 506), (53.5, 495)]],
+    shapes=[[(-6, -6), (0, 2), (4, 7), (7, 14), (8.7, 24), (9, 34), (7.5, 38.5), (0, 39.5), (-6, 39)],
+            [(0, 62), (3, 72), (5, 84), (5.8, 100), (6, 120), (6.8, 145), (4, 135), (2, 118), (0, 103), (-3, 82)],
+            [(26, 27), (29, 30), (33, 36), (36.5, 43), (38, 52), (37.5, 62), (35, 73), (33, 84), (32, 98), (31, 107), (28, 110.5), (24, 108.5), (21, 101), (20, 88), (20.3, 70), (21, 50), (22.5, 37), (24, 30)],
+            [(34, 122), (38, 125.5), (41, 133), (43.5, 145), (44.5, 165), (44.5, 190), (43, 202), (41.5, 204), (37, 199.5), (30, 191), (26.5, 178), (24.5, 160), (22.8, 145), (23.2, 136), (27, 128), (31, 123)],
+            [(58, 176), (61, 179), (63.5, 187), (65, 203), (65.2, 225), (65, 250), (63.5, 267), (61.5, 273.5), (59, 274), (56, 270), (54, 258), (53.3, 240), (53.2, 210), (54, 187), (56, 178)],
+            [(27, 193), (31, 197), (35, 207), (38, 216), (38.3, 222), (35, 229), (34, 236), (34.3, 250), (36, 270), (37.3, 288), (36.8, 305), (36, 318), (35.5, 340), (22.3, 342), (22.3, 290), (22.3, 234), (22.8, 215), (24, 200)],
+            [(37.5, 290), (40, 289.5), (44, 292), (47, 300), (48.2, 315), (47.8, 335), (46, 352), (44.3, 367), (37, 367), (37.6, 340), (37.8, 318)]],
+)}
+
+
+def media(scene):
+    if scene not in MEDIA:
+        return
+    m, base = MEDIA[scene], f'public/scenes/{scene}/'
+    im = Image.open(base + 'ceiling.part0.png')
+    out = cover(im.size, [m['outline']])
+    # The ceiling comes down to the panel
+    ceil = np.asarray(im.convert('L')).astype(np.float64) / 255
+    ceil[:100, :71] = 1 - out[:100, :71]
+    Image.fromarray((ceil * 255).round().astype('uint8')).convert(im.mode).save(base + 'ceiling.part0.png')
+    kept = cover(im.size, m['clear'] + [[tuple(p) for p in smooth_closed(q)] for q in m['shapes']])
+    for f, v in (('media-wall.part0.png', out), ('media-wall.occluder.png', np.where(out > 0, kept, 0))):
+        Image.fromarray((v * 255).round().astype('uint8')).convert(im.mode).save(base + f)
+    print(f'{scene}: media wall, {int((out * (1 - kept)).sum())} px painted')
+
+
 only_joins = '--joins' in sys.argv
 for s in [a for a in sys.argv[1:] if a != '--joins'] or list(KEEP):
     if not only_joins:
         run(s)
     pinholes(s)
     joins(s)
+    lamps(s)
+    media(s)

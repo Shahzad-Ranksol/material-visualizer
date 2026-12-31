@@ -278,6 +278,18 @@ export const SCENES: Scene[] = [
         },
       },
       {
+        // The panel behind the TV: its wall is painted, its brown shapes stay (masks by `npm run paint:edges`)
+        id: 'media-wall',
+        label: 'Media wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          outline: [traced(pts(R, [0, 0], [14, 0], [38, 42], [71, 100], [71, 504], [38.5, 510.5], [24, 521], [9, 560], [26, 595.5], [0, 621]))],
+        },
+      },
+      {
         id: 'ceiling',
         label: 'Ceiling',
         kind: 'ceiling',

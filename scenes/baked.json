@@ -2381,6 +2381,40 @@
         "edited": false,
         "bakedAt": "2026-12-30T10:30:56.591Z"
       },
+      "media-wall": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-bedroom/media-wall.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 0.0,
+                    "yPct": 0.0
+                  },
+                  {
+                    "xPct": 4.8788927335640135,
+                    "yPct": 9.191176470588236
+                  },
+                  {
+                    "xPct": 4.8788927335640135,
+                    "yPct": 55.14705882352941
+                  },
+                  {
+                    "xPct": 0.0,
+                    "yPct": 57.07720588235294
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": "/scenes/paint-bedroom/media-wall.occluder.png",
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-31T00:00:00.000Z"
+      },
       "ceiling": {
         "parts": [
           {

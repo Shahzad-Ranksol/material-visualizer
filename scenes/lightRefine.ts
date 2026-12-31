@@ -89,6 +89,7 @@ export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
   'paint-bedroom': {
     walls: { sigma: 0, neutral: 0.72, level: 0.72, rim: 7 },
     'feature-wall': { sigma: 0, neutral: 0.72, level: 0.68, rim: 7 },
+    'media-wall': { sigma: 0, neutral: 0.72, level: 0.62, rim: 5 },
     ceiling: { sigma: 0, neutral: 0.72, level: 0.66, rim: 0 },
   },
   'paint-living': {
@@ -422,9 +423,11 @@ export const calmRim = (light: Float32Array, mask: Float32Array, w: number, h: n
   for (let i = 0; i < level.length; i++) level[i] = luminance(light[i * 3], light[i * 3 + 1], light[i * 3 + 2]);
   const core = dist.map((d) => (d > reach ? 1 : 0));
   const wall = maskedBlur(level, core, w, h, reach * 0.7);
+  // How much wall that was judged from: a narrow strip beside a window has none, and fades out
+  const near = maskedBlur(core, new Float32Array(w * h).fill(1), w, h, reach * 0.7);
   for (let i = 0; i < level.length; i++) {
     if (mask[i] <= 0 || dist[i] > reach || wall[i] <= 0 || level[i] <= wall[i]) continue;
-    const k = Math.min(1, (reach - dist[i]) / (reach / 2));
+    const k = Math.min(1, (reach - dist[i]) / (reach / 2)) * Math.min(1, near[i] / 0.03);
     const f = 1 + (wall[i] / level[i] - 1) * k;
     for (let c = 0; c < 3; c++) light[i * 3 + c] *= f;
   }
