@@ -41,9 +41,15 @@ export const liveAssignments = (app: AppConfig, styles: Record<string, string>, 
   return skipped.length ? Object.fromEntries(Object.entries(assignments).filter(([id]) => !skipped.includes(id))) : assignments;
 };
 
+/** The items a colour for `itemId` goes on: it, and the one painted together with it while both are alike. */
+export const paintedWith = (assignments: Record<string, string>, itemId: string, together: Record<string, string> = {}): string[] => {
+  const other = together[itemId];
+  return other && assignments[other] === assignments[itemId] ? [itemId, other] : [itemId];
+};
+
 /** The look after a click on an item of an `each` step: a bare one takes the colour in hand; a painted one keeps its own. */
-export const paintClicked = (assignments: Record<string, string>, itemId: string, inHand: string | null): Record<string, string> =>
-  inHand && !assignments[itemId] ? { ...assignments, [itemId]: inHand } : assignments;
+export const paintClicked = (assignments: Record<string, string>, itemId: string, inHand: string | null, together?: Record<string, string>): Record<string, string> =>
+  inHand && !assignments[itemId] ? { ...assignments, ...Object.fromEntries(paintedWith(assignments, itemId, together).map((id) => [id, inHand])) } : assignments;
 
 /** A group's ready styles: generated, and baked for every item of the group. */
 export const readyStyles = (sceneId: string, groupId: string) => {

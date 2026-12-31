@@ -19,8 +19,9 @@ export interface DesignStep {
   // woods, no Pure White)
   // `each`: every item has its own finish, given by clicking it on the picture (the paint app's
   // walls and ceiling), instead of one finish for all of them
+  // `together`: an item painted with another while the two are alike (the fireplace with its wall)
   // `noun`: what the finish is named on in the look's words ("White posts · Black boards")
-  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string; each?: true };
+  finish?: { itemIds: string[]; label?: string; exclude?: string[]; noun?: string; each?: true; together?: Record<string, string> };
   // Left out while a style group has one of these designs (no colour step for a wired fence)
   skipIf?: { style: string; options: string[] };
   // Left out on these scenes (the farm fences: no colour to choose, each shown as the client drew it)

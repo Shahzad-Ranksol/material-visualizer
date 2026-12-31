@@ -2540,6 +2540,44 @@
         "edited": false,
         "bakedAt": "2026-12-30T10:43:18.046Z"
       },
+      "fireplace": {
+        "parts": [
+          {
+            "mask": "/scenes/paint-living/fireplace.part0.png",
+            "plane": {
+              "homographyFallback": {
+                "corners": [
+                  {
+                    "xPct": 78.66,
+                    "yPct": 46.26
+                  },
+                  {
+                    "xPct": 100,
+                    "yPct": 46.63
+                  },
+                  {
+                    "xPct": 100,
+                    "yPct": 81.35
+                  },
+                  {
+                    "xPct": 78.66,
+                    "yPct": 69.7
+                  }
+                ],
+                "heightMm": 2700
+              }
+            }
+          }
+        ],
+        "occluder": null,
+        "alone": {
+          "beside": "fireplace-wall",
+          "mask": "/scenes/paint-living/fireplace.alone.png"
+        },
+        "confidence": 1,
+        "edited": false,
+        "bakedAt": "2026-12-30T10:41:49.160Z"
+      },
       "fireplace-wall": {
         "parts": [
           {
