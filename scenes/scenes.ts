@@ -239,6 +239,18 @@ const LIV_CAPS = [strip(L, 831.5, 301, 852.5, 323), strip(L, 1105.5, 346, 1126.5
 const LIV_HOOK = { region: [strip(L, 868, 276, 906, 298)], maxValue: 0.5 };
 const thin = (x0: number, y0: number, x1: number, y1: number) => ({ region: [strip(L, x0, y0, x1, y1)], local: 7, low: 16, high: 50 });
 
+// The client's terracotta kitchen and bathroom (both 2048 × 1543)
+const N = px(2048, 1543);
+// Twigs, dried flowers and leaves before a wall, by their colour against the wall round each pixel
+const sprig = (local: number, low: number, high: number, ...xy: number[][]) => ({ region: [pts(N, ...xy)], local, low, high });
+// The kitchen's tall unit: its side runs back to the wall, blurred at the top
+const TER_TALL = [[1516, 394], [1302, 394], [1297, 395], [1290, 400], [1283, 410], [1278, 425], [1276, 440], [1276, 470]];
+// The bathroom's mirrors: the glass with its thin rim, and the right-hand one's deep dark side. What they
+// reflect is painted too (outlines of the ceiling, the back wall and the column), or a blue room would
+// keep a terracotta one in its mirrors
+const BATH_MIRROR = pts(N, [1100, 437], [1080, 439.5], [1060, 446.5], [1040, 459], [1025, 476], [1015, 496], [1009.5, 516], [1007.5, 540], [1007.5, 765], [1011.5, 790], [1021.5, 812], [1037.5, 828.5], [1060, 840.5], [1085, 846], [1100, 846.5], [1160, 846.5], [1185, 842.5], [1207, 832.5], [1225, 815.5], [1237.5, 795], [1244, 775], [1245.5, 750], [1245.5, 540], [1242, 510], [1233.5, 490], [1220, 470], [1200, 453.5], [1180, 443], [1155, 437.5]);
+const BATH_TALL_MIRROR = pts(N, [1773, 43.5], [1760, 45.5], [1745, 53.5], [1728, 69], [1712, 87], [1700, 103], [1688, 123], [1677, 146], [1665, 174], [1655, 204], [1647, 236], [1641, 271], [1637.5, 305], [1636, 340], [1636, 700], [1637.5, 745], [1642.5, 780], [1649.5, 805], [1659.5, 829], [1671.5, 848], [1685.5, 863], [1703, 873], [1750, 872], [1785, 861], [1815, 843], [1840, 816], [1857, 785], [1866, 745], [1871, 700], [1872, 400], [1871, 160], [1866, 120], [1855, 90], [1838, 68], [1810, 50], [1790, 45]);
+
 export const SCENES: Scene[] = [
   {
     id: 'paint-bedroom',
@@ -405,6 +417,154 @@ export const SCENES: Scene[] = [
           protect: LIV_PENDANTS.slice(0, 3),
           protectSoft: [thin(832, 0, 850, 291), thin(888, 0, 904, 236), thin(1006, 0, 1022, 186), thin(1108, 0, 1124, 232)],
           protectColour: [LIV_HOOK],
+        },
+      },
+    ],
+  },
+  {
+    id: 'paint-kitchen',
+    collection: 'paint',
+    title: 'Terracotta kitchen',
+    tagline: 'A sunlit kitchen with warm plaster walls',
+    ...files('paint-kitchen'),
+    items: [
+      {
+        id: 'walls',
+        label: 'Back wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          // Above the cabinets, and the strip between them and the worktop
+          outline: [
+            traced(pts(N, [463, 171], [700, 171.5], [900, 171.5], [1100, 173], [1300, 172.5], [1517, 170.5], ...TER_TALL, [463, 470])),
+            traced(pts(N, [466, 743], [1278, 743], [1261, 814], [1258, 880], [1266, 949], [840, 948], [466, 953])),
+          ],
+          protect: [N(515, 400), N(580, 400), N(530, 455), N(588, 450), N(635, 450), N(692, 445), N(745, 440), N(500, 905), N(510, 940), N(575, 920), N(575, 800), N(755, 847), N(775, 900), N(790, 930), N(960, 975), N(960, 925), N(1045, 925), N(1130, 860), N(1190, 860), N(1130, 945), N(1170, 940), N(1210, 930), N(1207, 906)],
+          protectSoft: [sprig(16, 22, 60, [505, 735], [668, 735], [668, 880], [505, 880])],
+        },
+      },
+      {
+        id: 'window-wall',
+        label: 'Window wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          // The pier right of the window with its return, the window's own reveal, the near wall and the wall under the bench
+          outline: [
+            traced(pts(N, [186, 0], [210, 0], [291, 95], [295, 102], [408, 101], [463, 171], [463, 470], [440, 470], [440, 743], [466, 743], [466, 953], [416, 957], [279, 958], [279, 100])),
+            traced(pts(N, [0, 0], [118, 0], [118.5, 1010], [330, 1010], [345, 1031], [437, 1031], [437, 1247], [395, 1287], [125, 1487], [62, 1543], [0, 1543])),
+          ],
+          // (the tube, the bottle and every twig are drawn by `npm run paint:edges`)
+          protect: [N(425, 985), N(200, 1300), N(300, 1300), N(400, 1110), N(420, 1140), N(440, 1160), N(330, 1130)],
+          protectSoft: [sprig(22, 26, 70, [50, 800], [118, 800], [118, 1010], [345, 1010], [365, 1060], [340, 1150], [130, 1150], [40, 1060]), sprig(14, 26, 70, [279, 905], [335, 905], [335, 958], [279, 958])],
+        },
+      },
+      {
+        id: 'feature-wall',
+        label: 'Door wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          // Round the door, which stays as it is, with its frame
+          outline: [traced(pts(N, [1517, 170.5], [1664, 0], [2048, 0], [2048, 1543], [1993, 1543], [1993, 188], [1805, 301], [1804.5, 1433], [1570, 1251], [1570, 394], [1516, 394]))],
+        },
+      },
+      {
+        id: 'ceiling',
+        label: 'Ceiling',
+        kind: 'ceiling',
+        role: 'ceiling',
+        recipe: {
+          label: 'ceiling',
+          anchors: [],
+          outline: [traced(pts(N, [210, 0], [291, 95], [295, 102], [408, 101], [463, 171], [700, 171.5], [900, 171.5], [1100, 173], [1300, 172.5], [1517, 170.5], [1664, 0]))],
+        },
+      },
+    ],
+  },
+  {
+    id: 'paint-bathroom',
+    collection: 'paint',
+    title: 'Garden bathroom',
+    tagline: 'Terracotta plaster, stone and a garden view',
+    ...files('paint-bathroom'),
+    items: [
+      {
+        id: 'walls',
+        label: 'Back wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          // Above the shelf, under it, and its reflection in the tall mirror
+          outline: [
+            traced(pts(N, [702, 331], [1300, 331], [1300, 991], [702, 990])),
+            traced(pts(N, [702, 1035], [1300, 1035], [1300, 1157], [702, 1157])),
+            traced(pts(N, [1777.5, 331], [1829.5, 331], [1829.5, 700], [1824.5, 745], [1814.5, 780], [1803.5, 808], [1791, 830], [1777.5, 849])),
+          ],
+          subtract: [traced(BATH_MIRROR), traced(pts(N, [1045, 1035], [1054, 1035], [1054, 1079], [1062, 1076], [1180, 1075], [1187, 1079], [1187, 1035], [1196, 1035], [1196.5, 1157], [1046, 1157])), traced(pts(N, [1271, 1035], [1280, 1035], [1280, 1077], [1300, 1076], [1300, 1157], [1272, 1157]))],
+          protect: [N(770, 960), N(818, 970), N(840, 970), N(820, 930), N(840, 930), N(900, 980), N(995, 970), N(993, 925), N(1125, 960), N(1125, 900), N(1161, 885), N(1262, 960), N(1290, 965), N(1290, 938)],
+          protectShapes: [oval(N, 1161, 885, 11.5, 11.5), strip(N, 1115, 1035, 1128, 1053)],
+          protectSoft: [sprig(18, 24, 60, [702, 700], [838, 700], [838, 860], [795, 892], [745, 892], [702, 860]), sprig(16, 24, 60, [1212, 850], [1299, 850], [1299, 922], [1212, 922])],
+        },
+      },
+      {
+        id: 'feature-wall',
+        label: 'Basin wall',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          // Over the stone top, and what shows under it
+          outline: [
+            traced(pts(N, [1581, 85], [1640, 0], [2048, 0], [2048, 1273], [1975, 1249], [1907, 1236], [1837, 1226], [1766, 1218], [1766, 1098], [1700, 1072], [1581, 1058])),
+            traced(pts(N, [1580, 1308], [1612, 1331], [1592, 1337], [1580, 1323])),
+            traced(pts(N, [1818, 1470], [2048, 1470], [2048, 1543], [1831, 1543], [1828, 1505])),
+          ],
+          subtract: [traced(BATH_TALL_MIRROR)],
+          protect: [N(1600, 1120), N(1700, 1090), N(1800, 1150), N(1870, 1180), N(1690, 1000), N(1660, 1030), N(1799, 985), N(1799, 1000), N(1595, 965)],
+          protectSoft: [sprig(12, 26, 65, [1705, 890], [1915, 890], [1915, 1010], [1850, 1050], [1770, 1046], [1705, 1000])],
+        },
+      },
+      {
+        id: 'pillar',
+        label: 'Column',
+        kind: 'wall',
+        role: 'wall',
+        recipe: {
+          label: 'wall',
+          anchors: [],
+          // The concrete column, both its faces, down to the stone top and under it, and its reflection
+          outline: [
+            traced(pts(N, [1300, 125], [1317, 85], [1581, 85], [1581, 1062], [1500, 1062], [1462, 1066], [1455, 1045], [1349, 1042], [1349, 1135], [1581, 1308], [1581, 1322], [1317, 1322], [1300, 1304])),
+            traced(pts(N, [1722, 86], [1776.5, 86], [1776.5, 851], [1763, 862], [1749, 868.5], [1705, 869.5], [1688, 859.5], [1675, 845.5], [1662, 825.5], [1652, 802], [1645, 778], [1641, 745], [1639.5, 700], [1639.5, 340], [1641, 305], [1644, 272], [1650, 237], [1658, 205], [1668, 175], [1680, 147], [1691, 124], [1703, 104], [1714, 90])),
+          ],
+          protect: [N(1540, 960), N(1500, 945), N(1570, 980), N(1530, 1025), N(1600, 1120), N(1442, 1043), N(1480, 1070)],
+        },
+      },
+      {
+        id: 'ceiling',
+        label: 'Ceiling',
+        kind: 'ceiling',
+        role: 'ceiling',
+        recipe: {
+          label: 'ceiling',
+          anchors: [],
+          // …and its reflection in both mirrors
+          outline: [
+            traced(pts(N, [512, 0], [702, 328], [702, 331], [1300, 331], [1300, 125], [1317, 85], [1581, 85], [1640, 0])),
+            traced(pts(N, [1100, 440], [1152, 440], [1152, 509], [1096, 509], [1094, 560], [1010, 560], [1010.5, 540], [1012.5, 517], [1018, 499], [1028, 480], [1042, 463], [1061, 450], [1081, 443])),
+            traced(pts(N, [1777, 85], [1723, 85], [1731, 73], [1748, 57], [1762, 49.5], [1774, 47.5], [1786, 52], [1800, 64], [1812, 84], [1820, 108], [1826, 140], [1829, 180], [1829.5, 331], [1777.5, 331])),
+          ],
+          protectShapes: [oval(N, 699, 34, 22.5, 12), oval(N, 1163, 146, 20, 9.5), oval(N, 1142, 230, 17.5, 7), oval(N, 1121, 306, 15, 5.5), oval(N, 1815, 146.5, 15, 8), oval(N, 1057, 453.5, 6, 2.5), oval(N, 1048, 488, 6, 2.5)],
         },
       },
     ],

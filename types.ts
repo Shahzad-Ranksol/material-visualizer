@@ -47,6 +47,9 @@ export interface Material {
   normalUrl?: string | null;
   roughnessUrl?: string | null;
   heightUrl?: string | null;
+  // A tileable grey map laid over the colour map: 128 leaves it, darker multiplies, lighter lifts
+  // toward white (a paint's texture, scenes/paintTextures.ts)
+  toneUrl?: string | null;
 }
 
 // How a material's photo repeats across a surface

@@ -105,6 +105,16 @@
       }
     }
   },
+  "paint-bathroom": {
+    "reflection": "/scenes/paint-bathroom/reflection.lit.png",
+    "shading": "/scenes/paint-bathroom/shading.lit.png",
+    "shadingScale": 0.5,
+    "size": [
+      2048,
+      1543
+    ],
+    "styles": {}
+  },
   "paint-bedroom": {
     "reflection": "/scenes/paint-bedroom/reflection.lit.png",
     "shading": "/scenes/paint-bedroom/shading.lit.png",
@@ -112,6 +122,16 @@
     "size": [
       1445,
       1088
+    ],
+    "styles": {}
+  },
+  "paint-kitchen": {
+    "reflection": "/scenes/paint-kitchen/reflection.lit.png",
+    "shading": "/scenes/paint-kitchen/shading.lit.png",
+    "shadingScale": 0.5,
+    "size": [
+      2048,
+      1543
     ],
     "styles": {}
   },

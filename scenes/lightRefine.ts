@@ -65,6 +65,10 @@ export interface LightRefine {
   // pixels along a join between them, which two whole masks would light twice (a white line
   // where the ceiling meets the wall)
   rim?: number;
+  // Where a mirror shows this item (polygons, photo px): the light model takes a mirror for a dark sheet
+  // and its whole picture, old paint and all, for reflection. There the light is worked out from the
+  // photo instead, by the paint the item had (its median albedo), and the reflection is none
+  mirrored?: number[][][];
 }
 
 // A gap between oak fronts is a dark slot or a lit edge a few px wide, 8%+ off the wood around it
@@ -100,6 +104,22 @@ export const LIGHT_REFINE: Record<string, Record<string, LightRefine>> = {
     'fireplace-wall': { sigma: 0, neutral: 0.72, level: 0.655, rim: 14 },
     'feature-wall': { sigma: 0, neutral: 0.72, level: 0.66, rim: 14 },
     ceiling: { sigma: 0, neutral: 0.72, level: 0.6, rim: 14 },
+  },
+  // The terracotta kitchen: sun through the window on clay-coloured plaster, whose warmth Marigold kept
+  // partly as light; the back wall stays in more shadow than the sunlit pier and the door's wall
+  // (`contrast` under 1: the sun on it, lifted with the rest, went flat and white)
+  'paint-kitchen': {
+    walls: { sigma: 0, neutral: 0.72, level: 0.45, contrast: 0.75, rim: 7 },
+    'window-wall': { sigma: 0, neutral: 0.72, level: 0.45, contrast: 0.6, rim: 7 },
+    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.58, contrast: 0.8, rim: 7 },
+    ceiling: { sigma: 0, neutral: 0.72, level: 0.55, rim: 0 },
+  },
+  // The bathroom: the ceiling, the back wall and the column show in its two mirrors
+  'paint-bathroom': {
+    walls: { sigma: 0, neutral: 0.72, level: 0.56, contrast: 0.85, rim: 7, mirrored: [[[1776, 331], [1831, 331], [1831, 852], [1776, 852]]] },
+    'feature-wall': { sigma: 0, neutral: 0.72, level: 0.45, contrast: 0.7, rim: 7 },
+    pillar: { sigma: 0, neutral: 0.72, level: 0.5, contrast: 0.65, rim: 7, mirrored: [[[1635, 85], [1777, 85], [1777, 874], [1635, 874]]] },
+    ceiling: { sigma: 0, neutral: 0.72, level: 0.55, rim: 0, mirrored: [[[1005, 436], [1154, 436], [1154, 562], [1005, 562]], [[1720, 40], [1831, 40], [1831, 332], [1776, 332], [1776, 86], [1720, 86]]] },
   },
   // The Classic kitchen's painted fronts, one light level and colour (its paints are fitted
   // against this light: npm run finishes:fromref after a change)
@@ -404,6 +424,32 @@ export const neutraliseLight = (shading: Float32Array, mask: Float32Array, stren
     if (k <= 0) continue;
     const L = luminance(shading[i * 3], shading[i * 3 + 1], shading[i * 3 + 2]);
     for (let c = 0; c < 3; c++) shading[i * 3 + c] += (L - shading[i * 3 + c]) * k;
+  }
+};
+
+/**
+ * The light on an item where a mirror shows it (`where`, 0–1), in place: the photo over the item's own
+ * median albedo, per channel, taken where it is seen directly; no reflection left there.
+ */
+export const lightMirrored = (layers: LightLayers, mask: Float32Array, where: Float32Array) => {
+  const { photo, shading, reflection } = layers;
+  const lin = (i: number, c: number) => SRGB[photo[i * 4 + c]];
+  const albedo = [0, 1, 2].map((c) => {
+    const v: number[] = [];
+    for (let i = 0; i < mask.length; i++) if (mask[i] > 0.9 && where[i] === 0) v.push(Math.max(0, lin(i, c) - reflection[i * 3 + c]) / Math.max(1e-3, shading[i * 3 + c]));
+    v.sort((a, b) => a - b);
+    return Math.max(0.01, v[v.length >> 1] ?? 1);
+  });
+  // Smooth: the old plaster's grain, and what little paint a pale spot had, are no light
+  const seen = Float32Array.from(mask, (m, i) => (m > 0.9 ? where[i] : 0));
+  for (let c = 0; c < 3; c++) {
+    const light = maskedBlur(Float32Array.from(mask, (_, i) => (seen[i] ? lin(i, c) / albedo[c] : 0)), seen, layers.width, layers.height, 5);
+    for (let i = 0; i < mask.length; i++) {
+      const k = mask[i] > 0 && light[i] > 0 ? where[i] : 0;
+      if (!k) continue;
+      shading[i * 3 + c] += (light[i] - shading[i * 3 + c]) * k;
+      reflection[i * 3 + c] *= 1 - k;
+    }
   }
 };
 

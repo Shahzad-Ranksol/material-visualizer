@@ -3,6 +3,7 @@ import { materialById } from './materials';
 import { bakedItemFor, isStyled, styleVariant } from './stylesBaked';
 import { groupOfItem } from './styles';
 import { isPictured } from './scenePictures';
+import { texturedPaint } from './paintTextures';
 import { Scene } from './types';
 
 /**
@@ -21,14 +22,17 @@ import { Scene } from './types';
 export const lookLayers = (
   scene: Scene,
   assignments: Record<string, string>,
-  drawnStyles: Record<string, string>
+  drawnStyles: Record<string, string>,
+  // A painted wall's texture (the paint app), by item
+  textures: Record<string, string> = {}
 ): Array<{ surface: RenderableSurface; material: Material }> =>
   // In the scene's order, whatever order they were chosen in: a later item shares its edge pixels with
   // the one drawn under it
   scene.items.filter((i) => assignments[i.id]).flatMap((item) => {
     const itemId = item.id;
     const materialId = assignments[itemId];
-    const material = materialById(materialId);
+    const paint = materialById(materialId);
+    const material = paint && texturedPaint(paint, textures[itemId]);
     const b = bakedItemFor(scene.id, itemId, drawnStyles);
     // …nor an item the client pictured in this finish: the picture is theirs (the privacy fence)
     if (!material || !b || material.asDrawn || isPictured(scene, itemId)) return [];

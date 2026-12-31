@@ -20,7 +20,9 @@ export const useLookRender = (
   drawnStyles: Record<string, string>,
   photoUrl: string,
   // The picture's baked light (from useComposedScene), when it has one
-  bakedLight?: IntrinsicSources
+  bakedLight?: IntrinsicSources,
+  // Painted walls' textures, by item (the paint app)
+  textures?: Record<string, string>
 ) => {
   const styles = drawnStyles;
   const cache = useRef(new Map<string, string>());
@@ -30,11 +32,11 @@ export const useLookRender = (
   const setUrl = (url: string | null) => setLook({ sceneId: scene.id, url });
   const [rendering, setRendering] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const key = `${lookKey({ sceneId: scene.id, assignments, styles })}|${photoUrl}|${bakedLight?.shading ?? ''}`;
+  const key = `${lookKey({ sceneId: scene.id, assignments, styles, textures })}|${photoUrl}|${bakedLight?.shading ?? ''}`;
 
   useEffect(() => {
     setError(null);
-    const layers = lookLayers(scene, assignments, styles);
+    const layers = lookLayers(scene, assignments, styles, textures);
     if (!layers.length) {
       // Nothing finished: the photo, with any design styles drawn in. A finish the picture already
       // shows (cedar on the fencing photo) is still a new look, so it arrives as one (the fencing

@@ -9,6 +9,7 @@ import { decodeLook, encodeLook, initialStudioState, studioReducer } from '../..
 import { optionsFor, ORIGINAL, STYLE_GROUPS } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
 import { fitPictures, pictureOffers } from '../../scenes/scenePictures';
+import { liveTextures, textureById } from '../../scenes/paintTextures';
 import { SceneCategory } from '../../scenes/types';
 import { SceneCanvas } from '../studio/SceneCanvas';
 import { useComposedScene } from '../studio/useComposedScene';
@@ -21,12 +22,13 @@ import { PictureFrame, pageGrid, sceneAspect, sceneWhole } from './PictureFrame'
 import { FinishChoices } from './FinishChoices';
 import { PaintByClick } from './PaintByClick';
 import { StyleChoices } from './StyleChoices';
+import { TextureChoices } from './TextureChoices';
 import { NO_CONTACT } from './quote';
 import { QUOTE_FORM, QuoteForm } from './QuoteForm';
 import { quoteRequest, SummaryStep } from './SummaryStep';
 import { LengthChoices } from './LengthChoices';
 import { formatPrice, fromPerMetre, lengthById, pricedDesign } from './pricing';
-import { liveAssignments, lookLabel, paintClicked, paintedWith, skippedItems, stepMaterial, wizardSteps } from './wizard';
+import { liveAssignments, lookLabel, paintClicked, paintedWith, skippedItems, stepMaterial, texturedWith, wizardSteps } from './wizard';
 
 // No outline is ever drawn over the picture (the client found borders on it unprofessional)
 const NO_OUTLINE: string[] = [];
@@ -39,12 +41,13 @@ const initialLook = () => {
     (sceneId, itemId) => !APP.fixedItems?.includes(itemId) && !!APP_SCENES.find((s) => s.id === sceneId)?.items.some((i) => i.id === itemId),
     (id) => !!materialById(id),
     (sceneId, groupId, optionId) => !!styleBake(sceneId, groupId, optionId),
-    (id) => !!lengthById(APP, id)
+    (id) => !!lengthById(APP, id),
+    (sceneId, itemId, textureId) => APP.steps.some((s) => s.texture) && !!textureById(textureId) && APP_SCENES.find((s) => s.id === sceneId)?.items.find((i) => i.id === itemId)?.role === 'wall'
   );
   // A combination the client has no picture of (an edited link) keeps only what was pictured
   const sharedScene = shared && APP_SCENES.find((s) => s.id === shared.sceneId);
   return {
-    state: shared ? initialStudioState(shared.sceneId, fitPictures(sharedScene!, liveAssignments(APP, shared.styles, shared.assignments), []), shared.styles, shared.length) : initialStudioState(APP_SCENES[0].id),
+    state: shared ? initialStudioState(shared.sceneId, fitPictures(sharedScene!, liveAssignments(APP, shared.styles, shared.assignments), []), shared.styles, shared.length, shared.textures) : initialStudioState(APP_SCENES[0].id),
     step: shared?.step ?? 0,
   };
 };
@@ -73,8 +76,14 @@ const Wizard: React.FC = () => {
   // which a click puts on a bare wall straight away
   const clicks = step.kind === 'design' && !!step.finish?.each && !!step.finishItems;
   const [target, setTarget] = useState<string | null>(null);
+  // The texture step: the wall clicked last if it is painted, else the first painted one
+  const textures = liveTextures(state.textures ?? {}, state.assignments);
+  const paintedWalls = step.kind === 'texture' ? step.itemIds.filter((id) => state.assignments[id]) : [];
+  const textureTarget = target && paintedWalls.includes(target) ? target : (paintedWalls[0] ?? null);
+  const together = steps.flatMap((s) => (s.kind === 'design' && s.finish?.together ? [s.finish.together] : []))[0];
   const [inHand, setInHand] = useState<string | null>(() => Object.values(initial.state.assignments).at(-1) ?? null);
   const clickItem = (itemId: string | null) => {
+    if (itemId && paintedWalls.includes(itemId)) return setTarget(itemId);
     if (!itemId || step.kind !== 'design' || !step.finishItems?.includes(itemId)) return;
     setTarget(itemId);
     if (paintClicked(state.assignments, itemId, inHand) !== state.assignments) dispatch({ type: 'assign', itemIds: paintedWith(state.assignments, itemId, step.finish?.together), materialId: inHand! });
@@ -84,7 +93,7 @@ const Wizard: React.FC = () => {
   const { url: photoUrl, drawn, error: styleError, bakedLight } = useComposedScene(scene, state.styles, state.assignments);
   const light = new URLSearchParams(window.location.search).get('light') === 'recovered' ? undefined : bakedLight;
   const masks = useSceneMasks(scene, drawn);
-  const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light);
+  const { url: renderUrl, rendering, error: renderError } = useLookRender(scene, state.assignments, drawn, photoUrl, light, textures);
   // The design the price is for, and what it is called ("Picket", "Chevron"; a scene priced as one
   // design, the privacy fence, by its title)
   const design = pricedDesign(APP, state.styles, scene.id);
@@ -100,7 +109,7 @@ const Wizard: React.FC = () => {
 
   // Kept here, so going back to change a colour loses nothing typed
   const [contact, setContact] = useState(NO_CONTACT);
-  const quote = quoteRequest(scene, steps, state.styles, state.assignments, shareUrl, state.length, APP.quoteForm && contact);
+  const quote = quoteRequest(scene, steps, state.styles, state.assignments, shareUrl, state.length, APP.quoteForm && contact, textures);
 
   const panel = useRef<HTMLDivElement>(null);
   const go = (to: number) => {
@@ -139,8 +148,8 @@ const Wizard: React.FC = () => {
               selected={NO_OUTLINE}
               rendering={rendering}
               compare={compare}
-              onSelect={clicks ? clickItem : undefined}
-              marked={clicks ? target : null}
+              onSelect={clicks || paintedWalls.length ? clickItem : undefined}
+              marked={clicks ? target : textureTarget}
               transition={APP.transition}
             />
             {!compare && (
@@ -225,6 +234,25 @@ const Wizard: React.FC = () => {
                 </div>
               )}
 
+              {step.kind === 'texture' && (
+                <TextureChoices
+                  walls={step.itemIds.map((id) => scene.items.find((i) => i.id === id)!)}
+                  assignments={state.assignments}
+                  textures={textures}
+                  target={textureTarget}
+                  onTarget={clickItem}
+                  onPick={(textureId) => {
+                    setCompare(false);
+                    dispatch({ type: 'texture', itemIds: texturedWith(state.assignments, textures, textureTarget!, together), textureId });
+                  }}
+                  onTextureAll={() => {
+                    setCompare(false);
+                    dispatch({ type: 'texture', itemIds: paintedWalls, textureId: textures[textureTarget!] ?? null });
+                  }}
+                  onBack={() => go(index - 1)}
+                />
+              )}
+
               {clicks && step.kind === 'design' && (
                 <PaintByClick
                   items={step.finishItems!.map((id) => scene.items.find((i) => i.id === id)!)}
@@ -280,7 +308,7 @@ const Wizard: React.FC = () => {
 
               {step.kind === 'summary' && (
                 <SummaryStep
-                  scene={scene}
+textures={textures}                   scene={scene}
                   steps={steps}
                   styles={state.styles}
                   assignments={state.assignments}

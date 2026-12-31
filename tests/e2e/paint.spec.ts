@@ -75,6 +75,8 @@ const changes = (page: Page, scene: string) =>
 const ROOMS = [
   { scene: 'paint-bedroom', title: 'Retro bedroom', walls: { walls: [400, 300], 'feature-wall': [1000, 300], 'media-wall': [58, 320], ceiling: [400, 60] }, names: ['Back wall', 'Wall behind the bed', 'Media wall', 'Ceiling'], bed: [700, 700] },
   { scene: 'paint-living', title: 'Arched living room', walls: { walls: [440, 600], 'feature-wall': [900, 480], 'fireplace-wall': [1950, 600], fireplace: [2000, 1000], ceiling: [700, 100] }, names: ['Window wall', 'Far wall', 'Fireplace wall', 'Fireplace', 'Ceiling'], bed: [1000, 1300] },
+  { scene: 'paint-kitchen', title: 'Terracotta kitchen', walls: { walls: [900, 300], 'feature-wall': [1700, 600], 'window-wall': [350, 500], ceiling: [900, 60] }, names: ['Back wall', 'Door wall', 'Window wall', 'Ceiling'], bed: [1420, 800] },
+  { scene: 'paint-bathroom', title: 'Garden bathroom', walls: { walls: [900, 600], 'feature-wall': [1950, 500], pillar: [1450, 500], ceiling: [900, 100] }, names: ['Back wall', 'Basin wall', 'Column', 'Ceiling'], bed: [300, 1350] },
 ];
 const CODES = ['HP0583', 'HP0357', 'HP0541', 'HP0093', 'HP0563'];
 
@@ -87,7 +89,7 @@ for (const { scene, title, walls, names, bed } of ROOMS) {
     await expect(page).toHaveTitle('Hollin Paints');
     await page.getByTestId(`layout-${scene}`).click();
     await page.getByTestId('start').click();
-    await expect(page.getByTestId('step-note')).toHaveText('Step 2 of 3');
+    await expect(page.getByTestId('step-note')).toHaveText('Step 2 of 4');
     await expect(page.getByTestId('look-chip')).toHaveText(`${title} · as shown`);
 
     const done: string[] = [];
@@ -114,6 +116,9 @@ for (const { scene, title, walls, names, bed } of ROOMS) {
     await clickAt(page, scene, bed);
     await expect(page.getByTestId('surface-ceiling')).toHaveAttribute('aria-pressed', 'true');
 
+    // The texture step can be passed over: every wall stays smooth
+    await page.getByTestId('next').click();
+    await expect(page.getByTestId('texture-smooth')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('next').click();
     const summary = page.getByTestId('design-summary');
     for (const [k, name] of names.entries()) await expect(summary.getByRole('button', { name: new RegExp(`^${name}: .*${CODES[k]}`) })).toBeVisible();
@@ -187,4 +192,65 @@ test('phone: the whole picture shows, so every wall can be tapped, the thin medi
       await clickAt(page, 'paint-bedroom', at);
       await expect(page.getByTestId(`surface-${id}`)).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
     }).toPass({ timeout: 20_000 });
+});
+
+test('textures: only painted walls, in their own colour, on the picture, in the summary, the quote and the link', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto(`${PAINT}/design?scene=paint-kitchen&step=2`);
+  await expect(page.getByTestId('texture-empty')).toBeVisible();
+  await page.getByRole('button', { name: 'Paint a wall first' }).click();
+  await expect(page.getByTestId('step-note')).toHaveText('Step 2 of 4');
+  await page.goto(`${PAINT}/design?scene=paint-kitchen&look=walls:paint-hp0357,feature-wall:paint-hp0541,ceiling:paint-hp0093&step=2`);
+  await settled(page);
+  await expect(page.getByTestId('texture-wall-walls')).toBeVisible();
+  await expect(page.getByTestId('texture-wall-window-wall')).toHaveCount(0);
+  await expect(page.getByTestId('texture-wall-ceiling')).toHaveCount(0);
+  const src = () => page.getByTestId('look-image').getAttribute('src');
+  const patch = () => page.evaluate(async () => {
+    const img = new Image();
+    img.src = (document.querySelector('[data-testid=look-image]') as HTMLImageElement).src;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = c.height = 200;
+    const ctx = c.getContext('2d')!;
+    const mean = (x: number, y: number) => {
+      ctx.drawImage(img, x, y, 200, 200, 0, 0, 200, 200);
+      const d = ctx.getImageData(0, 0, 200, 200).data;
+      const sum = [0, 0, 0];
+      let rough = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+        if (i >= 32) rough += Math.abs(d[i] + d[i + 1] + d[i + 2] - d[i - 32] - d[i - 31] - d[i - 30]);
+      }
+      return { mean: sum.map((v) => v / 40000), rough: rough / 40000 };
+    };
+    return { back: mean(850, 230), door: mean(1590, 450) };
+  });
+  const smooth = await patch();
+  for (const id of ['marbella', 'nimbus', 'linea', 'lustre', 'velour']) {
+    const before = await src();
+    await page.getByTestId(`texture-${id}`).click();
+    await expect.poll(src, { timeout: 60_000 }).not.toBe(before);
+    await settled(page);
+    const now = await patch();
+    // The pattern shows, on this wall only, and the shade stays the shade
+    expect(now.back.rough, id).toBeGreaterThan(smooth.back.rough * 1.1);
+    expect(now.door).toEqual(smooth.door);
+    now.back.mean.forEach((v, k) => expect(Math.abs(v - smooth.back.mean[k]), `${id} keeps its colour`).toBeLessThan(12));
+  }
+  // A click on the other painted wall picks it; its own texture
+  await clickAt(page, 'paint-kitchen', [1700, 600]);
+  await expect(page.getByTestId('texture-wall-feature-wall')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('texture-smooth')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByTestId('texture-linea').click();
+  await page.getByTestId('next').click();
+  const summary = page.getByTestId('design-summary');
+  await expect(summary).toContainText('Theatre Brick · HP0357 · Hollin Velour');
+  await expect(summary).toContainText('HP0541 · Hollin Linea');
+  await page.reload();
+  await expect(summary).toContainText('HP0541 · Hollin Linea');
+  await page.getByTestId('back').click();
+  await page.getByTestId('texture-all').click();
+  await page.getByTestId('texture-wall-feature-wall').click();
+  await expect(page.getByTestId('texture-velour')).toHaveAttribute('aria-pressed', 'true');
 });

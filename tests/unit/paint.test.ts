@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import shades from '../../scenes/paintShades.json';
 import { APPS } from '../../apps/registry';
@@ -7,7 +8,10 @@ import { contactErrors, NO_CONTACT, quoteText } from '../../components/configura
 import { hitNear } from '../../scenes/recipeMask';
 import { lookLayers } from '../../scenes/lookLayers';
 import { SCENES } from '../../scenes/scenes';
-import { lookLabel, paintClicked, paintedWith, wizardSteps } from '../../components/configurator/wizard';
+import { PAINT_TEXTURES, texturedPaint } from '../../scenes/paintTextures';
+import { decodeLook, encodeLook, initialStudioState, lookKey, studioReducer } from '../../scenes/studioState';
+import { toneChannel } from '../../services/renderer/materialPreprocess';
+import { lookLabel, paintClicked, paintedWith, texturedWith, wizardSteps } from '../../components/configurator/wizard';
 
 const FAMILIES = ['Whites', 'Yellows', 'Oranges', 'Reds', 'Pinks', 'Purples', 'Blues', 'Greens', 'Browns', 'Greys'];
 
@@ -60,11 +64,13 @@ describe('the paint app', () => {
   const app = APPS.paint;
 
   it('paints every wall and the ceiling on one step: no step per wall', () => {
-    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace-wall', 'fireplace', 'ceiling'] };
+    const walls = { 'paint-bedroom': ['walls', 'feature-wall', 'media-wall', 'ceiling'], 'paint-living': ['walls', 'feature-wall', 'fireplace-wall', 'fireplace', 'ceiling'], 'paint-kitchen': ['walls', 'feature-wall', 'window-wall', 'ceiling'], 'paint-bathroom': ['walls', 'feature-wall', 'pillar', 'ceiling'] };
     for (const [id, items] of Object.entries(walls)) {
       const scene = SCENES.find((s) => s.id === id)!;
       const steps = wizardSteps(app, scene, (i) => !!BAKED[scene.id]?.items[i], 2);
-      expect(steps.map((s) => s.id)).toEqual(['scene', 'paint', 'summary']);
+      expect(steps.map((s) => s.id)).toEqual(['scene', 'paint', 'texture', 'summary']);
+      // A texture on any wall, never the ceiling
+      expect((steps[2] as { itemIds: string[] }).itemIds).toEqual(items.filter((i) => i !== 'ceiling'));
       expect((steps[1] as { finishItems?: string[] }).finishItems).toEqual(items);
       expect((steps[1] as { materials?: unknown[] }).materials!.length).toBe(shades.length);
     }
@@ -113,5 +119,59 @@ describe('the paint app', () => {
     expect(hitNear(masks, 0.01, 0.5, 0.04, 0.04)).toBe('media-wall');
     expect(hitNear(masks, 0.05, 0.5, 0.04, 0.04)).toBe('media-wall');
     expect(hitNear(masks, 0.2, 0.5, 0.04, 0.04)).toBeNull();
+  });
+});
+
+describe('the paint textures', () => {
+  const brick = materialById('paint-hp0357')!;
+
+  it('are named as Hollin\'s own, each with its map', () => {
+    expect(PAINT_TEXTURES.map((t) => t.name)).toEqual(['Hollin Marbella', 'Hollin Nimbus', 'Hollin Linea', 'Hollin Lustre', 'Hollin Velour']);
+    for (const t of PAINT_TEXTURES) expect(fs.existsSync(`public${t.map}`), t.map).toBe(true);
+  });
+
+  it('keep the shade: a mid-grey map leaves it exactly, dark multiplies, light lifts toward white', () => {
+    for (const v of [0, 55, 235, 255]) expect(toneChannel(v, 128)).toBe(v);
+    expect(toneChannel(200, 64)).toBe(100);
+    expect(toneChannel(55, 255)).toBe(255);
+    expect(toneChannel(255, 200)).toBe(255);
+  });
+
+  it('go over the paint; smooth, an unknown texture or no paint changes nothing', () => {
+    expect(texturedPaint(brick, 'nimbus')).toMatchObject({ id: 'paint-hp0357+nimbus', toneUrl: '/materials/paint_nimbus.jpg', albedoUrl: brick.albedoUrl });
+    expect(texturedPaint(brick, undefined)).toBe(brick);
+    expect(texturedPaint(brick, 'nope')).toBe(brick);
+    const scene = SCENES.find((s) => s.id === 'paint-kitchen')!;
+    const layers = lookLayers(scene, { walls: brick.id, 'feature-wall': brick.id }, {}, { walls: 'linea', 'window-wall': 'linea' });
+    expect(layers.map((l) => l.material.id).sort()).toEqual(['paint-hp0357', 'paint-hp0357+linea']);
+  });
+
+  it('stay through a change of colour, and go with the paint', () => {
+    let s = studioReducer(initialStudioState('paint-kitchen'), { type: 'texture', itemIds: ['walls'], textureId: 'linea' });
+    expect(s.textures).toBeUndefined();
+    s = studioReducer(s, { type: 'assign', itemIds: ['walls'], materialId: brick.id });
+    const smooth = lookKey(s);
+    s = studioReducer(s, { type: 'texture', itemIds: ['walls'], textureId: 'linea' });
+    expect(lookKey(s)).not.toBe(smooth);
+    s = studioReducer(s, { type: 'assign', itemIds: ['walls'], materialId: 'paint-hp0093' });
+    expect(s.textures).toEqual({ walls: 'linea' });
+    expect(studioReducer(s, { type: 'texture', itemIds: ['walls'], textureId: null }).textures).toBeUndefined();
+    expect(studioReducer(s, { type: 'remove', itemId: 'walls' }).textures).toBeUndefined();
+    expect(studioReducer(s, { type: 'scene', sceneId: 'paint-bathroom' }).textures).toBeUndefined();
+  });
+
+  it('are in the share link, only on a wall it paints', () => {
+    const read = (q: string) => decodeLook(q, () => true, () => true, () => true, undefined, undefined, (_, item, id) => item !== 'ceiling' && PAINT_TEXTURES.some((t) => t.id === id));
+    const state = initialStudioState('paint-kitchen', { walls: brick.id }, {}, undefined, { walls: 'velour' });
+    expect(read(encodeLook(state))).toEqual({ sceneId: 'paint-kitchen', assignments: { walls: brick.id }, styles: {}, textures: { walls: 'velour' } });
+    expect(read(`scene=paint-kitchen&look=walls:${brick.id},ceiling:${brick.id}&tex=walls:nope,ceiling:linea,feature-wall:linea`)).not.toHaveProperty('textures');
+  });
+
+  it('the fireplace takes its wall\'s texture while the two look the same', () => {
+    const together = APPS.paint.steps[0].finish!.together;
+    const both = { 'fireplace-wall': 'a', fireplace: 'a' };
+    expect(texturedWith(both, {}, 'fireplace-wall', together)).toEqual(['fireplace-wall', 'fireplace']);
+    expect(texturedWith(both, { fireplace: 'linea' }, 'fireplace-wall', together)).toEqual(['fireplace-wall']);
+    expect(texturedWith({ ...both, fireplace: 'b' }, {}, 'fireplace-wall', together)).toEqual(['fireplace-wall']);
   });
 });

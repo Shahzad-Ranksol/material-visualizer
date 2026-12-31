@@ -166,6 +166,29 @@ export interface PreparedAlbedo {
 }
 
 const cache = new Map<string, Promise<PreparedAlbedo>>();
+// Toned colour maps are large and there is one per shade tried: only the last few are kept
+const TONED_LIMIT = 6;
+const toned: string[] = [];
+
+/** One channel (0-255) under a tone map's grey: 128 as it is, darker multiplied, lighter lifted toward white. */
+export const toneChannel = (value: number, tone: number) => (tone <= 128 ? (value * tone) / 128 : value + ((255 - value) * (tone - 128)) / 127);
+
+/** A plain colour map (a paint shade) under a tone map, at the tone map's size. */
+const applyTone = (colour: HTMLCanvasElement, tone: HTMLCanvasElement): HTMLCanvasElement => {
+  const { width: w, height: h } = tone;
+  const [c, ctx] = canvas2d(w, h);
+  ctx.drawImage(tone, 0, 0);
+  const grey = ctx.getImageData(0, 0, w, h);
+  const [r, g, b] = colour.getContext('2d', { willReadFrequently: true })!.getImageData(colour.width >> 1, colour.height >> 1, 1, 1).data;
+  const tables = [r, g, b].map((v) => Uint8ClampedArray.from({ length: 256 }, (_, t) => toneChannel(v, t)));
+  const px = grey.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const t = px[i];
+    for (let k = 0; k < 3; k++) px[i + k] = tables[k][t];
+  }
+  ctx.putImageData(grey, 0, 0);
+  return c;
+};
 
 const toCanvas = (img: HTMLImageElement): HTMLCanvasElement => {
   const scale = Math.min(1, TEXTURE_MAX_PX / Math.max(img.naturalWidth, img.naturalHeight));
@@ -181,7 +204,7 @@ const toCanvas = (img: HTMLImageElement): HTMLCanvasElement => {
  */
 export const prepareAlbedo = (material: Material): Promise<PreparedAlbedo> => {
   const source = material.albedoUrl || material.thumbnail;
-  const key = [material.id, source, material.normalUrl, material.roughnessUrl, material.repeatMode, material.orientationDeg, material.realWidthMm, material.realHeightMm].join('|');
+  const key = [material.id, source, material.normalUrl, material.roughnessUrl, material.toneUrl, material.repeatMode, material.orientationDeg, material.realWidthMm, material.realHeightMm].join('|');
   let entry = cache.get(key);
   if (!entry) {
     entry = (async () => {
@@ -194,6 +217,7 @@ export const prepareAlbedo = (material: Material): Promise<PreparedAlbedo> => {
       // Sizes are given for the photo as uploaded; rotating swaps them
       const photoHeightMm = material.realHeightMm ?? material.realWidthMm * (tex.height / tex.width);
       if (isProductPhoto && material.repeatMode === 'seamless') tex = makeSeamless(tex);
+      if (material.toneUrl) tex = applyTone(tex, toCanvas(await loadImage(material.toneUrl)));
       tex = orient(tex, material.orientationDeg);
       const [normal, roughness] = await Promise.all(
         [material.normalUrl, material.roughnessUrl].map(async (url) =>
@@ -211,6 +235,10 @@ export const prepareAlbedo = (material: Material): Promise<PreparedAlbedo> => {
     })();
     entry.catch(() => cache.delete(key));
     cache.set(key, entry);
+    if (material.toneUrl) {
+      toned.push(key);
+      if (toned.length > TONED_LIMIT) cache.delete(toned.shift()!);
+    }
   }
   return entry;
 };

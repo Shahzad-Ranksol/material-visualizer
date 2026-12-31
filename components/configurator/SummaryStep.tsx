@@ -4,6 +4,7 @@ import { APP } from '../../apps';
 import { Scene, StudioMaterial } from '../../scenes/types';
 import { BAKED } from '../../scenes/baked';
 import { materialById } from '../../scenes/materials';
+import { textureById, textureSwatch } from '../../scenes/paintTextures';
 import { ORIGINAL } from '../../scenes/styles';
 import { styleBake } from '../../scenes/stylesBaked';
 import { formatPrice, lengthById, pricedDesign, priceFor } from './pricing';
@@ -19,13 +20,15 @@ interface Props {
   // The length chosen (fencing), priced for the design
   length?: string;
   renderUrl: string | null;
+  // Painted walls' textures, by item (the paint app)
+  textures?: Record<string, string>;
   onEdit: (stepIndex: number) => void;
   onReset: () => void;
   // The customer's details, under the choices (an app with `quoteForm`)
   children?: React.ReactNode;
 }
 
-type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true; thumb?: string };
+type Row = { id: string; title: string; value: string; material?: StudioMaterial | null; groupId?: string; index: number; length?: true; thumb?: string; texture?: string };
 
 // The length row: how much, and its price for the chosen design ("100 m · $4,500")
 const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number, styles: Record<string, string>, length: string | undefined, sceneId: string): Row => {
@@ -41,7 +44,7 @@ const lengthRow = (step: Extract<WizardStep, { kind: 'length' }>, index: number,
 };
 
 // The design's choices, one row per design step: what it is and what was chosen
-const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, length?: string): Row[] =>
+const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, length?: string, textures: Record<string, string> = {}): Row[] =>
   steps
     .map((s, index) => ({ s, index }))
     // A group's scene step (the privacy fence's design) is a choice; the first scene step isn't
@@ -53,7 +56,7 @@ const summaryRows = (scene: Scene, steps: WizardStep[], styles: Record<string, s
       if (s.finish?.each)
         return (s.finishItems ?? []).map((id) => {
           const material = materialById(assignments[id] ?? '');
-          return { id, title: scene.items.find((i) => i.id === id)!.label, value: material ? [material.name, material.code].filter(Boolean).join(' · ') : 'As shown', material, index };
+          return { id, title: scene.items.find((i) => i.id === id)!.label, value: material ? [material.name, material.code, textureById(textures[id])?.name].filter(Boolean).join(' · ') : 'As shown', material, texture: textures[id], index };
         });
       const style = stepStyle(s, styles);
       // A pictured item not chosen yet is in the photo's finish (the privacy fence's Espresso posts)
@@ -83,8 +86,8 @@ const DesignThumb: React.FC<{ scene: Scene; groupId: string; optionId: string }>
 };
 
 /** Request a quote: the choices, the design's link and the customer's details, as text and as an email to the showroom. */
-export const quoteRequest = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string, length?: string, contact?: Contact) => {
-  const text = quoteText(APP.noun, scene.title, summaryRows(scene, steps, styles, assignments, length), shareUrl, contact);
+export const quoteRequest = (scene: Scene, steps: WizardStep[], styles: Record<string, string>, assignments: Record<string, string>, shareUrl: string, length?: string, contact?: Contact, textures?: Record<string, string>) => {
+  const text = quoteText(APP.noun, scene.title, summaryRows(scene, steps, styles, assignments, length, textures), shareUrl, contact);
   return { text, href: `mailto:${APP.quoteEmail ?? ''}?subject=${encodeURIComponent(`Quote request: ${APP.brand} ${APP.product}`)}&body=${encodeURIComponent(text)}` };
 };
 
@@ -93,8 +96,8 @@ export const quoteRequest = (scene: Scene, steps: WizardStep[], styles: Record<s
  * Download and Start over under them. Its one clear action, Request a quote, sits at the foot of
  * the card where Next is on the other steps (`quoteRequest`), so the whole step fits without scrolling.
  */
-export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, length, renderUrl, onEdit, onReset, children }) => {
-  const rows = summaryRows(scene, steps, styles, assignments, length);
+export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments, length, textures, renderUrl, onEdit, onReset, children }) => {
+  const rows = summaryRows(scene, steps, styles, assignments, length, textures);
   const changed = Object.keys(styles).length > 0 || Object.keys(assignments).length > 0 || !!length;
 
   return (
@@ -111,6 +114,8 @@ export const SummaryStep: React.FC<Props> = ({ scene, steps, styles, assignments
             >
               {r.thumb ? (
                 <img src={r.thumb} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
+              ) : r.texture && r.material ? (
+                <span className="h-10 w-10 shrink-0 rounded-lg ring-1 ring-black/10" style={textureSwatch(r.material.thumbnail, textureById(r.texture), '110px')} />
               ) : r.material ? (
                 <img src={r.material.thumbnail} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-black/10" />
               ) : r.length ? (
