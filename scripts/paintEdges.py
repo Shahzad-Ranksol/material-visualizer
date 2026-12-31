@@ -6,12 +6,16 @@ much wall and so much object from the colours either side of it, and painted by 
 object look alike (a cream sofa, a skirting, a picture's gold frame) or a shadow falls on the wall, the
 baked edge stays. Run after a bake, with `scenes:seal`, before `scenes:light`. Idempotent to a pixel's edge.
 """
-import json, sys
+import json, os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 # Left as baked: things coloured like the wall, and shadows (x0, y0, x1, y1)
 KEEP = {
+    'paint-kitchen': [(0, 780, 400, 1543), (276, 835, 470, 960), (440, 725, 690, 960), (1255, 390, 1310, 960), (1100, 840, 1310, 960), (485, 370, 800, 475), (1795, 180, 2048, 1543), (118, 0, 300, 1010)],
+    'paint-bathroom': [(695, 695, 1300, 1000), (1690, 880, 1930, 1060), (1000, 430, 1255, 855), (1630, 35, 1885, 885), (1335, 1000, 1615, 1345), (1290, 1280, 1345, 1345),
+                       # the downlights: traced
+                       (665, 15, 735, 55), (1130, 128, 1195, 165), (1115, 215, 1170, 245), (1095, 293, 1145, 318)],
     'paint-living': [(672, 432, 878, 756), (1228, 432, 1440, 756), (1640, 735, 1670, 1010), (1600, 708, 2048, 735), (398, 975, 460, 1020),
                      (1852, 340, 1940, 660), (0, 1100, 80, 1160), (1755, 640, 1880, 735),
                      # pleated shades, brass sconces, the shaded reveal of the far door
@@ -28,6 +32,10 @@ LINES = {
     'paint-living': [(836, 0, 848, 245), (891, 0, 903, 222), (1009, 0, 1021, 178), (1110, 0, 1122, 227)],
     'paint-bedroom': [(706, 60, 723, 208)],
 }
+# Each room's items; a wall is any but the ceiling
+ITEMS = {'paint-kitchen': ['walls', 'window-wall', 'feature-wall', 'ceiling'], 'paint-bathroom': ['walls', 'feature-wall', 'pillar', 'ceiling']}
+items_of = lambda scene: ITEMS.get(scene, ['walls', 'feature-wall', 'ceiling'])
+walls_of = lambda scene: [i for i in items_of(scene) if i != 'ceiling']
 GROW, CUT = 6, 5  # px: how far bare wall may be painted, how far a leak may be taken back
 
 
@@ -59,7 +67,7 @@ def mean(rgb, w, radii):
 def run(scene):
     base = f'public/scenes/{scene}/'
     rgb = np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64)
-    ids = ['walls', 'feature-wall', 'ceiling']
+    ids = items_of(scene)
     read = lambda f: np.asarray(Image.open(base + f).convert('L')).astype(np.float64) / 255
     part = {i: read(f'{i}.part0.png') for i in ids}
     occ = {i: read(f'{i}.occluder.png') for i in ids}
@@ -130,7 +138,7 @@ def joins(scene):
     def write(f, a):
         Image.fromarray((a * 255).round().astype('uint8')).convert(Image.open(base + f).mode).save(base + f)
     ceil, n = read('ceiling.part0.png'), 0
-    for i in ('walls', 'feature-wall'):
+    for i in walls_of(scene):
         wall = read(f'{i}.part0.png')
         both = (ceil > 0.98) & (wall > 0.02) & (wall < 0.98)
         ceil[both] = 1 - wall[both]
@@ -150,7 +158,7 @@ def pinholes(scene):
     base = f'public/scenes/{scene}/'
     rgb = np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64)
     read = lambda f: np.asarray(Image.open(base + f).convert('L')).astype(np.float64) / 255
-    for i in ('walls', 'feature-wall', 'ceiling'):
+    for i in items_of(scene):
         part, occ = read(f'{i}.part0.png'), read(f'{i}.occluder.png')
         n = 0
         for _ in range(3):
@@ -248,7 +256,7 @@ def lamps(scene):
         return
     rgb = np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64)
     h, w = rgb.shape[:2]
-    ids = ['walls', 'feature-wall', 'ceiling']
+    ids = items_of(scene)
     read = lambda f: np.asarray(Image.open(base + f).convert('L')).astype(np.float64) / 255
     part, occ = {i: read(f'{i}.part0.png') for i in ids}, {i: read(f'{i}.occluder.png') for i in ids}
     for lamp in LAMPS[scene]:
@@ -310,8 +318,133 @@ def media(scene):
     print(f'{scene}: media wall, {int((out * (1 - kept)).sum())} px painted')
 
 
+# Things before a wall that a SAM cut took too much or too little of: `bare` is given back to the wall, then
+# `solid` shapes are kept whole (item, polygons in photo px)
+OBJECTS = {'paint-kitchen': [
+    # The pier behind the glass bottle went with it; the tube beside it, the frame and boards on the
+    # cabinets, the board on the worktop
+    dict(item='window-wall', bare=[[(276, 95), (467, 95), (467, 958), (276, 958)]], solid=[[(348, 842), (361.5, 842), (362, 965), (348, 965)]],
+         # clear glass: the wall seen through it
+         glass=[[(375.5, 843), (379.5, 843), (380.5, 866), (388.5, 886), (390, 960), (364, 960), (364, 897), (373, 872)]]),
+    dict(item='walls', bare=[[(490, 372), (628, 372), (628, 408), (614, 425), (490, 425)], [(1112, 842), (1262, 842), (1262, 900), (1112, 900)]],
+         solid=[[(493, 378.3), (613.5, 378.3), (613.5, 471), (493, 471)], [(1119.7, 851), (1222, 851), (1222, 950), (1119.7, 950)]])],
+    'paint-bathroom': [
+        dict(item='walls', bare=[[(701, 690), (845, 690), (845, 870), (701, 870)]], solid=[]),
+        dict(item='feature-wall', bare=[[(1695, 875), (1925, 875), (1925, 1020), (1695, 975)], [(1703, 998), (1728, 994), (1732, 1020), (1712, 1020)]], solid=[])]}
+# Twigs, dried flowers, leaves and glass, pixel by pixel: how far each is from the wall behind it, which is
+# read from the wall round it. `hue`: by colour (log g/r, b/r), `dark`/`light`: by brightness against the
+# wall; each (none below, whole above). `fine`: px over which the wall's own light changes
+SPRIGS = {
+    'paint-kitchen': [
+        # (dense: the wall read only from round it)
+        dict(item='walls', dense=True, hue=(0.07, 0.24), dark=(0.12, 0.35), light=(0.2, 0.5), region=[(500, 735), (672, 735), (672, 840), (630, 858), (607, 864), (549, 864), (549, 880), (500, 860)]),
+        dict(item='window-wall', fine=20, dark=(0.22, 0.6), region=[(40, 790), (118, 790), (118, 1009), (340, 1009), (372, 1031), (372, 1088), (345, 1108), (330, 1137), (262, 1131), (150, 1140), (40, 1160)]),
+        dict(item='window-wall', fine=9, dark=(0.1, 0.35), region=[(279, 890), (345, 890), (345, 958), (279, 958)]),
+    ],
+    'paint-bathroom': [
+        dict(item='walls', fine=16, hue=(0.12, 0.34), light=(0.5, 0.9), region=[(722, 700), (840, 700), (840, 860), (795, 890), (782, 896), (752, 896), (745, 890), (722, 872)]),
+        dict(item='walls', fine=10, light=(0.14, 0.45), region=[(704, 754), (722, 754), (722, 872), (703, 850)]),
+        dict(item='walls', fine=14, hue=(0.12, 0.34), light=(0.5, 0.9), region=[(1210, 846), (1299, 846), (1299, 919), (1210, 919)]),
+        dict(item='feature-wall', fine=9, dark=(0.14, 0.4),
+             # the tap behind them, and its white fitting on the wall
+             keep=[[(1700, 981), (1725, 976), (1790, 979), (1790, 993), (1725, 988), (1700, 995)], ellipse(1799.5, 984, 9.5, 20)], region=[(1700, 885), (1920, 885), (1920, 1010), (1860, 1050), (1770, 1046), (1712, 1000), (1700, 975)])],
+}
+
+
+def objects(scene):
+    base = f'public/scenes/{scene}/'
+    # An item with nothing before it is baked without an occluder: an empty one, for its edges
+    for i in items_of(scene):
+        if not os.path.exists(base + f'{i}.occluder.png'):
+            im = Image.open(base + f'{i}.part0.png')
+            Image.new('L', im.size).convert(im.mode).save(base + f'{i}.occluder.png')
+    for o in OBJECTS.get(scene, []):
+        im = Image.open(base + f"{o['item']}.occluder.png")
+        a = np.asarray(im.convert('L')).astype(np.float64) / 255
+        a = np.maximum(a * (1 - cover(im.size, o['bare'])), cover(im.size, o['solid']) if o['solid'] else 0)
+        if 'glass' in o:
+            a = np.maximum(a, 0.3 * cover(im.size, o['glass']))
+        Image.fromarray((a * 255).round().astype('uint8')).convert(im.mode).save(base + f"{o['item']}.occluder.png")
+
+
+def sprigs(scene):
+    if scene not in SPRIGS:
+        return
+    base = f'public/scenes/{scene}/'
+    rgb = np.maximum(np.asarray(Image.open(base + 'photo.jpg').convert('RGB')).astype(np.float64), 2)
+    log = np.log(np.stack([rgb @ [0.3, 0.59, 0.11], rgb[..., 1] / rgb[..., 0], rgb[..., 2] / rgb[..., 0]], 2))
+    for s in SPRIGS[scene]:
+        part = np.asarray(Image.open(base + f"{s['item']}.part0.png").convert('L')) / 255
+        im = Image.open(base + f"{s['item']}.occluder.png")
+        occ = np.asarray(im.convert('L')).astype(np.float64) / 255
+        region = cover(im.size, [s['region']])
+        inside = (region > 0.5) & (part > 0.5)
+        share = lambda v, r: np.clip((v - r[0]) / (r[1] - r[0]), 0, 1)
+        # The wall first from round the region, then again with the wall seen between the twigs
+        sure = ((part > 0.98) & (occ < 0.02) & (region == 0)).astype(np.float64)
+        for radii in ((40, 90, 160),) if s.get('dense') else ((40, 90, 160), (s['fine'] * 2, 60, 160), (s['fine'], 40, 160)):
+            wall, _ = mean(log, sure, radii)
+            d = log - wall
+            a = np.zeros(occ.shape)
+            if 'hue' in s:
+                a = np.maximum(a, share(np.abs(d[..., 1]) + 0.5 * np.abs(d[..., 2]), s['hue']))
+            if 'dark' in s:
+                a = np.maximum(a, share(-d[..., 0], s['dark']))
+            if 'light' in s:
+                a = np.maximum(a, share(d[..., 0], s['light']))
+            sure = np.where(inside, a < 0.15, sure).astype(np.float64)
+        if 'keep' in s:
+            a = np.maximum(a, cover(im.size, s['keep']))
+        occ = np.where(inside, a, occ)
+        Image.fromarray((occ * 255).round().astype('uint8')).convert(im.mode).save(base + f"{s['item']}.occluder.png")
+        print(f"{scene}/{s['item']}: sprigs, {int(a[inside].sum())} px kept")
+
+
 # Two walls of one room clicked and painted apart, one wall to everything above: (item, its right part, the x between)
 SPLIT = {'paint-living': ('walls', 'fireplace-wall', 1042)}
+
+
+# The edge of a mirror's glass where a painted wall is seen in it: (the wall it hangs on, what shows in
+# the glass, box in photo px, the box its edge is smoothed in, what is kept as it is, the thin rim caught by the light)
+GLASS = {'paint-bathroom': [
+    ('walls', ['ceiling'], (1000, 430, 1156, 564), (1000, 430, 1148, 554), [ellipse(1057, 453.5, 9, 5)], None),
+    ('feature-wall', ['pillar', 'ceiling'], (1630, 38, 1776, 876), (1630, 38, 1758, 876), [], [(1690, 121), (1700, 106.5), (1710, 94), (1720, 83), (1730, 72), (1740, 62), (1750, 53.5), (1760, 47.5)])]}
+
+
+def glass(scene):
+    base = f'public/scenes/{scene}/'
+    for wall, seen, (x0, y0, x1, y1), (ex0, ey0, ex1, ey1), keep, rim in GLASS.get(scene, []):
+        ims = {i: Image.open(base + f'{i}.part0.png') for i in [wall, *seen]}
+        a = {i: np.asarray(im.convert('L')).astype(np.float64) / 255 for i, im in ims.items()}
+        cut = np.s_[y0:y1, x0:x1]
+        inside = np.zeros(a[wall].shape)
+        inside[cut] = np.clip(sum(a[i] for i in seen), 0, 1)[cut]
+        blur = lambda m, r: np.asarray(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(np.float64) / 255
+        # Only where the glass meets the wall it hangs on: that wall runs on under the glass's soft edge
+        edge = (blur(inside, 2.5) > 0.02) & (blur(a[wall], 2.5) > 0.02)
+        soft = np.clip((blur((inside > 0.5) * 1.0, 1.6) - 0.5) * 2 + 0.5, 0, 1)
+        nearest = np.argmax([blur(np.where(inside > 0, a[i], 0), 3) for i in seen], 0)
+        box_ = np.zeros(edge.shape, bool)
+        # (short of where the glass meets its frame, or shows something unpainted)
+        box_[ey0:ey1, ex0:ex1] = True
+        edge &= box_ & ((cover((edge.shape[1], edge.shape[0]), keep) if keep else 0) == np.zeros(edge.shape))
+        for n, i in enumerate(seen):
+            a[i] = np.where(edge, np.where(nearest == n, soft, 0), a[i])
+        a[wall] = np.where(edge, soft < 1, a[wall])
+        for i, im in ims.items():
+            Image.fromarray((a[i] * 255).round().astype('uint8')).convert(im.mode).save(base + f'{i}.part0.png')
+        # What is before them there is the rim alone
+        k = 8
+        line = Image.new('L', (edge.shape[1], edge.shape[0]))
+        if rim:
+            big = Image.new('L', ((x1 - x0) * k, (y1 - y0) * k))
+            ImageDraw.Draw(big).line([((x - x0) * k, (y - y0) * k) for x, y in rim], fill=255, width=int(2.4 * k), joint='curve')
+            line.paste(big.resize((x1 - x0, y1 - y0), Image.BOX), (x0, y0))
+        for i in [wall, *seen]:
+            im = Image.open(base + f'{i}.occluder.png')
+            o = np.asarray(im.convert('L'))
+            Image.fromarray(np.where(edge, np.asarray(line), o).astype('uint8')).convert(im.mode).save(base + f'{i}.occluder.png')
+        print(f'{scene}/{wall}: {int(edge.sum())} px round a mirror smoothed')
 
 
 def split(scene, apart):
@@ -387,21 +520,24 @@ def alone(scene):
     wall under a painted ceiling is whole (that edge, a staircase, showed against the bare ceiling)."""
     base = f'public/scenes/{scene}/'
     ceil = np.asarray(Image.open(base + 'ceiling.part0.png').convert('L')).astype(np.float64) / 255
-    for i in ('walls', 'feature-wall') + ((SPLIT[scene][1],) if scene in SPLIT else ()):
+    for i in walls_of(scene) + ([SPLIT[scene][1]] if scene in SPLIT else []):
         im = Image.open(base + f'{i}.part0.png')
         wall = np.asarray(im.convert('L')) / 255 * (1 - ceil)
         Image.fromarray((wall * 255).round().astype('uint8')).convert(im.mode).save(base + f'{i}.alone.png')
 
 
 only_joins = '--joins' in sys.argv
-for s in [a for a in sys.argv[1:] if a != '--joins'] or list(KEEP):
+for s in [a for a in sys.argv[1:] if a != '--joins'] or list(KEEP) + list(ITEMS):
     split(s, False)
     if not only_joins:
+        objects(s)
         run(s)
+        sprigs(s)
     pinholes(s)
     joins(s)
     lamps(s)
     media(s)
+    glass(s)
     split(s, True)
     alone(s)
     fireplace(s)

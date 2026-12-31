@@ -26,6 +26,8 @@ export interface DesignStep {
   skipIf?: { style: string; options: string[] };
   // Left out on these scenes (the farm fences: no colour to choose, each shown as the client drew it)
   skipScenes?: string[];
+  // The texture step: each wall painted on the steps before, in a texture of its shade (the paint app)
+  texture?: true;
   // The length step: the app's price list's lengths, each with its price for the chosen design
   length?: true;
 }

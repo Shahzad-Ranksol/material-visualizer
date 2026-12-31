@@ -3,7 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { SRGB8_TO_LINEAR, linearToSrgb } from '../services/renderer/colorSpace';
 import { SCENES } from '../scenes/scenes';
-import { applyFactors, applyGain, calmRim, glossStreaks, LIGHT_REFINE, levelLight, lightGain, matchFactors, neutraliseLight, shareOverlaps } from '../scenes/lightRefine';
+import { applyFactors, applyGain, calmRim, glossStreaks, LIGHT_REFINE, levelLight, lightGain, lightMirrored, matchFactors, neutraliseLight, shareOverlaps } from '../scenes/lightRefine';
 import { effectiveMask, loadMask, loadRgba, ROOT } from './bakedPixels';
 
 // npm run scenes:light [-- scene …] — per scene in LIGHT_REFINE (scenes/lightRefine.ts), moves the
@@ -73,6 +73,14 @@ for (const [sceneId, items] of Object.entries(LIGHT_REFINE)) {
     }
   }
   for (const g of gains) applyGain(shading, g);
+  // The item's light where a mirror shows it
+  for (const [itemId, { mirrored }] of Object.entries(items)) {
+    if (!mirrored) continue;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%"/>${mirrored.map((q) => `<polygon points="${q.map((p) => p.join(',')).join(' ')}" fill="#fff"/>`).join('')}</svg>`;
+    const { data, info } = await sharp(Buffer.from(svg)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    lightMirrored(layers, masks[itemId], Float32Array.from({ length: w * h }, (_, i) => (data[i * info.channels] > 127 ? 1 : 0)));
+    console.log(`${sceneId}/${itemId}: light in ${mirrored.length} mirror(s)`);
+  }
   // Grey light where it is grey in truth
   for (const [mask, strength] of neutral) neutraliseLight(shading, mask, strength);
   if (neutral.length) console.log(`${sceneId}: light neutralised over ${neutral.length} item(s)`);

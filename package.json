@@ -29,6 +29,8 @@
     "scenes:leftovers": "esbuild scripts/sceneLeftovers.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/scene-leftovers.mjs --log-level=warning && node node_modules/.cache/scene-leftovers.mjs",
     "scenes:seal": "esbuild scripts/sceneSeal.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/scene-seal.mjs --log-level=warning && node node_modules/.cache/scene-seal.mjs",
     "paint:edges": "scripts/intrinsic/.venv/bin/python scripts/paintEdges.py",
+    "paint:textures": "scripts/intrinsic/.venv/bin/python scripts/paintTextures.py",
+    "paint:planes": "node scripts/paintPlanes.mjs",
     "scenes:light": "esbuild scripts/lightRefine.ts --bundle --platform=node --format=esm --packages=external --outfile=node_modules/.cache/light-refine.mjs --log-level=warning && node node_modules/.cache/light-refine.mjs",
     "fences:refs": "scripts/intrinsic/.venv/bin/python scripts/fenceFromRefs.py && node scripts/fenceDesigns.mjs",
     "fences:garden": "scripts/intrinsic/.venv/bin/python scripts/fenceGarden.py && node scripts/fenceGarden.mjs",

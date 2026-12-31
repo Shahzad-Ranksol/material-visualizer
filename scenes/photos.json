@@ -151,5 +151,17 @@
     "file": "photo.jpg",
     "source": "client",
     "credit": "Client render"
+  },
+  {
+    "id": "paint-kitchen",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
+  },
+  {
+    "id": "paint-bathroom",
+    "file": "photo.jpg",
+    "source": "client",
+    "credit": "Client render"
   }
 ]

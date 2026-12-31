@@ -37,6 +37,9 @@ const devOnlyPublic = (app: AppConfig): Plugin => ({
   closeBundle() {
     const dist = path.join(__dirname, 'dist');
     for (const dir of ['models', 'textures']) fs.rmSync(path.join(dist, dir), { recursive: true, force: true });
+    // The paint textures (scenes/paintTextures.ts) go with the paint app only
+    const materials = path.join(dist, 'materials');
+    if (app.id !== 'paint' && fs.existsSync(materials)) for (const f of fs.readdirSync(materials)) if (f.startsWith('paint_')) fs.rmSync(path.join(materials, f));
     const scenes = path.join(dist, 'scenes');
     if (fs.existsSync(scenes))
       for (const id of fs.readdirSync(scenes)) if (!(app.sceneIds as string[]).includes(id)) fs.rmSync(path.join(scenes, id), { recursive: true, force: true });

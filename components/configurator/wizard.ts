@@ -24,6 +24,8 @@ export type WizardStep =
   | { kind: 'scene'; id: string; title: string; hint: string; choices: SceneOption[] }
   // How much to order, priced for the chosen design (fencing)
   | { kind: 'length'; id: string; title: string; hint: string }
+  // A texture for each painted wall (the paint app); `itemIds`: the walls that can have one
+  | { kind: 'texture'; id: string; title: string; hint: string; itemIds: string[] }
   | { kind: 'summary'; id: 'summary'; title: string; hint: string };
 
 /** Whether a step is left out for the designs chosen (no colour for a wired fence). */
@@ -46,6 +48,10 @@ export const paintedWith = (assignments: Record<string, string>, itemId: string,
   const other = together[itemId];
   return other && assignments[other] === assignments[itemId] ? [itemId, other] : [itemId];
 };
+
+/** The painted walls a texture for `itemId` goes on: it, and the one painted with it while both look the same. */
+export const texturedWith = (assignments: Record<string, string>, textures: Record<string, string>, itemId: string, together: Record<string, string> = {}): string[] =>
+  paintedWith(assignments, itemId, together).filter((id) => textures[id] === textures[itemId]);
 
 /** The look after a click on an item of an `each` step: a bare one takes the colour in hand; a painted one keeps its own. */
 export const paintClicked = (assignments: Record<string, string>, itemId: string, inHand: string | null, together?: Record<string, string>): Record<string, string> =>
@@ -107,6 +113,12 @@ export const wizardSteps = (app: AppConfig, scene: Scene, isBaked: (itemId: stri
     if (isSkipped(step, styles) || step.skipScenes?.includes(scene.id)) continue;
     if (step.length) {
       if (lengthOptions(app).length) steps.push({ kind: 'length', id: step.id, title: step.title, hint: step.hint });
+      continue;
+    }
+    if (step.texture) {
+      const paintable = steps.flatMap((s) => (s.kind === 'design' && s.finish?.each ? (s.finishItems ?? []) : []));
+      const itemIds = paintable.filter((id) => scene.items.find((i) => i.id === id)?.role === 'wall');
+      if (itemIds.length) steps.push({ kind: 'texture', id: step.id, title: step.title, hint: step.hint, itemIds });
       continue;
     }
     const ready: ReadyStep = { ...step };

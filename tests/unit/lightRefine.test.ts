@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyGain, calmRim, distanceTo, glossStreaks, levelLight, lightGain, maskedBlur, neutraliseLight, shareOverlaps } from '../../scenes/lightRefine';
+import { applyGain, calmRim, distanceTo, glossStreaks, levelLight, lightGain, lightMirrored, maskedBlur, neutraliseLight, shareOverlaps } from '../../scenes/lightRefine';
 import { luminance } from '../../services/renderer/colorSpace';
 import { linearToSrgb } from '../../services/renderer/colorSpace';
 
@@ -200,5 +200,30 @@ describe('shareOverlaps', () => {
     shareOverlaps([a, b]);
     expect([...a].map((v) => +v.toFixed(3))).toEqual([1, 0.5, 0.4]);
     expect([...b].map((v) => +v.toFixed(3))).toEqual([0, 0.5, 0.3]);
+  });
+});
+
+describe('lightMirrored', () => {
+  it('lights an item in a mirror as the photo shows it, by its own paint, and leaves no reflection there', () => {
+    // A terracotta wall in even light; its right half seen in a mirror at half the light, which the
+    // light model took for reflection on a dark sheet
+    const n = 200;
+    const paint = [0.5, 0.2, 0.1];
+    const light = (i: number) => (i < 100 ? 0.8 : 0.4);
+    const photo = new Uint8Array(n * 4);
+    const shading = new Float32Array(n * 3).fill(0.8);
+    const reflection = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++)
+      for (let c = 0; c < 3; c++) {
+        photo[i * 4 + c] = Math.round(linearToSrgb(paint[c] * light(i)) * 255);
+        if (i >= 100) [shading[i * 3 + c], reflection[i * 3 + c]] = [0.02, paint[c] * 0.4];
+      }
+    const where = Float32Array.from({ length: n }, (_, i) => (i >= 100 ? 1 : 0));
+    lightMirrored({ width: n, height: 1, photo, shading, reflection }, new Float32Array(n).fill(1), where);
+    for (let c = 0; c < 3; c++) {
+      expect(shading[150 * 3 + c]).toBeCloseTo(0.4, 1);
+      expect(reflection[150 * 3 + c]).toBe(0);
+      expect(shading[50 * 3 + c]).toBeCloseTo(0.8, 5);
+    }
   });
 });
